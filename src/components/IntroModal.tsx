@@ -204,24 +204,25 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
 
               <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
                 <div style={{ color: "#fbbf24", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  🌫️ Brouillard & Vision
+                  🌫️ Torche & Bourrasques
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>1 case de vue de base</li>
-                  <li><strong>2 cases</strong> avec torche / lanterne équipée</li>
-                  <li>Les 4 fragments changent de lieu à chaque partie</li>
-                  <li>Allumer le Phare dévoile toute la carte 20x20</li>
+                  <li>La torche offre +2 cases de vision mais <strong>peut s'éteindre sous le vent</strong></li>
+                  <li>Rallumez-la sur un <strong>Feu de camp</strong> ou fabriquez-en une</li>
+                  <li>La <strong>Lanterne Éternelle</strong> en fer résiste à tout blizzard</li>
+                  <li>Plantez des <strong>Balises (🚩)</strong> visibles à travers la brume</li>
                 </ul>
               </div>
 
               <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
                 <div style={{ color: "#f43f5e", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  🌊 Rivière & Camp
+                  ❄️ Chaleur & Hypothermie
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>La rivière requiert un <strong>Pont en bois</strong></li>
-                  <li>Les <strong>Feux de camp</strong> restaurent +40 Énergie</li>
-                  <li>Les baies apportent +15 Énergie rapide</li>
+                  <li>Le froid ronge votre chaleur (-3 Chaleur sur cases arides/ponts)</li>
+                  <li><strong>Hypothermie (0% Chaleur)</strong> : coût en énergie doublé + dégâts de froid !</li>
+                  <li>Les ruines abritent des <strong>Caches de vivres</strong> secrètes</li>
+                  <li>Les feux restaurent 100% de Chaleur et +40 Énergie</li>
                 </ul>
               </div>
             </div>

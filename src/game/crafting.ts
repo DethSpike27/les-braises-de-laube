@@ -18,11 +18,19 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "campfire",
     name: "Feu de Camp",
-    description: "Établit un foyer chaleureux sur votre case. Restaure +40 d'Énergie et réchauffe le cœur.",
+    description: "Établit un foyer chaleureux sur votre case. Restaure +40 d'Énergie, 100% de Chaleur et rallume votre torche.",
     icon: "🔥",
     cost: { wood: 4, stone: 2 },
     type: "action",
     actionEffect: "Restaure immédiatement 40 énergie et place un feu protecteur sur la case.",
+  },
+  {
+    id: "beacon",
+    name: "Balise de Signalisation",
+    description: "Plante un piquet de repère brillant qui reste visible à travers tout le brouillard de guerre.",
+    icon: "🚩",
+    cost: { wood: 2, fibers: 1 },
+    type: "action",
   },
   {
     id: "stone_axe",
@@ -51,7 +59,7 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "lantern",
     name: "Lanterne Éternelle",
-    description: "Une lanterne raffinée qui illumine une zone encore plus vaste et ne s'éteint jamais.",
+    description: "Lanterne d'obsidienne et fer. Ne s'éteint JAMAIS sous les bourrasques et offre une vision permanente à 2 cases.",
     icon: "🏮",
     cost: { iron: 4, fibers: 4, wood: 2 },
     type: "item",
@@ -59,10 +67,10 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "torch",
     name: "Torche Végétale",
-    description: "Allonge la vue à 2 cases d'horizon si vous n'en avez plus.",
+    description: "Fabriquez ou rallumez une torche pour étendre votre vision à 2 cases dans la brume.",
     icon: "🔦",
     cost: { wood: 2, fibers: 2 },
-    type: "item",
+    type: "action",
   },
   {
     id: "berry_snack",

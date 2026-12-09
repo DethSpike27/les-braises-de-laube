@@ -5,6 +5,7 @@ interface TileIconProps {
   biome: BiomeType;
   isLitLighthouse?: boolean;
   hasCampfire?: boolean;
+  hasBeacon?: boolean;
   hasPlayer?: boolean;
   isJournal?: boolean;
   journalFound?: boolean;
@@ -15,6 +16,7 @@ export const TileIcon: React.FC<TileIconProps> = ({
   biome,
   isLitLighthouse,
   hasCampfire,
+  hasBeacon,
   hasPlayer,
   isJournal,
   journalFound,
@@ -179,6 +181,25 @@ export const TileIcon: React.FC<TileIconProps> = ({
           }}
         >
           🔥
+        </div>
+      )}
+
+      {/* Balise de repère */}
+      {hasBeacon && !hasCampfire && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+            zIndex: 10,
+            fontSize: "11px",
+            filter: "drop-shadow(0 0 5px #ef4444)",
+          }}
+        >
+          🚩
         </div>
       )}
 

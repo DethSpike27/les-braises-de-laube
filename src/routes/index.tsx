@@ -11,6 +11,7 @@ import { EpilogueModal } from "../components/EpilogueModal";
 import { IntroModal } from "../components/IntroModal";
 import { ToastContainer } from "../components/ToastContainer";
 import type { ToastMessage } from "../components/ToastContainer";
+import { sounds } from "../game/sounds";
 
 export const Route = createFileRoute("/")({
   component: GameScreen,
@@ -26,6 +27,7 @@ function GameScreen() {
   const [introOpen, setIntroOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [isMuted, setIsMuted] = useState(false);
 
   const addToast = (text: string, type: ToastMessage["type"] = "info") => {
     const id = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
@@ -89,12 +91,30 @@ function GameScreen() {
 
         setGameState(data.state);
 
+        // Effets sonores
+        if (action === "move") {
+          sounds.playFootstep();
+        } else if (action === "gather") {
+          const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
+          sounds.playGather(currentTile?.biome || "forest");
+        } else if (action === "craft") {
+          if (payload?.recipeId === "campfire") {
+            sounds.playCampfire();
+          } else {
+            sounds.playGather("rock");
+          }
+        }
+
         // Afficher le dernier log en toast en haut d'écran
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
           let type: ToastMessage["type"] = "info";
-          if (latestLog.includes("Fragment") || latestLog.includes("PHARE")) {
+          if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache")) {
             type = "story";
+            sounds.playDiscovery();
+          } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
+            type = "warning";
+            sounds.playGustOfWind();
           } else if (latestLog.includes("Vous abattez") || latestLog.includes("Vous brisez") || latestLog.includes("Vous cueillez") || latestLog.includes("Vous fouillez") || latestLog.includes("Vous forger") || latestLog.includes("Vous dressez")) {
             type = "success";
           }
@@ -103,6 +123,7 @@ function GameScreen() {
 
         if (!wasLit && data.state.lighthouseLit) {
           setEpilogueOpen(true);
+          sounds.playLighthouseFanfare();
           addToast("🌟 Le Phare de l'Aube brille de mille feux !", "story");
         } else if (data.state.collectedJournals.length > prevJournals) {
           // Trouver le nouvel ID de fragment ramassé
@@ -227,6 +248,29 @@ function GameScreen() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+          <button
+            onClick={() => {
+              const muted = sounds.toggleMute();
+              setIsMuted(muted);
+              if (!muted) {
+                sounds.startAmbientWind();
+              }
+            }}
+            title={isMuted ? "Activer l'ambiance sonore" : "Couper le son"}
+            style={{
+              padding: "0.4rem 0.65rem",
+              borderRadius: "0.5rem",
+              background: "#1e293b",
+              border: "1px solid #475569",
+              color: isMuted ? "#94a3b8" : "#fef08a",
+              fontWeight: "600",
+              fontSize: "0.8rem",
+              cursor: "pointer",
+            }}
+          >
+            {isMuted ? "🔇" : "🔊"}
+          </button>
+
           <button
             onClick={() => setIntroOpen(true)}
             style={{

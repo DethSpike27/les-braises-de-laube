@@ -15,6 +15,8 @@ export interface TileData {
   resourceRemaining: number;
   journalId?: number; // 1, 2, 3, 4
   hasCampfire?: boolean;
+  hasBeacon?: boolean;
+  hasCache?: boolean; // Cache / trésor oublié dans les ruines
 }
 
 export interface Inventory {
@@ -225,11 +227,14 @@ export function generateInitialMap(): Record<string, TileData> {
           resourceRemaining: isBarren ? 0 : 3,
         };
       } else {
+        // Ruines : 50% de chance d'abriter une cache secrète de survivants
+        const hasCache = pseudoRandom(x + 23, y + 31) < 0.50;
         tiles[key] = {
           x,
           y,
           biome: "ruins",
           resourceRemaining: isBarren ? 0 : 2,
+          hasCache,
         };
       }
     }

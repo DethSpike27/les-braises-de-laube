@@ -113,10 +113,13 @@ export const Route = createFileRoute("/api/game")({
               }
             }
 
-            // Coût en énergie : 1 par déplacement normal, ou 0.5 si bien reposé
-            if (state.energy <= 0) {
-              appendLog("Vous êtes épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
-              return new Response(JSON.stringify({ success: false, error: "Énergie épuisée ! Restaurez-vous." }), {
+            // Coût en énergie : 1 de base, ou 2 si en hypothermie (Chaleur = 0)
+            const isFreezing = state.warmth <= 0;
+            const energyCost = isFreezing ? 2 : 1;
+
+            if (state.energy < energyCost) {
+              appendLog("Vous êtes gelé(e) et épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
+              return new Response(JSON.stringify({ success: false, error: "Énergie épuisée ! Restaurez-vous auprès d'un feu." }), {
                 headers: { "Content-Type": "application/json" },
                 status: 400,
               });
@@ -124,11 +127,61 @@ export const Route = createFileRoute("/api/game")({
 
             state.playerX = nx;
             state.playerY = ny;
-            state.energy = Math.max(0, state.energy - 1);
+            state.energy = Math.max(0, state.energy - energyCost);
             state.dayTurn += 1;
+
+            // Dégradation de la chaleur :
+            // Case aride/stérile ou pont sur rivière = chute plus rapide (-3 Chaleur)
+            // Case avec feu de camp = réchauffe à 100%
+            if (targetTile?.hasCampfire) {
+              state.warmth = 100;
+              state.energy = Math.min(state.maxEnergy, state.energy + 3);
+              if (!state.inventory.hasTorch && !state.inventory.lantern) {
+                state.inventory.hasTorch = true;
+                appendLog("🔥 Vous rallumez votre torche auprès du feu de camp !");
+              }
+            } else {
+              const coldDrain = (targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge") ? 3 : 1;
+              state.warmth = Math.max(0, state.warmth - coldDrain);
+            }
+
+            // Pénalité supplémentaire d'hypothermie : si chaleur à 0, l'organisme souffre (-1 Énergie direct par tour supplémentaire)
+            if (state.warmth <= 0) {
+              state.energy = Math.max(0, state.energy - 1);
+              appendLog("❄️ L'hypothermie vous engourdit ! (Déplacement coûte 2 Énergie + dégâts de froid).");
+            }
+
+            // Bourrasque imprévisible : 6% de chance à chaque pas que le vent souffle fort
+            // Si le joueur a une torche (et pas de Lanterne Éternelle), le vent peut l'éteindre !
+            if (state.inventory.hasTorch && !state.inventory.lantern) {
+              const gustChance = Math.random();
+              if (gustChance < 0.06) {
+                state.inventory.hasTorch = false;
+                appendLog("💨 Une bourrasque glaciale souffle soudain et ÉTEINT votre torche ! Votre vision se rétracte.");
+              }
+            }
 
             // Révéler le brouillard
             revealTiles(nx, ny);
+
+            // Vérifier découverte d'une cache de survivants dans les ruines
+            if (targetTile && targetTile.biome === "ruins" && targetTile.hasCache) {
+              targetTile.hasCache = false;
+              // Récompense aléatoire : baies, fer ou fibres oubliées
+              const lootType = Math.random();
+              if (lootType < 0.4) {
+                state.inventory.berries += 4;
+                state.inventory.wood += 3;
+                appendLog("📦 Cache de survivants trouvée sous les pierres ! (+4 Baies de conserve, +3 Bois sec)");
+              } else if (lootType < 0.75) {
+                state.inventory.iron += 2;
+                state.inventory.fibers += 3;
+                appendLog("📦 Coffre scellé découvert dans les décombres ! (+2 Fer ouvré, +3 Fibres tressées)");
+              } else {
+                state.inventory.woodenBridges += 1;
+                appendLog("📦 Vestiges d'un abri : Vous récupérez un Pont en bois démonté prêt à l'emploi !");
+              }
+            }
 
             // Vérifier découverte de fragment de journal
             if (targetTile && targetTile.biome === "journal" && targetTile.journalId) {
@@ -147,11 +200,6 @@ export const Route = createFileRoute("/api/game")({
               } else if (!state.lighthouseLit) {
                 appendLog(`Le Phare est gelé et silencieux. Il vous manque encore ${4 - state.collectedJournals.length} fragment(s) de journal pour comprendre le rituel.`);
               }
-            }
-
-            // Si case a un feu de camp actif
-            if (targetTile?.hasCampfire) {
-              state.energy = Math.min(state.maxEnergy, state.energy + 2);
             }
           } else if (action === "gather") {
             // Récolte sur la case courante
@@ -251,7 +299,13 @@ export const Route = createFileRoute("/api/game")({
               state.tiles[currentKey].hasCampfire = true;
               state.energy = Math.min(state.maxEnergy, state.energy + 40);
               state.warmth = 100;
-              appendLog("🔥 Vous dressez un feu de camp crépitant (+40 Énergie, chaleur maximale) !");
+              inv.hasTorch = true;
+              revealTiles(state.playerX, state.playerY);
+              appendLog("🔥 Vous dressez un feu de camp (+40 Énergie, chaleur 100%) et rallumez votre torche !");
+            } else if (recipe.id === "beacon") {
+              const currentKey = `${state.playerX},${state.playerY}`;
+              state.tiles[currentKey].hasBeacon = true;
+              appendLog("🚩 Vous plantez une balise de signalisation ! Elle reste visible à travers le brouillard.");
             } else if (recipe.id === "stone_axe") {
               inv.stoneAxe = true;
               appendLog("🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !");
