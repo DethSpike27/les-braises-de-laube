@@ -9,6 +9,7 @@ import { GameLog } from "../components/GameLog";
 import { StoryModal } from "../components/StoryModal";
 import { EpilogueModal } from "../components/EpilogueModal";
 import { IntroModal } from "../components/IntroModal";
+import { LeaderboardModal } from "../components/LeaderboardModal";
 import { sounds } from "../game/sounds";
 
 export const Route = createFileRoute("/")({
@@ -24,6 +25,7 @@ function GameScreen() {
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -270,6 +272,27 @@ function GameScreen() {
           </button>
 
           <button
+            onClick={() => setLeaderboardOpen(true)}
+            style={{
+              padding: "0.4rem 0.75rem",
+              borderRadius: "0.5rem",
+              background: "rgba(245, 158, 11, 0.15)",
+              border: "1px solid #f59e0b",
+              color: "#fef08a",
+              fontWeight: "600",
+              fontSize: "0.8rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              boxShadow: "0 0 10px rgba(245, 158, 11, 0.2)",
+            }}
+          >
+            <span>🏆</span>
+            <span>Podium</span>
+          </button>
+
+          <button
             onClick={() => setStoryOpen(true)}
             style={{
               padding: "0.4rem 0.75rem",
@@ -444,6 +467,13 @@ function GameScreen() {
         onClose={() => setEpilogueOpen(false)}
         moveCount={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
         defaultPlayerName={userFirstName}
+      />
+
+      {/* Leaderboard / Podium Modal */}
+      <LeaderboardModal
+        isOpen={leaderboardOpen}
+        onClose={() => setLeaderboardOpen(false)}
+        currentMoves={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
       />
     </div>
   );
