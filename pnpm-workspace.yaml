@@ -1,0 +1,52 @@
+pmOnFail: ignore # packageManager is the pnpm version authority; mise installs it
+# pnpm config. Lives here rather than under a `pnpm` key in package.json
+# because pnpm no longer reads that key — it warns and ignores it, which
+# would silently drop the CVE pins below. See #760.
+#
+# postcss (via vite) and js-yaml (via xmlbuilder2) both reach this example
+# through @tanstack/react-start, a prod dep, so `pnpm audit --prod` correctly
+# sees them. undici arrives dev-only through wrangler → miniflare, so it shows
+# up in the unfiltered audit rather than under `--prod`.
+#
+# Conditional ranges throughout, on BOTH sides. The left side (`pkg@<version`)
+# keeps the rewrite to versions that are actually vulnerable. The right side
+# stays inside the current major — an open `>=` can resolve across a major and
+# hand a consumer an API it wasn't written against (see the js-yaml note), and
+# an unconditional pin is worse still: it outranks the package.json range, so
+# the resolved version silently stops moving even as the range is bumped.
+#
+# 24h supply-chain cooldown, committed so local and CI installs enforce the
+# same supply-chain window (#918). Dependabot's longer cooldown is configured
+# in .github/dependabot.yml. Remediate by re-resolving (`pnpm clean --lockfile` then `pnpm
+# install`), NEVER with `minimumReleaseAgeExclude` (#586, #917). This dir is
+# also the Studio scaffold template, where `studio-devserver.ts` deletes the
+# lockfile and re-resolves: that path only picks slightly older releases, but a
+# range whose ONLY satisfying version shipped today fails outright
+# (ERR_PNPM_NO_MATURE_MATCHING_VERSION) — keep the ranges here open.
+minimumReleaseAge: 1440
+overrides:
+  "sharp@<0.35.4": "^0.35.4" # GHSA-rgj7-g3m4-5g8c
+  # GHSA-68fv-2mgg-jv7q (high): event-loop DoS; reaches --prod through @tanstack start > vite > postcss.
+  "source-map-js@<1.2.2": "^1.2.2"
+  # Via @tanstack router/start.
+  "seroval@<1.6.11": "^1.6.11"    # GHSA-jp82-f5mq-hwhp, GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj
+  # `^8.5.18`, not `>=8.5.18`: same two-sided rule as js-yaml below. The floor
+  # is still doing real work even though postcss resolves to 8.5.26 today —
+  # that is only newest-wins, and vite declares `postcss: ^8.5.16`, BELOW the
+  # advisory floor, so the range on its own still admits 8.5.16 / 8.5.17.
+  "postcss@<8.5.18": "^8.5.18"    # GHSA-r28c-9q8g-f849
+  # nanoid reaches this example the same prod route as postcss (it is
+  # postcss's own dependency). 3.3.18 stays inside the 3.x line.
+  "nanoid@<3.3.18": "^3.3.18"     # GHSA-2v37-7h3g-55p8
+  # `^4.3.1`, not `>=4.3.1`: the open range resolves to js-yaml 5.x, and
+  # xmlbuilder2 (the consumer here) is written against the 4.x API.
+  "js-yaml@<4.3.2": "^4.3.2"      # GHSA-5p4m-2wfm-xmqj, GHSA-2883-xcg3-v3hh (maxTotalMergeKeys CPU)
+  # Dev scope, via miniflare.
+  "undici@<7.30.1": "^7.30.1"     # GHSA-2m5v-pch6-74hx, GHSA-4w7w-5xrc-9h26, GHSA-qrxm-fqhp-jwvm, GHSA-xjj6-f33q-929c + 4 moderate
+# pnpm does NOT read `onlyBuiltDependencies` — it scaffolds its own
+# `allowBuilds` map instead and aborts a frozen install on the unresolved
+# placeholders (ERR_PNPM_IGNORED_BUILDS). true matches pnpm 9, which ran
+# these scripts. See #760.
+allowBuilds:
+  esbuild: true
+  workerd: true

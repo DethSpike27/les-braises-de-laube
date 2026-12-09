@@ -1,0 +1,20 @@
+# ORDER IS LOAD-BEARING: this package depends on @telus/vite-gizmos via
+# `file:../../packages/vite-gizmos`, and pnpm COPIES that directory into the
+# virtual store without running its prepack — whatever dist/ is on disk at
+# install time is what gets copied, and dist/ is gitignored. Build it first
+# or the dependency arrives empty and typecheck/build/test die together.
+# Kept as a cached task (not [deps.pnpm]) because [deps] providers cannot
+# depend on mise tasks.
+[tasks.install]
+description = "Frozen install for the TanStack Start scaffold (after building @telus/vite-gizmos)"
+depends = ["//packages/vite-gizmos:build"]
+run = "pnpm install --frozen-lockfile"
+sources = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "../../packages/vite-gizmos/dist/**", "../../packages/vite-gizmos/package.json"]
+outputs = { auto = true }
+
+[tasks.check]
+description = "Scaffold typecheck + build + tests"
+depends = ["install"]
+run = ["pnpm exec tsc --noEmit", "pnpm exec vite build", "pnpm exec vitest run"]
+sources = ["src/**", "tsconfig.json", "vite.config.ts", "package.json", "pnpm-lock.yaml", "../../packages/vite-gizmos/src/**"]
+outputs = { auto = true }

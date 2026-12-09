@@ -1,0 +1,318 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getGameSave, saveGameSave, getUserIdFromRequest } from "../game/db";
+import { createInitialGameState, MAP_SIZE, LIGHTHOUSE_POS, JOURNAL_FRAGMENTS } from "../game/gameState";
+import type { GameState } from "../game/gameState";
+import { CRAFTING_RECIPES } from "../game/crafting";
+
+export const Route = createFileRoute("/api/game")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        try {
+          const userId = getUserIdFromRequest(request);
+          const state = await getGameSave(userId);
+          return new Response(JSON.stringify({ success: true, userId, state }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: any) {
+          return new Response(JSON.stringify({ success: false, error: err.message }), {
+            headers: { "Content-Type": "application/json" },
+            status: 500,
+          });
+        }
+      },
+      POST: async ({ request }) => {
+        try {
+          const userId = getUserIdFromRequest(request);
+          const body = await request.json() as { action: string; payload?: any };
+          const { action, payload } = body;
+
+          let state = await getGameSave(userId);
+
+          const appendLog = (msg: string) => {
+            state.logs.unshift(msg);
+            if (state.logs.length > 50) {
+              state.logs.pop();
+            }
+          };
+
+          if (action === "reset") {
+            state = createInitialGameState();
+            appendLog("Une nouvelle expédition commence dans les brumes...");
+            await saveGameSave(userId, state);
+            return new Response(JSON.stringify({ success: true, state }), {
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
+          // Rayon de vision : 2 si torche ou lanterne, sinon 1
+          const visionRadius = (state.inventory.lantern || state.inventory.hasTorch) ? 2 : 1;
+
+          const revealTiles = (px: number, py: number) => {
+            const explored = new Set(state.exploredTiles);
+            for (let dy = -visionRadius; dy <= visionRadius; dy++) {
+              for (let dx = -visionRadius; dx <= visionRadius; dx++) {
+                // Manhattan ou Tchebychev / Euclidien : Tchebychev permet une belle zone carrée/ronde
+                if (Math.abs(dx) <= visionRadius && Math.abs(dy) <= visionRadius) {
+                  const nx = px + dx;
+                  const ny = py + dy;
+                  if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
+                    explored.add(`${nx},${ny}`);
+                  }
+                }
+              }
+            }
+            state.exploredTiles = Array.from(explored);
+          };
+
+          if (action === "move") {
+            const { dx, dy, targetX, targetY } = payload as { dx?: number; dy?: number; targetX?: number; targetY?: number };
+            let nx = state.playerX;
+            let ny = state.playerY;
+
+            if (targetX !== undefined && targetY !== undefined) {
+              // Déplacement au clic : doit être adjacent (dx, dy max 1)
+              const diffX = targetX - state.playerX;
+              const diffY = targetY - state.playerY;
+              if (Math.abs(diffX) > 1 || Math.abs(diffY) > 1 || (diffX === 0 && diffY === 0)) {
+                return new Response(JSON.stringify({ success: false, error: "Déplacement uniquement vers une case adjacente." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+              nx = targetX;
+              ny = targetY;
+            } else if (dx !== undefined && dy !== undefined) {
+              nx = state.playerX + dx;
+              ny = state.playerY + dy;
+            }
+
+            // Vérification limites
+            if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) {
+              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez pas sortir des terres d'Aube-Céleste." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            const targetTileKey = `${nx},${ny}`;
+            const targetTile = state.tiles[targetTileKey];
+
+            // Rivière : infranchissable sauf si on pose un pont ou pont existant
+            if (targetTile && targetTile.biome === "river") {
+              if (state.inventory.woodenBridges > 0) {
+                state.inventory.woodenBridges -= 1;
+                targetTile.biome = "bridge";
+                appendLog(`Vous jetez un pont de bois sur les flots tumultueux en (${nx}, ${ny}).`);
+              } else {
+                appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois.");
+                return new Response(JSON.stringify({ success: false, error: "Rivière infranchissable sans Pont en bois." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+            }
+
+            // Coût en énergie : 1 par déplacement normal, ou 0.5 si bien reposé
+            if (state.energy <= 0) {
+              appendLog("Vous êtes épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
+              return new Response(JSON.stringify({ success: false, error: "Énergie épuisée ! Restaurez-vous." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            state.playerX = nx;
+            state.playerY = ny;
+            state.energy = Math.max(0, state.energy - 1);
+            state.dayTurn += 1;
+
+            // Révéler le brouillard
+            revealTiles(nx, ny);
+
+            // Vérifier découverte de fragment de journal
+            if (targetTile && targetTile.biome === "journal" && targetTile.journalId) {
+              const jid = targetTile.journalId;
+              if (!state.collectedJournals.includes(jid)) {
+                state.collectedJournals.push(jid);
+                const frag = JOURNAL_FRAGMENTS[jid];
+                appendLog(`📜 Fragment découvert : "${frag.title}" à ${frag.locationName} ! (${state.collectedJournals.length}/4)`);
+              }
+            }
+
+            // Vérifier si sur le phare
+            if (nx === LIGHTHOUSE_POS.x && ny === LIGHTHOUSE_POS.y) {
+              if (state.collectedJournals.length >= 4 && !state.lighthouseLit) {
+                appendLog("✨ Vous êtes au pied du grand Phare avec les 4 fragments ! Vous pouvez embraser la flamme de l'Aube !");
+              } else if (!state.lighthouseLit) {
+                appendLog(`Le Phare est gelé et silencieux. Il vous manque encore ${4 - state.collectedJournals.length} fragment(s) de journal pour comprendre le rituel.`);
+              }
+            }
+
+            // Si case a un feu de camp actif
+            if (targetTile?.hasCampfire) {
+              state.energy = Math.min(state.maxEnergy, state.energy + 2);
+            }
+          } else if (action === "gather") {
+            // Récolte sur la case courante
+            const currentTileKey = `${state.playerX},${state.playerY}`;
+            const tile = state.tiles[currentTileKey];
+
+            if (!tile) {
+              return new Response(JSON.stringify({ success: false, error: "Case inconnue." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            if (tile.resourceRemaining <= 0) {
+              appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
+              return new Response(JSON.stringify({ success: false, error: "Zone épuisée." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            if (state.energy < 2) {
+              appendLog("Trop fatigué(e) pour récolter. Reposez-vous auprès d'un feu.");
+              return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (2 requis)." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            state.energy -= 2;
+            tile.resourceRemaining -= 1;
+
+            if (tile.biome === "forest") {
+              const gain = state.inventory.stoneAxe ? 4 : 2;
+              state.inventory.wood += gain;
+              appendLog(`🌲 Vous abattez du bois sec (+${gain} Bois).`);
+            } else if (tile.biome === "rock") {
+              const stoneGain = state.inventory.ironPickaxe ? 4 : 2;
+              state.inventory.stone += stoneGain;
+              // Petite chance de fer
+              if (Math.random() > 0.4 || state.inventory.ironPickaxe) {
+                state.inventory.iron += 1;
+                appendLog(`⛏️ Vous brisez la roche (+${stoneGain} Pierre, +1 Fer).`);
+              } else {
+                appendLog(`🪨 Vous ramassez de la pierre solide (+${stoneGain} Pierre).`);
+              }
+            } else if (tile.biome === "clearing") {
+              state.inventory.berries += 2;
+              state.inventory.fibers += 2;
+              appendLog("🌿 Vous cueillez des fruits et fibres d'herbes (+2 Baies, +2 Fibres).");
+            } else if (tile.biome === "ruins") {
+              const ironGain = state.inventory.ironPickaxe ? 3 : 2;
+              state.inventory.iron += ironGain;
+              state.inventory.stone += 1;
+              appendLog(`🏛️ Vous fouillez les décombres anciens (+${ironGain} Fer, +1 Pierre).`);
+            } else {
+              appendLog("Rien de particulier à récolter ici.");
+            }
+          } else if (action === "craft") {
+            const { recipeId } = payload as { recipeId: string };
+            const recipe = CRAFTING_RECIPES.find((r) => r.id === recipeId);
+
+            if (!recipe) {
+              return new Response(JSON.stringify({ success: false, error: "Recette inexistante." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            // Vérification des coûts
+            const inv = state.inventory;
+            const cost = recipe.cost;
+            if (
+              (cost.wood && inv.wood < cost.wood) ||
+              (cost.stone && inv.stone < cost.stone) ||
+              (cost.iron && inv.iron < cost.iron) ||
+              (cost.fibers && inv.fibers < cost.fibers) ||
+              (cost.berries && inv.berries < cost.berries)
+            ) {
+              appendLog(`Ressources insuffisantes pour fabriquer : ${recipe.name}.`);
+              return new Response(JSON.stringify({ success: false, error: "Ressources insuffisantes." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            // Déduction
+            if (cost.wood) inv.wood -= cost.wood;
+            if (cost.stone) inv.stone -= cost.stone;
+            if (cost.iron) inv.iron -= cost.iron;
+            if (cost.fibers) inv.fibers -= cost.fibers;
+            if (cost.berries) inv.berries -= cost.berries;
+
+            // Application
+            if (recipe.id === "campfire") {
+              const currentKey = `${state.playerX},${state.playerY}`;
+              state.tiles[currentKey].hasCampfire = true;
+              state.energy = Math.min(state.maxEnergy, state.energy + 40);
+              state.warmth = 100;
+              appendLog("🔥 Vous dressez un feu de camp crépitant (+40 Énergie, chaleur maximale) !");
+            } else if (recipe.id === "stone_axe") {
+              inv.stoneAxe = true;
+              appendLog("🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !");
+            } else if (recipe.id === "iron_pickaxe") {
+              inv.ironPickaxe = true;
+              appendLog("⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !");
+            } else if (recipe.id === "wooden_bridge") {
+              inv.woodenBridges += 1;
+              appendLog("🪵 Vous charpentez un Pont en bois démontable, prêt pour la rivière.");
+            } else if (recipe.id === "lantern") {
+              inv.lantern = true;
+              revealTiles(state.playerX, state.playerY);
+              appendLog("🏮 Vous allumez la Lanterne Éternelle. Son éclat doré disperse les ombres !");
+            } else if (recipe.id === "torch") {
+              inv.hasTorch = true;
+              revealTiles(state.playerX, state.playerY);
+              appendLog("🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !");
+            } else if (recipe.id === "berry_snack") {
+              state.energy = Math.min(state.maxEnergy, state.energy + 15);
+              appendLog("🫐 Vous savourez les baies sauvages sucrées (+15 Énergie).");
+            }
+          } else if (action === "light_lighthouse") {
+            // Vérifier conditions : position x=10, y=1 et 4 fragments
+            if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {
+              return new Response(JSON.stringify({ success: false, error: "Vous devez être sur la case du Phare (10, 1)." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            if (state.collectedJournals.length < 4) {
+              return new Response(JSON.stringify({ success: false, error: "Il vous faut les 4 fragments du journal pour allumer le Phare." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
+            state.lighthouseLit = true;
+            // Révéler TOUT le brouillard de guerre sur toute la carte !
+            const allTiles: string[] = [];
+            for (let y = 0; y < MAP_SIZE; y++) {
+              for (let x = 0; x < MAP_SIZE; x++) {
+                allTiles.push(`${x},${y}`);
+              }
+            }
+            state.exploredTiles = allTiles;
+            appendLog("🌟 L'EMBRASEMENT DU PHARE ! Un faisceau d'or incandescent perce la nuit polaire !");
+            appendLog("🕊️ Au loin, sur les crêtes et les vallons, mille feux frères s'illuminent en réponse.");
+          }
+
+          await saveGameSave(userId, state);
+          return new Response(JSON.stringify({ success: true, state }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        } catch (err: any) {
+          return new Response(JSON.stringify({ success: false, error: err.message }), {
+            headers: { "Content-Type": "application/json" },
+            status: 500,
+          });
+        }
+      },
+    },
+  },
+});

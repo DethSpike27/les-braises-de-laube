@@ -1,0 +1,30 @@
+# One config, two consumers:
+#   - `vite dev` / `vite build` — @cloudflare/vite-plugin provisions D1 in
+#     miniflare locally and emits the build-time wrangler.json the loader detects.
+#   - `gizmos push` — the Gizmos loader parses bindings from this file at
+#     deploy time.
+name = "les-braises-de-laube"
+main = "src/server.ts"
+compatibility_date = "2025-09-02"
+compatibility_flags = ["nodejs_compat"]
+
+# Per-app D1 database. Gizmos provisions one per app and ignores
+# database_name/database_id; wrangler needs them for local dev.
+[[d1_databases]]
+binding = "DB"
+database_name = "les-braises-de-laube-db"
+database_id = "local-dev"
+
+# More when you need it (see the platform guide):
+#   [triggers] crons + a scheduled() export — run on a timer
+#   [[workflows]] + a WorkflowEntrypoint class — durable multi-step jobs
+#   [[durable_objects.bindings]] — realtime/coordination state per room/user
+#     (also add [[migrations]] new_sqlite_classes = ["YourClass"] — prod ignores
+#     it, but vite dev needs it for ctx.storage.sql; reach instances at
+#     /__do/<binding>/<facet>, which works in the Studio preview too)
+
+# AI binding (OpenAI-compatible chat completions, model forced server-side).
+# Uncomment to use; locally also set GIZMOS_AI_BASE_URL / GIZMOS_AI_API_KEY.
+# [[gizmos_ai]]
+# binding = "AI"
+# model = "gpt-4o-mini"
