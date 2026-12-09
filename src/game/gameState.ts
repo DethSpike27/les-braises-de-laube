@@ -50,6 +50,7 @@ export interface GameState {
   maxEnergy: number;
   warmth: number; // Chaleur / Confort
   dayTurn: number;
+  moveCount: number; // Nombre de déplacements effectués
   exploredTiles: string[]; // Set serialized: "x,y"
   collectedJournals: number[]; // [1, 2, 3, 4]
   lighthouseLit: boolean;
@@ -276,6 +277,7 @@ export function createInitialGameState(): GameState {
     maxEnergy: 100,
     warmth: 100,
     dayTurn: 1,
+    moveCount: 0,
     exploredTiles: Array.from(explored),
     collectedJournals: [],
     lighthouseLit: false,

@@ -6,6 +6,7 @@ interface StatusPanelProps {
   maxEnergy: number;
   warmth: number;
   dayTurn: number;
+  moveCount?: number;
   inventory: Inventory;
   collectedCount: number;
   playerX: number;
@@ -23,6 +24,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   maxEnergy,
   warmth,
   dayTurn,
+  moveCount = 0,
   inventory,
   collectedCount,
   playerX,
@@ -103,7 +105,9 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
       >
         <div>
           <div>Position: <strong style={{ color: "#fef08a" }}>({playerX}, {playerY})</strong></div>
-          <div style={{ fontSize: "0.7rem", color: "#94a3b8" }}>Tour #{dayTurn}</div>
+          <div style={{ fontSize: "0.7rem", color: "#94a3b8" }}>
+            Déplacements : <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{moveCount}</strong> pas
+          </div>
         </div>
         <button
           onClick={onOpenStory}

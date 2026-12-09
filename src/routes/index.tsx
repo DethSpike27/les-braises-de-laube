@@ -21,6 +21,7 @@ function GameScreen() {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userFirstName, setUserFirstName] = useState("Voyageur");
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
@@ -48,6 +49,9 @@ function GameScreen() {
       const data = await res.json();
       if (data.success && data.state) {
         setGameState(data.state);
+        if (data.firstName) {
+          setUserFirstName(data.firstName);
+        }
 
         // Ouvrir automatiquement l'intro au premier tour ou si jamais vu
         const hasSeenIntro = localStorage.getItem("braises_intro_seen");
@@ -418,6 +422,7 @@ function GameScreen() {
             maxEnergy={gameState.maxEnergy}
             warmth={gameState.warmth}
             dayTurn={gameState.dayTurn}
+            moveCount={gameState.moveCount || 0}
             inventory={gameState.inventory}
             collectedCount={gameState.collectedJournals.length}
             playerX={gameState.playerX}
@@ -464,6 +469,8 @@ function GameScreen() {
       <EpilogueModal
         isOpen={epilogueOpen}
         onClose={() => setEpilogueOpen(false)}
+        moveCount={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
+        defaultPlayerName={userFirstName}
       />
     </div>
   );

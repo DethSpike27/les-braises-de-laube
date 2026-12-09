@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getGameSave, saveGameSave, getUserIdFromRequest } from "../game/db";
+import { getGameSave, saveGameSave, getUserIdFromRequest, extractFirstName } from "../game/db";
 import { createInitialGameState, MAP_SIZE, LIGHTHOUSE_POS, JOURNAL_FRAGMENTS } from "../game/gameState";
 import type { GameState } from "../game/gameState";
 import { CRAFTING_RECIPES } from "../game/crafting";
@@ -10,8 +10,9 @@ export const Route = createFileRoute("/api/game")({
       GET: async ({ request }) => {
         try {
           const userId = getUserIdFromRequest(request);
+          const firstName = extractFirstName(userId);
           const state = await getGameSave(userId);
-          return new Response(JSON.stringify({ success: true, userId, state }), {
+          return new Response(JSON.stringify({ success: true, userId, firstName, state }), {
             headers: { "Content-Type": "application/json" },
           });
         } catch (err: any) {
@@ -129,6 +130,7 @@ export const Route = createFileRoute("/api/game")({
             state.playerY = ny;
             state.energy = Math.max(0, state.energy - energyCost);
             state.dayTurn += 1;
+            state.moveCount = (state.moveCount || 0) + 1;
 
             // Dégradation de la chaleur :
             // Case aride/stérile ou pont sur rivière = chute plus rapide (-3 Chaleur)
