@@ -21,6 +21,7 @@ function GameScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
+  const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
@@ -104,7 +105,14 @@ function GameScreen() {
           setEpilogueOpen(true);
           addToast("🌟 Le Phare de l'Aube brille de mille feux !", "story");
         } else if (data.state.collectedJournals.length > prevJournals) {
-          addToast(`Fragment de journal découvert (${data.state.collectedJournals.length}/4) !`, "story");
+          // Trouver le nouvel ID de fragment ramassé
+          const newlyFound = data.state.collectedJournals.find(
+            (id: number) => !gameState?.collectedJournals?.includes(id)
+          ) || data.state.collectedJournals[data.state.collectedJournals.length - 1];
+
+          setSelectedStoryFragmentId(newlyFound);
+          setStoryOpen(true);
+          addToast(`📜 Fragment de journal #${newlyFound} découvert ! Ouverture de la note...`, "story");
         }
       } else if (data.error) {
         addToast(data.error, "warning");
@@ -404,6 +412,7 @@ function GameScreen() {
         onClose={() => setStoryOpen(false)}
         collectedJournals={gameState.collectedJournals}
         lighthouseLit={gameState.lighthouseLit}
+        initialFragmentId={selectedStoryFragmentId}
         canLight={canLightLighthouse}
         onLightLighthouse={() => {
           sendAction("light_lighthouse");

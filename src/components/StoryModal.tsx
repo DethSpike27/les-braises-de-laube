@@ -7,6 +7,7 @@ interface StoryModalProps {
   onClose: () => void;
   collectedJournals: number[];
   lighthouseLit: boolean;
+  initialFragmentId?: number;
   onLightLighthouse?: () => void;
   canLight?: boolean;
 }
@@ -16,10 +17,19 @@ export const StoryModal: React.FC<StoryModalProps> = ({
   onClose,
   collectedJournals,
   lighthouseLit,
+  initialFragmentId,
   onLightLighthouse,
   canLight,
 }) => {
-  const [selectedFragmentId, setSelectedFragmentId] = useState<number>(1);
+  const [selectedFragmentId, setSelectedFragmentId] = useState<number>(initialFragmentId || 1);
+
+  React.useEffect(() => {
+    if (initialFragmentId) {
+      setSelectedFragmentId(initialFragmentId);
+    } else if (collectedJournals.length > 0) {
+      setSelectedFragmentId(collectedJournals[collectedJournals.length - 1]);
+    }
+  }, [initialFragmentId, isOpen]);
 
   if (!isOpen) return null;
 
