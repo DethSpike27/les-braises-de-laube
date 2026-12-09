@@ -125,7 +125,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             📜 Fragments : {collectedCount} / 4
           </button>
 
-          {canLightLighthouse && (
+          {canLightLighthouse ? (
             <button
               onClick={onLightLighthouse}
               className="animate-glow"
@@ -142,21 +142,25 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
             >
               🌟 Embraser le Phare !
             </button>
-          )}
-
-          {canGather && !canLightLighthouse && (
+          ) : (
             <button
               onClick={onGather}
-              disabled={isGathering}
+              disabled={!canGather || isGathering}
+              title={
+                canGather
+                  ? "Récolter les ressources de cette case (raccourci : E ou Espace)"
+                  : "Aucune ressource à récolter sur cette case (ou énergie insuffisante)"
+              }
               style={{
                 padding: "0.35rem 0.85rem",
                 borderRadius: "0.375rem",
-                background: "#059669",
-                border: "1px solid #10b981",
-                color: "#fff",
+                background: canGather ? "#059669" : "rgba(30, 41, 59, 0.6)",
+                border: canGather ? "1px solid #10b981" : "1px solid #334155",
+                color: canGather ? "#fff" : "#64748b",
                 fontWeight: "bold",
                 fontSize: "0.8rem",
-                cursor: "pointer",
+                cursor: canGather && !isGathering ? "pointer" : "not-allowed",
+                transition: "all 0.15s ease",
               }}
             >
               ⛏️ Récolter (E / Espace)
