@@ -130,12 +130,13 @@ export function generateInitialMap(): Record<string, TileData> {
 
   // 2. Sélection aléatoire des 4 fragments de journal :
   // Ils peuvent apparaître n'importe où sur la carte (deux notes peuvent être dans la même zone/sphère !)
+  // mais à au moins 6 cases de distance du camp de base (10, 18) pour valoriser l'exploration.
   const journalPositions: Record<number, { x: number; y: number }> = {};
   const chosenPosKeys = new Set<string>();
 
   for (let id = 1; id <= 4; id++) {
     let placed = false;
-    for (let attempts = 0; attempts < 150; attempts++) {
+    for (let attempts = 0; attempts < 200; attempts++) {
       const rx = Math.floor(Math.random() * 18) + 1; // 1..18
       const ry = Math.floor(Math.random() * 18) + 1; // 1..18
       const key = `${rx},${ry}`;
@@ -146,6 +147,10 @@ export function generateInitialMap(): Record<string, TileData> {
       if (isRiver(rx, ry)) continue;
       if (chosenPosKeys.has(key)) continue;
 
+      // Distance minimale de 6 cases (distance Manhattan) du point de départ (10, 18)
+      const distFromStart = Math.abs(rx - 10) + Math.abs(ry - 18);
+      if (distFromStart < 6) continue;
+
       journalPositions[id] = { x: rx, y: ry };
       chosenPosKeys.add(key);
       placed = true;
@@ -154,7 +159,7 @@ export function generateInitialMap(): Record<string, TileData> {
 
     if (!placed) {
       const fallbackX = 2 + (id * 4);
-      const fallbackY = id < 3 ? 4 : 15;
+      const fallbackY = id < 3 ? 4 : 10;
       journalPositions[id] = { x: fallbackX, y: fallbackY };
       chosenPosKeys.add(`${fallbackX},${fallbackY}`);
     }

@@ -75,7 +75,7 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "berry_snack",
     name: "Collation de Baies",
-    description: "Mangez une poignée de baies sauvages pour regagner +15 Énergie.",
+    description: "Mangez une poignée de baies sauvages pour regagner +25 Énergie et +15% Chaleur.",
     icon: "🫐",
     cost: { berries: 3 },
     type: "action",

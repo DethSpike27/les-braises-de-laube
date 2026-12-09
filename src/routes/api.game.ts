@@ -172,17 +172,18 @@ export const Route = createFileRoute("/api/game")({
             state.moveCount = (state.moveCount || 0) + 1;
 
             // Dégradation de la chaleur :
-            // Case aride/stérile ou pont sur rivière = chute plus rapide (-3 Chaleur)
-            // Case avec feu de camp = réchauffe à 100%
-            if (targetTile?.hasCampfire) {
+            // Case aride/stérile ou pont sur rivière = froid plus vif (-2 Chaleur)
+            // Case avec feu de camp ou camp de base de départ (10, 18) = réchauffe à 100% et restaure l'énergie
+            const isBaseCamp = nx === 10 && ny === 18;
+            if (targetTile?.hasCampfire || isBaseCamp) {
               state.warmth = 100;
-              state.energy = Math.min(state.maxEnergy, state.energy + 3);
+              state.energy = Math.min(state.maxEnergy, state.energy + 5);
               if (!state.inventory.hasTorch && !state.inventory.lantern) {
                 state.inventory.hasTorch = true;
-                appendLog("🔥 Vous rallumez votre torche auprès du feu de camp !");
+                appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
               }
             } else {
-              const coldDrain = (targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge") ? 3 : 1;
+              const coldDrain = (targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge") ? 2 : 1;
               state.warmth = Math.max(0, state.warmth - coldDrain);
             }
 
@@ -365,8 +366,9 @@ export const Route = createFileRoute("/api/game")({
               revealTiles(state.playerX, state.playerY);
               appendLog("🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !");
             } else if (recipe.id === "berry_snack") {
-              state.energy = Math.min(state.maxEnergy, state.energy + 15);
-              appendLog("🫐 Vous savourez les baies sauvages sucrées (+15 Énergie).");
+              state.energy = Math.min(state.maxEnergy, state.energy + 25);
+              state.warmth = Math.min(100, state.warmth + 15);
+              appendLog("🫐 Vous savourez les baies sauvages revigorantes (+25 Énergie, +15% Chaleur).");
             }
           } else if (action === "light_lighthouse") {
             // Vérifier conditions : position x=10, y=1 et 4 fragments
