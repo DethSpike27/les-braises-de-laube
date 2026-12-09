@@ -8,6 +8,9 @@ import { CraftingPanel } from "../components/CraftingPanel";
 import { GameLog } from "../components/GameLog";
 import { StoryModal } from "../components/StoryModal";
 import { EpilogueModal } from "../components/EpilogueModal";
+import { IntroModal } from "../components/IntroModal";
+import { ToastContainer } from "../components/ToastContainer";
+import type { ToastMessage } from "../components/ToastContainer";
 
 export const Route = createFileRoute("/")({
   component: GameScreen,
@@ -19,7 +22,18 @@ function GameScreen() {
   const [error, setError] = useState<string | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = (text: string, type: ToastMessage["type"] = "info") => {
+    const id = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, text, type }]);
+  };
+
+  const removeToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
 
   // Charger la sauvegarde
   const loadGame = async () => {
@@ -31,9 +45,11 @@ function GameScreen() {
       const data = await res.json();
       if (data.success && data.state) {
         setGameState(data.state);
-        // Si le phare vient d'être allumé ou était allumé
-        if (data.state.lighthouseLit && !gameState?.lighthouseLit) {
-          // Si premier chargement ou transition
+
+        // Ouvrir automatiquement l'intro au premier tour ou si jamais vu
+        const hasSeenIntro = localStorage.getItem("braises_intro_seen");
+        if (!hasSeenIntro || data.state.dayTurn <= 1) {
+          setIntroOpen(true);
         }
       }
     } catch (err: any) {
@@ -46,6 +62,12 @@ function GameScreen() {
   useEffect(() => {
     loadGame();
   }, []);
+
+  const closeIntro = () => {
+    setIntroOpen(false);
+    localStorage.setItem("braises_intro_seen", "true");
+    addToast("L'expédition commence ! Trouvez les 4 fragments.", "story");
+  };
 
   // Action générique vers l'API
   const sendAction = async (action: string, payload?: any) => {
@@ -60,12 +82,32 @@ function GameScreen() {
       const data = await res.json();
       if (data.success && data.state) {
         const wasLit = gameState?.lighthouseLit;
+        const prevJournals = gameState?.collectedJournals?.length || 0;
+        const prevLogs = gameState?.logs || [];
+        const newLogs = data.state.logs || [];
+
         setGameState(data.state);
+
+        // Afficher le dernier log en toast en haut d'écran
+        if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
+          const latestLog = newLogs[0];
+          let type: ToastMessage["type"] = "info";
+          if (latestLog.includes("Fragment") || latestLog.includes("PHARE")) {
+            type = "story";
+          } else if (latestLog.includes("Vous abattez") || latestLog.includes("Vous brisez") || latestLog.includes("Vous cueillez") || latestLog.includes("Vous fouillez") || latestLog.includes("Vous forger") || latestLog.includes("Vous dressez")) {
+            type = "success";
+          }
+          addToast(latestLog, type);
+        }
+
         if (!wasLit && data.state.lighthouseLit) {
           setEpilogueOpen(true);
+          addToast("🌟 Le Phare de l'Aube brille de mille feux !", "story");
+        } else if (data.state.collectedJournals.length > prevJournals) {
+          addToast(`Fragment de journal découvert (${data.state.collectedJournals.length}/4) !`, "story");
         }
       } else if (data.error) {
-        // Notification dans logs locaux si échec
+        addToast(data.error, "warning");
         if (gameState) {
           setGameState({
             ...gameState,
@@ -75,6 +117,7 @@ function GameScreen() {
       }
     } catch (err: any) {
       console.error(err);
+      addToast("Erreur de connexion au serveur", "warning");
     } finally {
       setIsActing(false);
     }
@@ -91,17 +134,16 @@ function GameScreen() {
   const handleTileClick = (x: number, y: number) => {
     if (!gameState) return;
     if (x === gameState.playerX && y === gameState.playerY) {
-      // Clic sur sa propre case = récolte
       sendAction("gather");
       return;
     }
     sendAction("move", { targetX: x, targetY: y });
   };
 
-  // Clavier (Flèches et ZQSD / WASD)
+  // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (storyOpen || epilogueOpen) return;
+      if (storyOpen || epilogueOpen || introOpen) return;
       const key = e.key.toLowerCase();
 
       if (key === "arrowup" || key === "w" || key === "z") {
@@ -124,7 +166,7 @@ function GameScreen() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleMove, storyOpen, epilogueOpen]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen]);
 
   if (loading && !gameState) {
     return (
@@ -162,6 +204,9 @@ function GameScreen() {
 
   return (
     <div className="app-container">
+      {/* Toast notifications en haut de page */}
+      <ToastContainer toasts={toasts} onDismiss={removeToast} />
+
       {/* Header Banner */}
       <header className="header-banner">
         <div>
@@ -173,11 +218,31 @@ function GameScreen() {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+          <button
+            onClick={() => setIntroOpen(true)}
+            style={{
+              padding: "0.4rem 0.75rem",
+              borderRadius: "0.5rem",
+              background: "#1e293b",
+              border: "1px solid #475569",
+              color: "#cbd5e1",
+              fontWeight: "600",
+              fontSize: "0.8rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+            }}
+          >
+            <span>📖</span>
+            <span>Aide & But</span>
+          </button>
+
           <button
             onClick={() => setStoryOpen(true)}
             style={{
-              padding: "0.4rem 0.8rem",
+              padding: "0.4rem 0.75rem",
               borderRadius: "0.5rem",
               background: "rgba(120, 53, 15, 0.4)",
               border: "1px solid #d97706",
@@ -187,7 +252,7 @@ function GameScreen() {
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "0.4rem",
+              gap: "0.35rem",
             }}
           >
             <span>📜</span>
@@ -198,7 +263,7 @@ function GameScreen() {
             <button
               onClick={() => setEpilogueOpen(true)}
               style={{
-                padding: "0.4rem 0.8rem",
+                padding: "0.4rem 0.75rem",
                 borderRadius: "0.5rem",
                 background: "linear-gradient(90deg, #f59e0b, #eab308)",
                 border: "none",
@@ -209,7 +274,7 @@ function GameScreen() {
                 boxShadow: "0 0 10px rgba(245, 158, 11, 0.6)",
               }}
             >
-              🌅 Voir l'Épilogue
+              🌅 Épilogue
             </button>
           )}
         </div>
@@ -292,7 +357,13 @@ function GameScreen() {
         </div>
       </main>
 
-      {/* Modals */}
+      {/* Intro Modal (Instructions & But du jeu) */}
+      <IntroModal
+        isOpen={introOpen}
+        onClose={closeIntro}
+      />
+
+      {/* Story Modal */}
       <StoryModal
         isOpen={storyOpen}
         onClose={() => setStoryOpen(false)}
@@ -305,6 +376,7 @@ function GameScreen() {
         }}
       />
 
+      {/* Epilogue Modal */}
       <EpilogueModal
         isOpen={epilogueOpen}
         onClose={() => setEpilogueOpen(false)}
