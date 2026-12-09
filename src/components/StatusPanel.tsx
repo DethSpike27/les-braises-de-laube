@@ -43,23 +43,23 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
       style={{
         backgroundColor: "rgba(15, 23, 42, 0.9)",
         border: "1px solid #334155",
-        borderRadius: "0.625rem",
-        padding: "0.65rem 0.85rem",
-        boxShadow: "0 6px 12px -2px rgba(0, 0, 0, 0.5)",
+        borderRadius: "0.75rem",
+        padding: "1rem",
+        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.5)",
         display: "flex",
         flexDirection: "column",
-        gap: "0.5rem",
+        gap: "0.85rem",
       }}
     >
-      {/* Ligne 1 : Jauges Vitales (Énergie & Chaleur) */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+      {/* Jauges Vitales */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
         {/* Énergie */}
-        <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", fontWeight: "600", marginBottom: "0.2rem" }}>
+        <div style={{ padding: "0.5rem 0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: "600", marginBottom: "0.35rem" }}>
             <span style={{ color: "#fbbf24" }}>⚡ Énergie</span>
             <span style={{ color: "#cbd5e1", fontFamily: "monospace" }}>{energy}/{maxEnergy}</span>
           </div>
-          <div style={{ width: "100%", height: "5px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
+          <div style={{ width: "100%", height: "7px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
             <div
               style={{
                 width: `${energyPercent}%`,
@@ -72,12 +72,12 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         </div>
 
         {/* Chaleur */}
-        <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", fontWeight: "600", marginBottom: "0.2rem" }}>
+        <div style={{ padding: "0.5rem 0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: "600", marginBottom: "0.35rem" }}>
             <span style={{ color: "#f97316" }}>🔥 Chaleur</span>
             <span style={{ color: "#cbd5e1", fontFamily: "monospace" }}>{warmth}%</span>
           </div>
-          <div style={{ width: "100%", height: "5px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
+          <div style={{ width: "100%", height: "7px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
             <div
               style={{
                 width: `${warmth}%`,
@@ -90,39 +90,39 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         </div>
       </div>
 
-      {/* Ligne 2 : Position, Pas, Fragments & Bouton d'action */}
+      {/* Position & Déplacements & Notes */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "0.35rem 0.65rem",
-          borderRadius: "0.375rem",
+          padding: "0.55rem 0.85rem",
+          borderRadius: "0.5rem",
           background: "rgba(120, 53, 15, 0.15)",
           border: "1px solid rgba(180, 83, 9, 0.3)",
-          fontSize: "0.75rem",
+          fontSize: "0.8rem",
         }}
       >
-        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-          <span>Pos: <strong style={{ color: "#fef08a" }}>({playerX}, {playerY})</strong></span>
-          <span>Pas: <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{moveCount}</strong></span>
+        <div style={{ display: "flex", gap: "1.25rem", alignItems: "center" }}>
+          <div>Position: <strong style={{ color: "#fef08a" }}>({playerX}, {playerY})</strong></div>
+          <div>Déplacements: <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{moveCount} pas</strong></div>
         </div>
 
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
           <button
             onClick={onOpenStory}
             style={{
-              padding: "0.25rem 0.55rem",
-              borderRadius: "0.3rem",
+              padding: "0.35rem 0.75rem",
+              borderRadius: "0.375rem",
               background: "rgba(180, 83, 9, 0.4)",
               border: "1px solid #d97706",
               color: "#fef08a",
               fontWeight: "600",
               cursor: "pointer",
-              fontSize: "0.72rem",
+              fontSize: "0.78rem",
             }}
           >
-            📜 Notes: {collectedCount}/4
+            📜 Fragments : {collectedCount} / 4
           </button>
 
           {canLightLighthouse && (
@@ -130,13 +130,13 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               onClick={onLightLighthouse}
               className="animate-glow"
               style={{
-                padding: "0.25rem 0.65rem",
-                borderRadius: "0.3rem",
+                padding: "0.35rem 0.85rem",
+                borderRadius: "0.375rem",
                 background: "linear-gradient(90deg, #f59e0b, #eab308)",
                 border: "none",
                 color: "#0f172a",
                 fontWeight: "bold",
-                fontSize: "0.72rem",
+                fontSize: "0.8rem",
                 cursor: "pointer",
               }}
             >
@@ -149,13 +149,13 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               onClick={onGather}
               disabled={isGathering}
               style={{
-                padding: "0.25rem 0.65rem",
-                borderRadius: "0.3rem",
+                padding: "0.35rem 0.85rem",
+                borderRadius: "0.375rem",
                 background: "#059669",
                 border: "1px solid #10b981",
                 color: "#fff",
                 fontWeight: "bold",
-                fontSize: "0.72rem",
+                fontSize: "0.8rem",
                 cursor: "pointer",
               }}
             >
@@ -165,38 +165,66 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         </div>
       </div>
 
-      {/* Ligne 3 : Sacoche & Équipements */}
-      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap", fontSize: "0.75rem" }}>
-        <div style={{ display: "flex", gap: "0.3rem", flex: 1 }}>
-          <div style={{ flex: 1, padding: "0.25rem 0.4rem", borderRadius: "0.3rem", background: "#0f172a", border: "1px solid #1e293b", textAlign: "center" }}>
-            <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>🪵 </span>
-            <strong style={{ color: "#f1f5f9" }}>{inventory.wood}</strong>
+      {/* Sacoche de ressources avec noms clairs et lisibles */}
+      <div style={{ padding: "0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
+        <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "0.5rem", fontWeight: "bold" }}>
+          Ressources & Matériaux
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.5rem", textAlign: "center" }}>
+          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
+            <div style={{ fontSize: "1.2rem" }}>🪵</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Bois</div>
+            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.wood}</div>
           </div>
-          <div style={{ flex: 1, padding: "0.25rem 0.4rem", borderRadius: "0.3rem", background: "#0f172a", border: "1px solid #1e293b", textAlign: "center" }}>
-            <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>🪨 </span>
-            <strong style={{ color: "#f1f5f9" }}>{inventory.stone}</strong>
+          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
+            <div style={{ fontSize: "1.2rem" }}>🪨</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Pierre</div>
+            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.stone}</div>
           </div>
-          <div style={{ flex: 1, padding: "0.25rem 0.4rem", borderRadius: "0.3rem", background: "#0f172a", border: "1px solid #1e293b", textAlign: "center" }}>
-            <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>⛏️ </span>
-            <strong style={{ color: "#f1f5f9" }}>{inventory.iron}</strong>
+          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
+            <div style={{ fontSize: "1.2rem" }}>⛏️</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Fer</div>
+            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.iron}</div>
           </div>
-          <div style={{ flex: 1, padding: "0.25rem 0.4rem", borderRadius: "0.3rem", background: "#0f172a", border: "1px solid #1e293b", textAlign: "center" }}>
-            <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>🌾 </span>
-            <strong style={{ color: "#f1f5f9" }}>{inventory.fibers}</strong>
+          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
+            <div style={{ fontSize: "1.2rem" }}>🌾</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Fibres</div>
+            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.fibers}</div>
           </div>
-          <div style={{ flex: 1, padding: "0.25rem 0.4rem", borderRadius: "0.3rem", background: "#0f172a", border: "1px solid #1e293b", textAlign: "center" }}>
-            <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>🫐 </span>
-            <strong style={{ color: "#f1f5f9" }}>{inventory.berries}</strong>
+          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
+            <div style={{ fontSize: "1.2rem" }}>🫐</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Baies</div>
+            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.berries}</div>
           </div>
         </div>
 
-        {/* Équipements actifs */}
-        <div style={{ display: "flex", gap: "0.25rem" }}>
-          {inventory.hasTorch && <span title="Torche allumée (vue 2 cases)">🔦</span>}
-          {inventory.lantern && <span title="Lanterne Éternelle coupe-vent">🏮</span>}
-          {inventory.stoneAxe && <span title="Hache en pierre (+bois)">🪓</span>}
-          {inventory.ironPickaxe && <span title="Pioche en fer (+pierre/fer)">⛏️</span>}
-          {inventory.woodenBridges > 0 && <span title={`${inventory.woodenBridges} pont(s) disponible(s)`}>🪵x{inventory.woodenBridges}</span>}
+        {/* Équipements possédés */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.65rem", fontSize: "0.72rem" }}>
+          {inventory.hasTorch && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(120, 53, 15, 0.4)", border: "1px solid #b45309", color: "#fde68a" }}>
+              🔦 Torche (Vue +1)
+            </span>
+          )}
+          {inventory.lantern && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(161, 98, 7, 0.4)", border: "1px solid #eab308", color: "#fef08a" }}>
+              🏮 Lanterne Éternelle (Vue +2 coupe-vent)
+            </span>
+          )}
+          {inventory.stoneAxe && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(6, 78, 59, 0.4)", border: "1px solid #059669", color: "#6ee7b7" }}>
+              🪓 Hache en pierre (Bois x2)
+            </span>
+          )}
+          {inventory.ironPickaxe && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(30, 58, 138, 0.4)", border: "1px solid #3b82f6", color: "#93c5fd" }}>
+              ⛏️ Pioche en fer (Fer & Pierre x2)
+            </span>
+          )}
+          {inventory.woodenBridges > 0 && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(68, 64, 60, 0.5)", border: "1px solid #78716c", color: "#d6d3d1" }}>
+              🪵 Ponts disponibles : {inventory.woodenBridges}
+            </span>
+          )}
         </div>
       </div>
     </div>

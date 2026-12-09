@@ -8,15 +8,12 @@ export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
   return (
     <div
       style={{
-        backgroundColor: "rgba(10, 14, 23, 0.9)",
-        border: "1px solid rgba(217, 119, 6, 0.4)",
-        borderRadius: "0.5rem",
-        padding: "0.35rem 0.65rem",
-        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.4)",
-        marginBottom: "0.4rem",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.2rem",
+        backgroundColor: "rgba(10, 14, 23, 0.95)",
+        border: "1px solid rgba(217, 119, 6, 0.45)",
+        borderRadius: "0.75rem",
+        padding: "0.75rem 1rem",
+        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.5)",
+        marginBottom: "0.85rem",
       }}
     >
       <div
@@ -24,43 +21,41 @@ export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          paddingBottom: "0.15rem",
-          borderBottom: "1px solid rgba(51, 65, 85, 0.5)",
+          marginBottom: "0.45rem",
+          paddingBottom: "0.35rem",
+          borderBottom: "1px solid rgba(51, 65, 85, 0.6)",
         }}
       >
-        <span style={{ fontSize: "0.7rem", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fbbf24", display: "flex", alignItems: "center", gap: "0.3rem" }}>
+        <span style={{ fontSize: "0.8rem", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fbbf24", display: "flex", alignItems: "center", gap: "0.4rem" }}>
           <span>📜</span>
-          <span>Journal de Bord</span>
+          <span>Journal de Bord de l'Expédition</span>
         </span>
-        <span style={{ fontSize: "0.65rem", color: "#94a3b8", fontFamily: "monospace" }}>Dernières observations</span>
+        <span style={{ fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>Dernières observations</span>
       </div>
 
       <div
         style={{
-          maxHeight: "52px",
+          maxHeight: "110px",
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",
-          gap: "0.15rem",
-          fontSize: "0.75rem",
-          fontFamily: "monospace",
+          gap: "0.35rem",
+          fontSize: "0.82rem",
+          paddingRight: "0.35rem",
         }}
       >
-        {logs.slice(0, 8).map((log, idx) => (
+        {logs.map((log, idx) => (
           <div
             key={idx}
             style={{
-              padding: "0.15rem 0.4rem",
-              borderRadius: "0.2rem",
-              color: idx === 0 ? "#fef08a" : "#94a3b8",
-              backgroundColor: idx === 0 ? "rgba(120, 53, 15, 0.35)" : "transparent",
-              lineHeight: "1.25",
-              borderLeft: idx === 0 ? "2.5px solid #f59e0b" : "2.5px solid transparent",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              padding: "0.35rem 0.65rem",
+              borderRadius: "0.375rem",
+              color: idx === 0 ? "#fef08a" : "#cbd5e1",
+              backgroundColor: idx === 0 ? "rgba(120, 53, 15, 0.45)" : "rgba(15, 23, 42, 0.4)",
+              lineHeight: "1.45",
+              borderLeft: idx === 0 ? "3.5px solid #f59e0b" : "3.5px solid rgba(51, 65, 85, 0.4)",
+              wordBreak: "break-word",
             }}
-            title={log}
           >
             {log}
           </div>
