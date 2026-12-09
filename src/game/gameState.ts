@@ -33,9 +33,12 @@ export interface Inventory {
 export interface JournalFragment {
   id: number;
   title: string;
+  subtitle: string;
+  author: string;
+  date: string;
   locationName: string;
   text: string;
-  found: boolean;
+  lore: string;
   x: number;
   y: number;
 }
@@ -58,32 +61,52 @@ export interface GameState {
 export const MAP_SIZE = 20;
 export const LIGHTHOUSE_POS = { x: 10, y: 1 };
 
-export const JOURNAL_FRAGMENTS: Record<number, { title: string; locationName: string; text: string; x: number; y: number }> = {
+export const JOURNAL_FRAGMENTS: Record<number, JournalFragment> = {
   1: {
+    id: 1,
     title: "Le Murmure du Vent Glacé",
-    locationName: "Vieux Puits Effondré (3, 4)",
-    text: "« Le vent du nord s'est levé sans prévenir. Les anciens du village parlaient d'une tempête séculaire, mais personne n'y croyait. Les récoltes ont gelé en une nuit. Nous avons dû barricader les portes. »",
+    subtitle: "Premier jour du grand givre",
+    author: "Maelen, Veilleur du Puits",
+    date: "14ème jour des Moissons Gelées",
+    locationName: "Vieux Puits Effondré (x:3, y:4)",
+    text: "« Le vent du nord s'est levé sans crier gare. Une bourrasque si glaciale que l'eau du puits s'est solidifiée en quelques battements de cœur, brisant la poulie de chêne centenaire. Les anciens parlaient d'une malédiction séculaire, mais nul parmi nous n'y prêtait foi. Au crépuscule, les toits de chaume gémissaient sous le poids d'un givre noir. Nous avons barricadé les portes, allumé toutes les chandelles, mais le froid rampait sous les madriers. »",
+    lore: "Indice : Maelen note que les villageois ont d'abord cherché refuge près du Sanctuaire de l'est, là où le relief arrêtait le blizzard.",
     x: 3,
     y: 4,
   },
   2: {
+    id: 2,
     title: "L'Exode des Neiges",
-    locationName: "Sanctuaire de l'Orée (16, 5)",
-    text: "« Les braises de nos foyers s'éteignaient l'une après l'autre. Le conseil a ordonné l'évacuation vers les contreforts sud. Nous avons laissé nos maisons, nos outils, nos souvenirs... guidés par l'espoir d'un abri. »",
+    subtitle: "La rupture du conseil",
+    author: "Dame Sylve, Aînée d'Aube-Céleste",
+    date: "17ème jour des Moissons Gelées",
+    locationName: "Sanctuaire de l'Orée (x:16, y:5)",
+    text: "« Les braises de nos foyers se sont éteintes les unes après les autres. Le charbon manquait, et les bûches refusaient de prendre dans cet air gorgé de givre. Le conseil s'est réuni une ultime fois dans le sanctuaire. Les mères serraient leurs nourrissons contre leurs manteaux de laine feutrée. C'est ici que nous avons pris la douloureuse décision : abandonner le berceau de nos ancêtres avant que le blizzard ne nous ensevelisse vivants. Nous avons laissé nos outils, nos récoltes, nos souvenirs... guidés par l'espoir d'atteindre les contreforts du sud. »",
+    lore: "Indice : L'herboriste du village est partie en avant-garde vers le sud-ouest avec les herbes médicinales pour préparer l'étape de survie.",
     x: 16,
     y: 5,
   },
   3: {
+    id: 3,
     title: "La Promesse de l'Aube",
-    locationName: "Maison de l'Herboriste (4, 16)",
-    text: "« Si quelqu'un retrouve ces notes : sachez que nous ne sommes pas morts. Nous nous sommes réfugiés sur les collines bordières. Nous guetterons chaque nuit le sommet du grand phare. Ravivez-le, et nous saurons que la terre peut de nouveau nous accueillir. »",
+    subtitle: "Dernières herbes du réconfort",
+    author: "Elina, Herboriste de la Clairière",
+    date: "21ème jour des Moissons Gelées",
+    locationName: "Maison de l'Herboriste (x:4, y:16)",
+    text: "« Si une âme vivante lit un jour ces lignes maculées d'écorce : sachez que nous ne sommes pas morts. Les survivants campent de l'autre côté des crêtes méridionales, à l'abri des falaises. Mais nos regards ne quittent jamais l'horizon du nord. Chaque soir, nous guettons la silhouette sombre du grand Phare d'Aube-Céleste. Ravivez son faisceau protecteur ! Dès que nous verrons sa lumière d'or déchirer les nues, nous saurons que le maléfice s'est effondré et que notre terre bien-aimée peut de nouveau nous accueillir. »",
+    lore: "Indice : Le mécanisme d'allumage repose sur les anciennes runes d'ambre déposées au Cairn d'Ardoise au sud-est.",
     x: 4,
     y: 16,
   },
   4: {
+    id: 4,
     title: "L'Étincelle Gardienne",
-    locationName: "Cairn Ancestral (15, 14)",
-    text: "« Le Phare d'Aube-Céleste a été conçu pour résister au blizzard éternel. Il ne lui faut que la chaleur d'un cœur courageux et les 4 braises du souvenir. Allumez-le quand les temps seront venus ! »",
+    subtitle: "Le testament du Bâtisseur",
+    author: "Garin, Maître des Mécanismes",
+    date: "Nuit de la Grande Séparation",
+    locationName: "Cairn Ancestral (x:15, y:14)",
+    text: "« Le Phare d'Aube-Céleste n'est pas une simple tour de pierre : il abrite le Cœur de Pyrite des premiers fondateurs. Même la pire tempête polaire ne saurait étouffer sa flamme originelle si le voyageur y dépose les quatre mémoires de l'exode. J'ai scellé le réflecteur d'obsidienne. Quiconque réunit nos quatre témoignages détient la clé du rituel. Montez au sommet du Phare (x:10, y:1), attisez le brasier et redonnez l'aube au monde ! »",
+    lore: "Clé du Phare : Avec les 4 fragments complets, la lentille d'obsidienne au sommet (x:10, y:1) peut être embrasée.",
     x: 15,
     y: 14,
   },
