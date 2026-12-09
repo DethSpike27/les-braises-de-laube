@@ -10,6 +10,7 @@ import { StoryModal } from "../components/StoryModal";
 import { EpilogueModal } from "../components/EpilogueModal";
 import { IntroModal } from "../components/IntroModal";
 import { LeaderboardModal } from "../components/LeaderboardModal";
+import { LighthouseModal } from "../components/LighthouseModal";
 import { sounds } from "../game/sounds";
 
 export const Route = createFileRoute("/")({
@@ -26,6 +27,7 @@ function GameScreen() {
   const [epilogueOpen, setEpilogueOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [lighthouseModalOpen, setLighthouseModalOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -110,8 +112,17 @@ function GameScreen() {
         }
 
         if (!wasLit && data.state.lighthouseLit) {
+          setLighthouseModalOpen(false);
           setEpilogueOpen(true);
           sounds.playLighthouseFanfare();
+        } else if (
+          data.state.playerX === LIGHTHOUSE_POS.x &&
+          data.state.playerY === LIGHTHOUSE_POS.y &&
+          data.state.collectedJournals.length >= 4 &&
+          !data.state.lighthouseLit
+        ) {
+          // Détection automatique de l'arrivée sur le Phare avec les 4 notes
+          setLighthouseModalOpen(true);
         } else if (data.state.collectedJournals.length > prevJournals) {
           // Trouver le nouvel ID de fragment ramassé
           const newlyFound = data.state.collectedJournals.find(
@@ -441,7 +452,7 @@ function GameScreen() {
             onOpenStory={() => setStoryOpen(true)}
             onGather={() => sendAction("gather")}
             canGather={canGather}
-            onLightLighthouse={() => sendAction("light_lighthouse")}
+            onLightLighthouse={() => setLighthouseModalOpen(true)}
             canLightLighthouse={canLightLighthouse}
             isGathering={isActing}
           />
@@ -487,6 +498,14 @@ function GameScreen() {
         isOpen={leaderboardOpen}
         onClose={() => setLeaderboardOpen(false)}
         currentMoves={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
+      />
+
+      {/* Popup dédié pour l'Embrasement du Phare */}
+      <LighthouseModal
+        isOpen={lighthouseModalOpen}
+        onClose={() => setLighthouseModalOpen(false)}
+        onLight={() => sendAction("light_lighthouse")}
+        isLighting={isActing}
       />
     </div>
   );

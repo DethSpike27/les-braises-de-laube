@@ -198,38 +198,42 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
             />
             <button
               onClick={handleSaveScore}
-              disabled={saving}
+              disabled={saving || saveSuccess}
               style={{
                 padding: "0.5rem 1rem",
                 borderRadius: "0.375rem",
-                background: "linear-gradient(90deg, #f59e0b, #d97706)",
-                color: "#0f172a",
+                background: saveSuccess
+                  ? "#334155"
+                  : "linear-gradient(90deg, #f59e0b, #d97706)",
+                color: saveSuccess ? "#94a3b8" : "#0f172a",
                 fontWeight: "bold",
                 fontSize: "0.85rem",
                 border: "none",
-                cursor: saving ? "not-allowed" : "pointer",
-                boxShadow: "0 0 10px rgba(245, 158, 11, 0.4)",
+                cursor: saving || saveSuccess ? "not-allowed" : "pointer",
+                boxShadow: saveSuccess ? "none" : "0 0 10px rgba(245, 158, 11, 0.4)",
                 whiteSpace: "nowrap",
+                transition: "all 0.2s ease",
               }}
             >
-              {saving ? "Enregistrement..." : savedCount > 0 ? "Enregistrer à nouveau ✨" : "Enregistrer mon score 🏆"}
+              {saving ? "Enregistrement..." : saveSuccess ? "✓ Score enregistré !" : "Enregistrer mon score 🏆"}
             </button>
           </div>
 
           {saveSuccess && (
-            <div style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: "600" }}>
-              ✅ Score enregistré dans le Panthéon ! Vous pouvez ré-enregistrer autant de fois que vous le désirez.
+            <div style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.3rem" }}>
+              <span>✅</span>
+              <span>Votre score est gravé dans le Panthéon ! Félicitations pour cet exploit.</span>
             </div>
           )}
         </div>
 
-        {/* Classement des Meilleurs Veilleurs */}
+        {/* Classement des Meilleurs Veilleurs avec ex-aequo */}
         <div style={{ background: "rgba(15, 23, 42, 0.9)", border: "1px solid #334155", borderRadius: "0.75rem", padding: "0.85rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem", borderBottom: "1px solid #334155", paddingBottom: "0.35rem" }}>
             <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.35rem" }}>
               <span>🏆</span> Top Veilleurs d'Aube-Céleste (Moins de Pas)
             </span>
-            <span style={{ fontSize: "0.7rem", color: "#94a3b8" }}>Meilleurs scores</span>
+            <span style={{ fontSize: "0.7rem", color: "#94a3b8" }}>Ex-aequo regroupés</span>
           </div>
 
           {leaderboard.length === 0 ? (
@@ -238,41 +242,59 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "160px", overflowY: "auto" }}>
-              {leaderboard.map((entry, idx) => {
-                const isTop1 = idx === 0;
-                const isTop3 = idx < 3;
-                return (
-                  <div
-                    key={entry.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "0.35rem 0.6rem",
-                      borderRadius: "0.375rem",
-                      backgroundColor: isTop1
-                        ? "rgba(245, 158, 11, 0.15)"
-                        : isTop3
-                        ? "rgba(30, 41, 59, 0.6)"
-                        : "transparent",
-                      border: isTop1 ? "1px solid rgba(245, 158, 11, 0.4)" : "none",
-                      fontSize: "0.8rem",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                      <span style={{ width: "20px", fontWeight: "bold", color: isTop1 ? "#fbbf24" : isTop3 ? "#e2e8f0" : "#64748b" }}>
-                        #{idx + 1}
-                      </span>
-                      <span style={{ fontWeight: isTop3 ? "bold" : "normal", color: isTop1 ? "#fef08a" : "#f1f5f9" }}>
-                        {entry.player_name}
+              {(() => {
+                const tiers: { rank: number; moves: number; names: string[] }[] = [];
+                const map: Record<number, { rank: number; moves: number; names: string[] }> = {};
+                let rank = 1;
+                for (const entry of leaderboard) {
+                  if (!map[entry.moves]) {
+                    const t = { rank, moves: entry.moves, names: [entry.player_name] };
+                    map[entry.moves] = t;
+                    tiers.push(t);
+                    rank++;
+                  } else if (!map[entry.moves].names.includes(entry.player_name)) {
+                    map[entry.moves].names.push(entry.player_name);
+                  }
+                }
+
+                return tiers.map((tier) => {
+                  const isTop1 = tier.rank === 1;
+                  const isTop3 = tier.rank <= 3;
+                  const medal = isTop1 ? "🥇" : tier.rank === 2 ? "🥈" : tier.rank === 3 ? "🥉" : `#${tier.rank}`;
+
+                  return (
+                    <div
+                      key={tier.rank}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "0.35rem 0.6rem",
+                        borderRadius: "0.375rem",
+                        backgroundColor: isTop1
+                          ? "rgba(245, 158, 11, 0.15)"
+                          : isTop3
+                          ? "rgba(30, 41, 59, 0.6)"
+                          : "transparent",
+                        border: isTop1 ? "1px solid rgba(245, 158, 11, 0.4)" : "none",
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <span style={{ width: "24px", fontWeight: "bold", color: isTop1 ? "#fbbf24" : isTop3 ? "#e2e8f0" : "#64748b" }}>
+                          {medal}
+                        </span>
+                        <span style={{ fontWeight: isTop3 ? "bold" : "normal", color: isTop1 ? "#fef08a" : "#f1f5f9" }}>
+                          {tier.names.join(", ")}
+                        </span>
+                      </div>
+                      <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#cbd5e1", whiteSpace: "nowrap", marginLeft: "0.5rem" }}>
+                        {tier.moves} pas
                       </span>
                     </div>
-                    <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#cbd5e1" }}>
-                      {entry.moves} pas
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>
           )}
         </div>

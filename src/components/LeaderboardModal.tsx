@@ -8,6 +8,12 @@ interface LeaderboardEntry {
   created_at: number;
 }
 
+interface ScoreTier {
+  rank: number;
+  moves: number;
+  names: string[];
+}
+
 interface LeaderboardModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -47,10 +53,31 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   if (!isOpen) return null;
 
-  const top3 = scores.slice(0, 3);
-  const first = top3[0];
-  const second = top3[1];
-  const third = top3[2];
+  // Regrouper les scores identiques pour gérer les ex-aequo
+  const tiers: ScoreTier[] = [];
+  const mapMovesToTier: Record<number, ScoreTier> = {};
+
+  let currentRank = 1;
+  for (const s of scores) {
+    if (!mapMovesToTier[s.moves]) {
+      const tier: ScoreTier = {
+        rank: currentRank,
+        moves: s.moves,
+        names: [s.player_name],
+      };
+      mapMovesToTier[s.moves] = tier;
+      tiers.push(tier);
+      currentRank++;
+    } else {
+      if (!mapMovesToTier[s.moves].names.includes(s.player_name)) {
+        mapMovesToTier[s.moves].names.push(s.player_name);
+      }
+    }
+  }
+
+  const tier1 = tiers[0];
+  const tier2 = tiers[1];
+  const tier3 = tiers[2];
 
   return (
     <div
@@ -71,7 +98,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           backgroundColor: "#0b101b",
           border: "2px solid #f59e0b",
           borderRadius: "1rem",
-          maxWidth: "600px",
+          maxWidth: "640px",
           width: "100%",
           padding: "1.75rem",
           boxShadow: "0 0 50px rgba(245, 158, 11, 0.35)",
@@ -89,7 +116,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             Panthéon d'Aube-Céleste
           </h2>
           <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "#f59e0b", fontWeight: "bold" }}>
-            Podium & Classement des Veilleurs (Moins de Déplacements)
+            Podium & Classement des Veilleurs (Ex-aequo regroupés)
           </div>
           {currentMoves !== undefined && (
             <div style={{ marginTop: "0.5rem", fontSize: "0.8rem", color: "#94a3b8" }}>
@@ -98,8 +125,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           )}
         </div>
 
-        {/* Podium Visuel Top 3 */}
-        {scores.length > 0 && (
+        {/* Podium Visuel Top 3 avec support des ex-aequo */}
+        {tiers.length > 0 && (
           <div
             style={{
               display: "flex",
@@ -111,15 +138,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             }}
           >
             {/* 2ème Place (Argent) */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, maxWidth: "130px" }}>
-              {second ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minWidth: "120px", maxWidth: "160px" }}>
+              {tier2 ? (
                 <>
                   <div style={{ fontSize: "1.3rem" }}>🥈</div>
-                  <div style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#e2e8f0", textAlign: "center", wordBreak: "break-word" }}>
-                    {second.player_name}
+                  <div style={{ fontSize: "0.75rem", fontWeight: "bold", color: "#e2e8f0", textAlign: "center", wordBreak: "break-word", lineHeight: "1.3" }}>
+                    {tier2.names.join(", ")}
                   </div>
-                  <div style={{ fontSize: "0.75rem", color: "#cbd5e1", fontFamily: "monospace", fontWeight: "bold" }}>
-                    {second.moves} pas
+                  <div style={{ fontSize: "0.75rem", color: "#cbd5e1", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
+                    {tier2.moves} pas
                   </div>
                   <div
                     style={{
@@ -146,15 +173,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             </div>
 
             {/* 1ère Place (Or) */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1.1, maxWidth: "150px" }}>
-              {first ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1.2, minWidth: "140px", maxWidth: "180px" }}>
+              {tier1 ? (
                 <>
                   <div style={{ fontSize: "1.8rem", filter: "drop-shadow(0 0 10px #fbbf24)" }}>👑</div>
-                  <div style={{ fontSize: "0.9rem", fontWeight: "bold", color: "#fef08a", textAlign: "center", wordBreak: "break-word" }}>
-                    {first.player_name}
+                  <div style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#fef08a", textAlign: "center", wordBreak: "break-word", lineHeight: "1.3" }}>
+                    {tier1.names.join(", ")}
                   </div>
-                  <div style={{ fontSize: "0.85rem", color: "#fbbf24", fontFamily: "monospace", fontWeight: "bold" }}>
-                    {first.moves} pas
+                  <div style={{ fontSize: "0.85rem", color: "#fbbf24", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
+                    {tier1.moves} pas
                   </div>
                   <div
                     style={{
@@ -183,15 +210,15 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             </div>
 
             {/* 3ème Place (Bronze) */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, maxWidth: "130px" }}>
-              {third ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minWidth: "120px", maxWidth: "160px" }}>
+              {tier3 ? (
                 <>
                   <div style={{ fontSize: "1.3rem" }}>🥉</div>
-                  <div style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#fdba74", textAlign: "center", wordBreak: "break-word" }}>
-                    {third.player_name}
+                  <div style={{ fontSize: "0.75rem", fontWeight: "bold", color: "#fdba74", textAlign: "center", wordBreak: "break-word", lineHeight: "1.3" }}>
+                    {tier3.names.join(", ")}
                   </div>
-                  <div style={{ fontSize: "0.75rem", color: "#fed7aa", fontFamily: "monospace", fontWeight: "bold" }}>
-                    {third.moves} pas
+                  <div style={{ fontSize: "0.75rem", color: "#fed7aa", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
+                    {tier3.moves} pas
                   </div>
                   <div
                     style={{
@@ -219,10 +246,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           </div>
         )}
 
-        {/* Tableau Complet des Scores */}
+        {/* Tableau Complet des Rangs avec regroupement ex-aequo */}
         <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.75rem", padding: "0.75rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#94a3b8", fontWeight: "bold", paddingBottom: "0.4rem", borderBottom: "1px solid #334155" }}>
-            <span>RANG & NOM</span>
+            <span>RANG & JOUEURS EX-AEQUO</span>
             <span>DÉPLACEMENTS</span>
           </div>
 
@@ -230,51 +257,61 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             <div style={{ textAlign: "center", padding: "1.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
               Chargement des registres...
             </div>
-          ) : scores.length === 0 ? (
+          ) : tiers.length === 0 ? (
             <div style={{ textAlign: "center", padding: "1.5rem", color: "#64748b", fontSize: "0.85rem" }}>
               Aucun score pour le moment. Terminez l'aventure en allumant le Phare pour entrer dans la légende !
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "200px", overflowY: "auto", marginTop: "0.4rem" }}>
-              {scores.map((entry, idx) => {
-                const isTop1 = idx === 0;
-                const isTop2 = idx === 1;
-                const isTop3 = idx === 2;
+              {tiers.map((tier) => {
+                const isTop1 = tier.rank === 1;
+                const isTop2 = tier.rank === 2;
+                const isTop3 = tier.rank === 3;
 
-                const medal = isTop1 ? "🥇" : isTop2 ? "🥈" : isTop3 ? "🥉" : `#${idx + 1}`;
+                const medal = isTop1 ? "🥇" : isTop2 ? "🥈" : isTop3 ? "🥉" : `#${tier.rank}`;
 
                 return (
                   <div
-                    key={entry.id}
+                    key={tier.rank}
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      padding: "0.4rem 0.65rem",
+                      padding: "0.45rem 0.65rem",
                       borderRadius: "0.375rem",
                       backgroundColor: isTop1
                         ? "rgba(245, 158, 11, 0.15)"
-                        : idx % 2 === 0
+                        : tier.rank % 2 === 0
                         ? "rgba(30, 41, 59, 0.4)"
                         : "transparent",
                       border: isTop1 ? "1px solid rgba(245, 158, 11, 0.4)" : "none",
-                      fontSize: "0.85rem",
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                      <span style={{ width: "24px", textAlign: "center", fontWeight: "bold", color: isTop1 ? "#fbbf24" : isTop2 ? "#cbd5e1" : isTop3 ? "#fdba74" : "#64748b" }}>
-                        {medal}
-                      </span>
-                      <span style={{ fontWeight: idx < 3 ? "bold" : "normal", color: isTop1 ? "#fef08a" : "#f1f5f9" }}>
-                        {entry.player_name}
-                      </span>
+                      <span style={{ fontSize: "1rem", minWidth: "26px", textAlign: "center" }}>{medal}</span>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
+                        {tier.names.map((name, i) => (
+                          <span
+                            key={i}
+                            style={{
+                              fontWeight: isTop1 ? "bold" : "600",
+                              color: isTop1 ? "#fef08a" : "#f1f5f9",
+                              fontSize: "0.85rem",
+                              backgroundColor: "rgba(15, 23, 42, 0.6)",
+                              padding: "0.1rem 0.4rem",
+                              borderRadius: "0.25rem",
+                              border: "1px solid rgba(51, 65, 85, 0.5)",
+                            }}
+                          >
+                            {name}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                      <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#e2e8f0" }}>
-                        {entry.moves} pas
-                      </span>
-                    </div>
+                    <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#94a3b8", fontSize: "0.85rem", whiteSpace: "nowrap", marginLeft: "0.5rem" }}>
+                      {tier.moves} pas
+                    </span>
                   </div>
                 );
               })}
@@ -283,17 +320,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         </div>
 
         {/* Bouton Fermer */}
-        <div style={{ display: "flex", justifyContent: "center" }}>
+        <div style={{ textAlign: "center" }}>
           <button
             onClick={onClose}
             style={{
-              padding: "0.6rem 1.75rem",
+              padding: "0.5rem 1.75rem",
               borderRadius: "0.5rem",
               background: "#1e293b",
-              color: "#cbd5e1",
-              fontWeight: "bold",
-              fontSize: "0.85rem",
               border: "1px solid #475569",
+              color: "#f1f5f9",
+              fontWeight: "600",
+              fontSize: "0.85rem",
               cursor: "pointer",
             }}
           >
