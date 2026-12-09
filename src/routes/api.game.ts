@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/game")({
       GET: async ({ request }) => {
         try {
           const userId = getUserIdFromRequest(request);
-          const firstName = extractFirstName(userId);
+          const firstName = extractFirstName(userId, request);
           const state = await getGameSave(userId);
           return new Response(JSON.stringify({ success: true, userId, firstName, state }), {
             headers: { "Content-Type": "application/json" },

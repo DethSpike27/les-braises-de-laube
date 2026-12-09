@@ -27,8 +27,14 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
   const [savedCount, setSavedCount] = useState(0);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  const [savedName, setSavedName] = useState("");
+
   useEffect(() => {
-    if (defaultPlayerName) {
+    // Si le joueur a déjà entré un nom personnalisé dans son navigateur, le reprendre en priorité
+    const cachedName = localStorage.getItem("braises_player_name");
+    if (cachedName && cachedName.trim()) {
+      setName(cachedName.trim());
+    } else if (defaultPlayerName && defaultPlayerName !== "Voyageur") {
       setName(defaultPlayerName);
     }
   }, [defaultPlayerName]);
@@ -68,6 +74,9 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
       });
       const data = await res.json();
       if (data.success) {
+        if (name.trim()) {
+          localStorage.setItem("braises_player_name", name.trim());
+        }
         setLeaderboard(data.scores);
         setSavedCount((c) => c + 1);
         setSaveSuccess(true);

@@ -86,18 +86,41 @@ export async function getTopScores(limit: number = 10): Promise<LeaderboardEntry
 
 export function getUserIdFromRequest(request: Request): string {
   const user = request.headers.get("x-gizmos-user") ||
+               request.headers.get("x-gizmos-name") ||
                request.headers.get("x-gizmos-sub") ||
                request.headers.get("cf-connecting-ip") ||
                "voyageur_anonyme";
   return user;
 }
 
-// Extrait le prénom à partir de l'en-tête de courriel Gizmos (ex: "jean-pierre.dupont@telus.com" => "Jean-Pierre")
-export function extractFirstName(rawUser: string): string {
+// Extrait le prénom à partir des en-têtes Gizmos (ex: "jean-pierre.dupont@telus.com" => "Jean-Pierre")
+export function extractFirstName(rawUser: string, request?: Request): string {
+  // 1. Si un nom explicite est transmis via l'en-tête de session Gizmos
+  if (request) {
+    const explicitName = request.headers.get("x-gizmos-name");
+    if (explicitName && explicitName.trim() && explicitName.toLowerCase() !== "visitor") {
+      return explicitName.trim();
+    }
+    const gizmosUser = request.headers.get("x-gizmos-user");
+    if (gizmosUser && gizmosUser.includes("@")) {
+      rawUser = gizmosUser;
+    }
+  }
+
   if (!rawUser) return "Voyageur";
+
+  // Si c'est une adresse IP (ex: "66.203.207.70" ou "127.0.0.1"), ne PAS utiliser le premier octet !
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(rawUser)) {
+    return "Voyageur";
+  }
 
   // Retirer le domaine de courriel si présent
   const localPart = rawUser.split("@")[0];
+
+  // Si le résultat est purement numérique ou ressemble à un identifiant hexadécimal
+  if (/^\d+$/.test(localPart) || localPart.startsWith("ephemeral:")) {
+    return "Voyageur";
+  }
 
   // Si format "prenom.nom", "prenom_nom" ou "prenom-nom"
   const parts = localPart.split(/[._]/);

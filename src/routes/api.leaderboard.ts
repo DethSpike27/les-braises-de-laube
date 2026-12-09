@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/leaderboard")({
           // Déterminer le prénom : nom personnalisé ou extrait du courriel Gizmos
           const playerName = customName && customName.trim().length > 0
             ? customName.trim().slice(0, 30)
-            : extractFirstName(userId);
+            : extractFirstName(userId, request);
 
           await addLeaderboardScore(userId, playerName, moves);
           const scores = await getTopScores(20);
