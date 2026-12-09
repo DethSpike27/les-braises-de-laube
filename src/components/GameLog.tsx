@@ -10,10 +10,13 @@ export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
       style={{
         backgroundColor: "rgba(10, 14, 23, 0.9)",
         border: "1px solid rgba(217, 119, 6, 0.4)",
-        borderRadius: "0.75rem",
-        padding: "0.75rem 1rem",
-        boxShadow: "0 4px 15px rgba(0, 0, 0, 0.5)",
-        marginBottom: "0.85rem",
+        borderRadius: "0.5rem",
+        padding: "0.35rem 0.65rem",
+        boxShadow: "0 2px 10px rgba(0, 0, 0, 0.4)",
+        marginBottom: "0.4rem",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.2rem",
       }}
     >
       <div
@@ -21,40 +24,43 @@ export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: "0.35rem",
-          paddingBottom: "0.25rem",
-          borderBottom: "1px solid rgba(51, 65, 85, 0.6)",
+          paddingBottom: "0.15rem",
+          borderBottom: "1px solid rgba(51, 65, 85, 0.5)",
         }}
       >
-        <h4 style={{ fontSize: "0.75rem", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fbbf24", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+        <span style={{ fontSize: "0.7rem", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fbbf24", display: "flex", alignItems: "center", gap: "0.3rem" }}>
           <span>📜</span>
-          <span>Journal de Bord de l'Expédition</span>
-        </h4>
+          <span>Journal de Bord</span>
+        </span>
         <span style={{ fontSize: "0.65rem", color: "#94a3b8", fontFamily: "monospace" }}>Dernières observations</span>
       </div>
 
       <div
         style={{
-          maxHeight: "95px",
+          maxHeight: "52px",
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",
-          gap: "0.25rem",
-          fontSize: "0.8rem",
+          gap: "0.15rem",
+          fontSize: "0.75rem",
           fontFamily: "monospace",
         }}
       >
-        {logs.map((log, idx) => (
+        {logs.slice(0, 8).map((log, idx) => (
           <div
             key={idx}
             style={{
-              padding: "0.25rem 0.5rem",
-              borderRadius: "0.25rem",
+              padding: "0.15rem 0.4rem",
+              borderRadius: "0.2rem",
               color: idx === 0 ? "#fef08a" : "#94a3b8",
               backgroundColor: idx === 0 ? "rgba(120, 53, 15, 0.35)" : "transparent",
-              lineHeight: "1.35",
-              borderLeft: idx === 0 ? "3px solid #f59e0b" : "3px solid transparent",
+              lineHeight: "1.25",
+              borderLeft: idx === 0 ? "2.5px solid #f59e0b" : "2.5px solid transparent",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
+            title={log}
           >
             {log}
           </div>

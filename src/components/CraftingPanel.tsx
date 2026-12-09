@@ -41,9 +41,13 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
       style={{
         backgroundColor: "rgba(15, 23, 42, 0.9)",
         border: "1px solid #334155",
-        borderRadius: "0.75rem",
-        padding: "1rem",
-        boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.5)",
+        borderRadius: "0.625rem",
+        padding: "0.65rem 0.85rem",
+        boxShadow: "0 6px 12px -2px rgba(0, 0, 0, 0.5)",
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
       }}
     >
       <div
@@ -51,19 +55,28 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: "0.75rem",
-          paddingBottom: "0.5rem",
+          marginBottom: "0.4rem",
+          paddingBottom: "0.25rem",
           borderBottom: "1px solid #334155",
         }}
       >
-        <h3 style={{ fontSize: "0.95rem", fontWeight: "600", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.35rem" }}>
           <span>🔨</span>
           <span>Atelier de Survie & Artisanat</span>
-        </h3>
-        <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>Outils & Structures</span>
+        </span>
+        <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>Fabriquez ou consommez</span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "0.625rem" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+          gap: "0.4rem",
+          overflowY: "auto",
+          paddingRight: "0.2rem",
+          flex: 1,
+        }}
+      >
         {CRAFTING_RECIPES.map((recipe) => {
           const owned = isAlreadyOwned(recipe.id);
           const craftable = canCraft(recipe);
@@ -72,37 +85,37 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
             <div
               key={recipe.id}
               style={{
-                padding: "0.625rem",
-                borderRadius: "0.5rem",
+                padding: "0.4rem 0.55rem",
+                borderRadius: "0.375rem",
                 border: "1px solid",
                 borderColor: owned ? "rgba(6, 78, 59, 0.5)" : craftable ? "rgba(217, 119, 6, 0.4)" : "#1e293b",
                 backgroundColor: owned ? "rgba(2, 44, 34, 0.3)" : craftable ? "rgba(30, 41, 59, 0.6)" : "rgba(10, 14, 23, 0.6)",
-                opacity: owned ? 0.75 : craftable ? 1 : 0.6,
+                opacity: owned ? 0.75 : craftable ? 1 : 0.65,
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
-                gap: "0.5rem",
+                gap: "0.3rem",
               }}
             >
               <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                  <span style={{ fontWeight: "600", fontSize: "0.85rem", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ fontWeight: "600", fontSize: "0.78rem", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <span>{recipe.icon}</span>
                     {recipe.name}
                   </span>
                   {owned && (
-                    <span style={{ fontSize: "0.65rem", textTransform: "uppercase", fontWeight: "bold", color: "#34d399", background: "rgba(6, 78, 59, 0.8)", padding: "0.1rem 0.35rem", borderRadius: "0.25rem" }}>
+                    <span style={{ fontSize: "0.6rem", textTransform: "uppercase", fontWeight: "bold", color: "#34d399", background: "rgba(6, 78, 59, 0.8)", padding: "0.05rem 0.3rem", borderRadius: "0.2rem" }}>
                       Possédé
                     </span>
                   )}
                 </div>
-                <p style={{ fontSize: "0.75rem", color: "#94a3b8", lineHeight: "1.3" }}>
+                <p style={{ fontSize: "0.68rem", color: "#94a3b8", lineHeight: "1.25", marginTop: "0.15rem" }}>
                   {recipe.description}
                 </p>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.5rem", borderTop: "1px solid rgba(51, 65, 85, 0.4)", fontSize: "0.75rem" }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.25rem", borderTop: "1px solid rgba(51, 65, 85, 0.3)", fontSize: "0.7rem" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
                   {recipe.cost.wood && (
                     <span style={{ color: inventory.wood >= recipe.cost.wood ? "#cbd5e1" : "#f87171" }}>
                       🪵{recipe.cost.wood}
@@ -134,18 +147,21 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                   onClick={() => onCraft(recipe.id)}
                   disabled={!craftable || owned || disabled}
                   style={{
-                    padding: "0.25rem 0.6rem",
-                    borderRadius: "0.375rem",
-                    fontSize: "0.75rem",
+                    padding: "0.2rem 0.5rem",
+                    borderRadius: "0.3rem",
+                    fontSize: "0.7rem",
                     fontWeight: "600",
-                    cursor: craftable && !owned && !disabled ? "pointer" : "not-allowed",
-                    backgroundColor: craftable && !owned ? "#d97706" : "#334155",
-                    color: craftable && !owned ? "#ffffff" : "#64748b",
                     border: "none",
-                    outline: "none",
+                    background: owned
+                      ? "#334155"
+                      : craftable
+                      ? "linear-gradient(90deg, #f59e0b, #d97706)"
+                      : "#1e293b",
+                    color: craftable ? "#0f172a" : "#64748b",
+                    cursor: craftable && !owned && !disabled ? "pointer" : "not-allowed",
                   }}
                 >
-                  {recipe.type === "action" ? "Utiliser" : "Créer"}
+                  {owned ? "Acquis" : "Créer"}
                 </button>
               </div>
             </div>

@@ -226,15 +226,15 @@ function GameScreen() {
       {/* Header Banner */}
       <header className="header-banner">
         <div>
-          <h1 style={{ fontSize: "1.35rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <h1 style={{ fontSize: "1.1rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.4rem" }}>
             <span>🔥</span> Les Braises de l'Aube
           </h1>
-          <p style={{ fontSize: "0.8rem", color: "#94a3b8" }}>
+          <p style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
             RPG d'exploration et de survie en vue de dessus · Sauvegarde Cloud SQL
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
           <button
             onClick={() => {
               const muted = sounds.toggleMute();
@@ -245,13 +245,13 @@ function GameScreen() {
             }}
             title={isMuted ? "Activer l'ambiance sonore" : "Couper le son"}
             style={{
-              padding: "0.4rem 0.65rem",
-              borderRadius: "0.5rem",
+              padding: "0.3rem 0.55rem",
+              borderRadius: "0.375rem",
               background: "#1e293b",
               border: "1px solid #475569",
               color: isMuted ? "#94a3b8" : "#fef08a",
               fontWeight: "600",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               cursor: "pointer",
             }}
           >
@@ -261,37 +261,37 @@ function GameScreen() {
           <button
             onClick={() => setIntroOpen(true)}
             style={{
-              padding: "0.4rem 0.75rem",
-              borderRadius: "0.5rem",
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
               background: "#1e293b",
               border: "1px solid #475569",
               color: "#cbd5e1",
               fontWeight: "600",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "0.35rem",
+              gap: "0.25rem",
             }}
           >
             <span>📖</span>
-            <span>Aide & But</span>
+            <span>Aide</span>
           </button>
 
           <button
             onClick={() => setLeaderboardOpen(true)}
             style={{
-              padding: "0.4rem 0.75rem",
-              borderRadius: "0.5rem",
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
               background: "rgba(245, 158, 11, 0.15)",
               border: "1px solid #f59e0b",
               color: "#fef08a",
               fontWeight: "600",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "0.35rem",
+              gap: "0.25rem",
               boxShadow: "0 0 10px rgba(245, 158, 11, 0.2)",
             }}
           >
@@ -302,17 +302,17 @@ function GameScreen() {
           <button
             onClick={() => setStoryOpen(true)}
             style={{
-              padding: "0.4rem 0.75rem",
-              borderRadius: "0.5rem",
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
               background: "rgba(120, 53, 15, 0.4)",
               border: "1px solid #d97706",
               color: "#fef08a",
               fontWeight: "600",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "0.35rem",
+              gap: "0.25rem",
             }}
           >
             <span>📜</span>
@@ -323,13 +323,13 @@ function GameScreen() {
             <button
               onClick={() => setEpilogueOpen(true)}
               style={{
-                padding: "0.4rem 0.75rem",
-                borderRadius: "0.5rem",
+                padding: "0.3rem 0.6rem",
+                borderRadius: "0.375rem",
                 background: "linear-gradient(90deg, #f59e0b, #eab308)",
                 border: "none",
                 color: "#0f172a",
                 fontWeight: "bold",
-                fontSize: "0.8rem",
+                fontSize: "0.75rem",
                 cursor: "pointer",
                 boxShadow: "0 0 10px rgba(245, 158, 11, 0.6)",
               }}
@@ -347,17 +347,17 @@ function GameScreen() {
             }}
             title="Réinitialiser la carte et recommencer l'aventure"
             style={{
-              padding: "0.4rem 0.75rem",
-              borderRadius: "0.5rem",
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
               background: "rgba(239, 68, 68, 0.15)",
               border: "1px solid rgba(239, 68, 68, 0.4)",
               color: "#fca5a5",
               fontWeight: "600",
-              fontSize: "0.8rem",
+              fontSize: "0.75rem",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: "0.35rem",
+              gap: "0.25rem",
               transition: "all 0.15s ease",
             }}
             onMouseOver={(e) => {
@@ -393,34 +393,34 @@ function GameScreen() {
 
           {/* Direct Controls for mobile / touch */}
           {!gameState.lighthouseLit ? (
-            <div style={{ display: "flex", justifyContent: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
+            <div style={{ display: "flex", justifyContent: "center", gap: "0.35rem", marginTop: "0.35rem" }}>
               <button
                 onClick={() => handleMove(0, -1)}
-                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
               >
                 ▲
               </button>
               <button
                 onClick={() => handleMove(-1, 0)}
-                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
               >
                 ◀
               </button>
               <button
                 onClick={() => handleMove(0, 1)}
-                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
               >
                 ▼
               </button>
               <button
                 onClick={() => handleMove(1, 0)}
-                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
               >
                 ▶
               </button>
             </div>
           ) : (
-            <div style={{ textAlign: "center", padding: "0.6rem", marginTop: "0.5rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.5rem", color: "#fef08a", fontSize: "0.85rem", fontWeight: "bold" }}>
+            <div style={{ textAlign: "center", padding: "0.35rem", marginTop: "0.35rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.35rem", color: "#fef08a", fontSize: "0.75rem", fontWeight: "bold" }}>
               ✨ L'embrasement du Phare a sauvé la contrée. Votre quête est achevée !
             </div>
           )}
