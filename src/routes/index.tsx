@@ -382,11 +382,6 @@ function GameScreen() {
             canGather={canGather}
             onLightLighthouse={() => sendAction("light_lighthouse")}
             canLightLighthouse={canLightLighthouse}
-            onReset={() => {
-              if (confirm("Réinitialiser l'aventure et commencer une nouvelle expédition ?")) {
-                sendAction("reset");
-              }
-            }}
             isGathering={isActing}
           />
 

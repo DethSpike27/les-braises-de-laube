@@ -15,7 +15,6 @@ interface StatusPanelProps {
   canGather: boolean;
   onLightLighthouse?: () => void;
   canLightLighthouse?: boolean;
-  onReset: () => void;
   isGathering?: boolean;
 }
 
@@ -33,7 +32,6 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   canGather,
   onLightLighthouse,
   canLightLighthouse,
-  onReset,
   isGathering,
 }) => {
   const energyPercent = Math.round((energy / maxEnergy) * 100);
@@ -238,28 +236,9 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           </button>
         )}
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.25rem" }}>
-          <button
-            onClick={onReset}
-            style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
-              borderRadius: "0.375rem",
-              padding: "0.3rem 0.6rem",
-              color: "#fca5a5",
-              fontSize: "0.75rem",
-              fontWeight: "500",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.3rem",
-            }}
-          >
-            <span>🔄</span>
-            <span>Recommencer l'aventure</span>
-          </button>
-          <span style={{ fontSize: "0.7rem", color: "#64748b" }}>
-            WASD / Flèches ou Clic
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", paddingTop: "0.25rem" }}>
+          <span style={{ fontSize: "0.75rem", color: "#64748b" }}>
+            Contrôles : ZQSD / WASD / Flèches ou Clic
           </span>
         </div>
       </div>
