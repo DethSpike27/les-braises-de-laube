@@ -290,6 +290,7 @@ function GameScreen() {
             onClick={() => {
               if (window.confirm("Êtes-vous sûr de vouloir recommencer l'aventure au début ? Toute la progression sera réinitialisée.")) {
                 sendAction("reset");
+                setIntroOpen(true);
                 addToast("Nouvelle expédition commencée ! Bon courage.", "info");
               }
             }}

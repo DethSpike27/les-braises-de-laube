@@ -3,10 +3,17 @@ import React, { useState } from "react";
 interface IntroModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultTab?: "prologue" | "rules" | "resources";
 }
 
-export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
-  const [tab, setTab] = useState<"prologue" | "rules" | "resources">("prologue");
+export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, defaultTab = "prologue" }) => {
+  const [tab, setTab] = useState<"prologue" | "rules" | "resources">(defaultTab);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setTab(defaultTab);
+    }
+  }, [isOpen, defaultTab]);
 
   if (!isOpen) return null;
 
