@@ -241,9 +241,22 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "0.25rem" }}>
           <button
             onClick={onReset}
-            style={{ background: "none", border: "none", color: "#64748b", textDecoration: "underline", fontSize: "0.7rem", cursor: "pointer" }}
+            style={{
+              background: "rgba(239, 68, 68, 0.1)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              borderRadius: "0.375rem",
+              padding: "0.3rem 0.6rem",
+              color: "#fca5a5",
+              fontSize: "0.75rem",
+              fontWeight: "500",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.3rem",
+            }}
           >
-            Recommencer la partie
+            <span>🔄</span>
+            <span>Recommencer l'aventure</span>
           </button>
           <span style={{ fontSize: "0.7rem", color: "#64748b" }}>
             WASD / Flèches ou Clic

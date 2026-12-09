@@ -277,6 +277,41 @@ function GameScreen() {
               🌅 Épilogue
             </button>
           )}
+
+          <button
+            onClick={() => {
+              if (window.confirm("Êtes-vous sûr de vouloir recommencer l'aventure au début ? Toute la progression sera réinitialisée.")) {
+                sendAction("reset");
+                addToast("Nouvelle expédition commencée ! Bon courage.", "info");
+              }
+            }}
+            title="Réinitialiser la carte et recommencer l'aventure"
+            style={{
+              padding: "0.4rem 0.75rem",
+              borderRadius: "0.5rem",
+              background: "rgba(239, 68, 68, 0.15)",
+              border: "1px solid rgba(239, 68, 68, 0.4)",
+              color: "#fca5a5",
+              fontWeight: "600",
+              fontSize: "0.8rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              transition: "all 0.15s ease",
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.25)";
+              e.currentTarget.style.borderColor = "#ef4444";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.15)";
+              e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.4)";
+            }}
+          >
+            <span>🔄</span>
+            <span>Recommencer</span>
+          </button>
         </div>
       </header>
 
