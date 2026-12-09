@@ -281,8 +281,8 @@ export function createInitialGameState(): GameState {
   return {
     playerX: startX,
     playerY: startY,
-    energy: 100,
-    maxEnergy: 100,
+    energy: 50,
+    maxEnergy: 50,
     warmth: 100,
     dayTurn: 1,
     moveCount: 0,
@@ -291,21 +291,21 @@ export function createInitialGameState(): GameState {
     lighthouseLit: false,
     tiles,
     inventory: {
-      wood: 8,
-      stone: 4,
+      wood: 6,
+      stone: 3,
       iron: 0,
-      berries: 5,
-      fibers: 3,
+      berries: 4,
+      fibers: 2,
       stoneAxe: false,
       ironPickaxe: false,
       woodenBridges: 1,
       lantern: false,
-      hasTorch: true, // Équipée par défaut pour voir à 2 cases !
+      hasTorch: true, // Équipée par défaut pour voir à 2 cases et réchauffer !
     },
     logs: [
-      "Bienvenue dans « Les Braises de l'Aube ». La brume et le froid enveloppent la vallée.",
-      "Votre torche vacille doucement (portée de vision +2 cases).",
-      "Retrouvez les 4 fragments du journal et ravivez le Phare de l'Aube au nord.",
+      "Bienvenue dans « Les Braises de l'Aube ». La brume et le froid polaire enveloppent la vallée.",
+      "Votre torche vous protège du froid et éclaire à 2 cases. Prenez garde aux bourrasques !",
+      "Posez des feux de camp et cueillez des baies pour survivre jusqu'au Phare de l'Aube.",
     ],
   };
 }

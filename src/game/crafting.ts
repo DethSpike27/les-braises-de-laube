@@ -59,7 +59,7 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "lantern",
     name: "Lanterne Éternelle",
-    description: "Lanterne d'obsidienne et fer. Ne s'éteint JAMAIS sous les bourrasques et offre une vision permanente à 2 cases.",
+    description: "Lanterne d'obsidienne et fer. Ne s'éteint JAMAIS au vent, réduit le froid et offre une vision à 2 cases.",
     icon: "🏮",
     cost: { iron: 4, fibers: 4, wood: 2 },
     type: "item",
@@ -67,7 +67,7 @@ export const CRAFTING_RECIPES: Recipe[] = [
   {
     id: "torch",
     name: "Torche Végétale",
-    description: "Fabriquez ou rallumez une torche pour étendre votre vision à 2 cases dans la brume.",
+    description: "Torche enflammée. Éclaire à 2 cases et protège du froid (perte -1% au lieu de -3%). Peut s'éteindre au vent.",
     icon: "🔦",
     cost: { wood: 2, fibers: 2 },
     type: "action",

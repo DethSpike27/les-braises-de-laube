@@ -153,9 +153,10 @@ export const Route = createFileRoute("/api/game")({
               }
             }
 
-            // Coût en énergie : 1 de base, ou 2 si en hypothermie (Chaleur = 0)
+            // Coût en énergie : 1 de base, ou 3 si en hypothermie sévère (Chaleur <= 0), 2 si transi de froid (Chaleur < 25%)
             const isFreezing = state.warmth <= 0;
-            const energyCost = isFreezing ? 2 : 1;
+            const isChilly = state.warmth < 25;
+            const energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
 
             if (state.energy < energyCost) {
               appendLog("Vous êtes gelé(e) et épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
@@ -172,7 +173,6 @@ export const Route = createFileRoute("/api/game")({
             state.moveCount = (state.moveCount || 0) + 1;
 
             // Dégradation de la chaleur :
-            // Case aride/stérile ou pont sur rivière = froid plus vif (-2 Chaleur)
             // Case avec feu de camp ou camp de base de départ (10, 18) = réchauffe à 100% et restaure l'énergie
             const isBaseCamp = nx === 10 && ny === 18;
             if (targetTile?.hasCampfire || isBaseCamp) {
@@ -183,23 +183,34 @@ export const Route = createFileRoute("/api/game")({
                 appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
               }
             } else {
-              const coldDrain = (targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge") ? 2 : 1;
+              // Système thermique réaliste :
+              // - Sur terre normale : -3% de chaleur par pas
+              // - Sur terre aride / pont au-dessus de l'eau glacée : -5% de chaleur par pas
+              // - Protection thermique : Torche allumée ou Lanterne réduit la perte à seulement -1% (ou -2% sur aride) !
+              const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch;
+              const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
+              
+              let coldDrain = isHarshTile ? 5 : 3;
+              if (hasWarmSource) {
+                coldDrain = isHarshTile ? 2 : 1;
+              }
               state.warmth = Math.max(0, state.warmth - coldDrain);
             }
 
-            // Pénalité supplémentaire d'hypothermie : si chaleur à 0, l'organisme souffre (-1 Énergie direct par tour supplémentaire)
+            // Pénalité d'avertissement et d'hypothermie
             if (state.warmth <= 0) {
-              state.energy = Math.max(0, state.energy - 1);
-              appendLog("❄️ L'hypothermie vous engourdit ! (Déplacement coûte 2 Énergie + dégâts de froid).");
+              appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
+            } else if (state.warmth < 25 && state.warmth + (targetTile?.hasCampfire || isBaseCamp ? 0 : 3) >= 25) {
+              appendLog("🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.");
             }
 
-            // Bourrasque imprévisible : 6% de chance à chaque pas que le vent souffle fort
+            // Bourrasque imprévisible : 8% de chance à chaque pas que le vent souffle fort
             // Si le joueur a une torche (et pas de Lanterne Éternelle), le vent peut l'éteindre !
             if (state.inventory.hasTorch && !state.inventory.lantern) {
               const gustChance = Math.random();
-              if (gustChance < 0.06) {
+              if (gustChance < 0.08) {
                 state.inventory.hasTorch = false;
-                appendLog("💨 Une bourrasque glaciale souffle soudain et ÉTEINT votre torche ! Votre vision se rétracte.");
+                appendLog("💨 Une violente bourrasque souffle et ÉTEINT votre torche ! Le froid pénètre et la brume se referme !");
               }
             }
 
