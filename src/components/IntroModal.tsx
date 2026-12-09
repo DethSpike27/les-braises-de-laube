@@ -6,7 +6,7 @@ interface IntroModalProps {
 }
 
 export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
-  const [tab, setTab] = useState<"prologue" | "rules">("prologue");
+  const [tab, setTab] = useState<"prologue" | "rules" | "resources">("prologue");
 
   if (!isOpen) return null;
 
@@ -29,7 +29,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
           backgroundColor: "#0d1322",
           border: "2px solid rgba(245, 158, 11, 0.6)",
           borderRadius: "1rem",
-          maxWidth: "620px",
+          maxWidth: "680px",
           width: "100%",
           padding: "1.75rem",
           boxShadow: "0 0 50px rgba(245, 158, 11, 0.3)",
@@ -42,7 +42,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
         }}
       >
         {/* En-tête */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
             <div style={{ fontSize: "2.2rem" }}>🔥</div>
             <div>
@@ -50,7 +50,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
                 Les Braises de l'Aube
               </h2>
               <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
-                Prologue narratif & Carnet d'expédition
+                Prologue narratif, guide & encyclopédie des ressources
               </p>
             </div>
           </div>
@@ -59,7 +59,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
             <button
               onClick={() => setTab("prologue")}
               style={{
-                padding: "0.35rem 0.7rem",
+                padding: "0.35rem 0.65rem",
                 borderRadius: "0.375rem",
                 fontSize: "0.75rem",
                 fontWeight: "600",
@@ -75,7 +75,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
             <button
               onClick={() => setTab("rules")}
               style={{
-                padding: "0.35rem 0.7rem",
+                padding: "0.35rem 0.65rem",
                 borderRadius: "0.375rem",
                 fontSize: "0.75rem",
                 fontWeight: "600",
@@ -88,13 +88,28 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
             >
               🎮 Instructions
             </button>
+            <button
+              onClick={() => setTab("resources")}
+              style={{
+                padding: "0.35rem 0.65rem",
+                borderRadius: "0.375rem",
+                fontSize: "0.75rem",
+                fontWeight: "600",
+                cursor: "pointer",
+                border: "1px solid",
+                borderColor: tab === "resources" ? "#f59e0b" : "#334155",
+                backgroundColor: tab === "resources" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                color: tab === "resources" ? "#fef08a" : "#cbd5e1",
+              }}
+            >
+              🪵 Ressources
+            </button>
           </div>
         </div>
 
-        {/* Contenu de l'onglet */}
-        {tab === "prologue" ? (
+        {/* Onglet 1 : Prologue */}
+        {tab === "prologue" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-            {/* Texte immersif du Prologue */}
             <div
               style={{
                 backgroundColor: "#161311",
@@ -118,7 +133,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
                 la pierre, les villageois n'ont eu d'autre choix que l'exode, fuyant vers les
                 collines lointaines où nul givre ne peut les atteindre.
               </p>
-              <p style={{ color: "#fbbf24", fontStyle: "italic", marginBottom: "0.65rem" }}>
+              <p style={{ color: "#fbbf24", fontStyle: "italic", marginBottom: "#0.65rem" }}>
                 Mais avant de partir, ils ont laissé un serment : ils veilleront chaque nuit
                 sur les crêtes. Si le grand Phare au nord venait à se rallumer, ils sauraient
                 que la terre s'est réchauffée.
@@ -130,7 +145,6 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
 
-            {/* Objectif résumé */}
             <div
               style={{
                 padding: "0.75rem 1rem",
@@ -152,9 +166,11 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
               </div>
             </div>
           </div>
-        ) : (
+        )}
+
+        {/* Onglet 2 : Instructions */}
+        {tab === "rules" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-            {/* Grille des instructions */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.8rem" }}>
               <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
                 <div style={{ color: "#38bdf8", fontWeight: "bold", marginBottom: "0.35rem" }}>
@@ -199,6 +215,47 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
                   <li>Les baies apportent +15 Énergie rapide</li>
                 </ul>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Onglet 3 : Guide des Ressources & Usages */}
+        {tab === "resources" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", fontSize: "0.8rem" }}>
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(6, 78, 59, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#34d399", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                <span>🪵 Bois (Forêts)</span>
+              </div>
+              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
+                Essentiel pour ériger des <strong>Feux de camp</strong> (+40 Énergie), fabriquer des <strong>Ponts en bois</strong> pour franchir la rivière, et façonner les manches d'outils (Hache, Pioche, Torche).
+              </p>
+            </div>
+
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(71, 85, 105, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#94a3b8", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                <span>🪨 Pierre (Roches & Ruines)</span>
+              </div>
+              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
+                Sert à confectionner la <strong>Hache en pierre</strong> (qui double la récolte de bois !) et à consolider le cercle de protection des feux de camp.
+              </p>
+            </div>
+
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(59, 130, 246, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#60a5fa", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                <span>⛏️ Fer (Ruines & Veines de Roche)</span>
+              </div>
+              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
+                Permet de forger la <strong>Pioche en fer</strong> (double la pierre et extrait du fer pur) ainsi que la <strong>Lanterne Éternelle</strong> (vision 2 cases permanente).
+              </p>
+            </div>
+
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(217, 119, 6, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#fbbf24", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                <span>🌾 Fibres & 🫐 Baies (Clairières)</span>
+              </div>
+              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
+                Les <strong>Fibres</strong> servent de cordage pour tous les outils, ponts et mèches. Les <strong>Baies</strong> se dégustent en collation pour récupérer instantanément <strong>+15 Énergie</strong> sans feu.
+              </p>
             </div>
           </div>
         )}
