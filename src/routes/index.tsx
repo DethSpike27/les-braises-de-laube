@@ -9,8 +9,6 @@ import { GameLog } from "../components/GameLog";
 import { StoryModal } from "../components/StoryModal";
 import { EpilogueModal } from "../components/EpilogueModal";
 import { IntroModal } from "../components/IntroModal";
-import { ToastContainer } from "../components/ToastContainer";
-import type { ToastMessage } from "../components/ToastContainer";
 import { sounds } from "../game/sounds";
 
 export const Route = createFileRoute("/")({
@@ -27,17 +25,7 @@ function GameScreen() {
   const [epilogueOpen, setEpilogueOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isMuted, setIsMuted] = useState(false);
-
-  const addToast = (text: string, type: ToastMessage["type"] = "info") => {
-    const id = `${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, text, type }]);
-  };
-
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
 
   // Charger la sauvegarde
   const loadGame = async () => {
@@ -73,7 +61,6 @@ function GameScreen() {
   const closeIntro = () => {
     setIntroOpen(false);
     localStorage.setItem("braises_intro_seen", "true");
-    addToast("L'expédition commence ! Trouvez les 4 fragments.", "story");
   };
 
   // Action générique vers l'API
@@ -109,26 +96,19 @@ function GameScreen() {
           }
         }
 
-        // Afficher le dernier log en toast en haut d'écran
+        // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
-          let type: ToastMessage["type"] = "info";
           if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache")) {
-            type = "story";
             sounds.playDiscovery();
           } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
-            type = "warning";
             sounds.playGustOfWind();
-          } else if (latestLog.includes("Vous abattez") || latestLog.includes("Vous brisez") || latestLog.includes("Vous cueillez") || latestLog.includes("Vous fouillez") || latestLog.includes("Vous forger") || latestLog.includes("Vous dressez")) {
-            type = "success";
           }
-          addToast(latestLog, type);
         }
 
         if (!wasLit && data.state.lighthouseLit) {
           setEpilogueOpen(true);
           sounds.playLighthouseFanfare();
-          addToast("🌟 Le Phare de l'Aube brille de mille feux !", "story");
         } else if (data.state.collectedJournals.length > prevJournals) {
           // Trouver le nouvel ID de fragment ramassé
           const newlyFound = data.state.collectedJournals.find(
@@ -137,10 +117,8 @@ function GameScreen() {
 
           setSelectedStoryFragmentId(newlyFound);
           setStoryOpen(true);
-          addToast(`📜 Fragment de journal #${newlyFound} découvert ! Ouverture de la note...`, "story");
         }
       } else if (data.error) {
-        addToast(data.error, "warning");
         if (gameState) {
           setGameState({
             ...gameState,
@@ -150,7 +128,6 @@ function GameScreen() {
       }
     } catch (err: any) {
       console.error(err);
-      addToast("Erreur de connexion au serveur", "warning");
     } finally {
       setIsActing(false);
     }
@@ -237,9 +214,6 @@ function GameScreen() {
 
   return (
     <div className="app-container">
-      {/* Toast notifications en haut de page */}
-      <ToastContainer toasts={toasts} onDismiss={removeToast} />
-
       {/* Header Banner */}
       <header className="header-banner">
         <div>
@@ -339,7 +313,6 @@ function GameScreen() {
               if (window.confirm("Êtes-vous sûr de vouloir recommencer l'aventure au début ? Toute la progression sera réinitialisée.")) {
                 sendAction("reset");
                 setIntroOpen(true);
-                addToast("Nouvelle expédition commencée ! Bon courage.", "info");
               }
             }}
             title="Réinitialiser la carte et recommencer l'aventure"
@@ -374,8 +347,10 @@ function GameScreen() {
 
       {/* Main Game Interface */}
       <main className="game-layout">
-        {/* Left: Map */}
+        {/* Left: Journal de Bord + Map */}
         <div>
+          <GameLog logs={gameState.logs} />
+
           <GameMap
             tiles={gameState.tiles}
             exploredTiles={exploredSet}
@@ -440,8 +415,6 @@ function GameScreen() {
             onCraft={(recipeId) => sendAction("craft", { recipeId })}
             disabled={isActing}
           />
-
-          <GameLog logs={gameState.logs} />
         </div>
       </main>
 
