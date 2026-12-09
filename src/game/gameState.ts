@@ -198,35 +198,38 @@ export function generateInitialMap(): Record<string, TileData> {
         continue;
       }
 
-      // D. Biomes variés équilibrés (Forêts 40%, Clairières 28%, Roches 22%, Ruines 10%)
+      // D. Biomes variés équilibrés avec ~30% de terres gelées / stériles (0 ressource)
       const r = pseudoRandom(x, y);
+      const fertilityRoll = pseudoRandom(x + 7, y + 13);
+      const isBarren = fertilityRoll < 0.30; // 30% de cases arides sans ressources
+
       if (r < 0.40) {
         tiles[key] = {
           x,
           y,
           biome: "forest",
-          resourceRemaining: 3,
+          resourceRemaining: isBarren ? 0 : 3,
         };
       } else if (r < 0.68) {
         tiles[key] = {
           x,
           y,
           biome: "clearing",
-          resourceRemaining: 3,
+          resourceRemaining: isBarren ? 0 : 3,
         };
       } else if (r < 0.90) {
         tiles[key] = {
           x,
           y,
           biome: "rock",
-          resourceRemaining: 3,
+          resourceRemaining: isBarren ? 0 : 3,
         };
       } else {
         tiles[key] = {
           x,
           y,
           biome: "ruins",
-          resourceRemaining: 2,
+          resourceRemaining: isBarren ? 0 : 2,
         };
       }
     }
