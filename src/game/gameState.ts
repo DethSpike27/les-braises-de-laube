@@ -167,23 +167,23 @@ export function generateInitialMap(): Record<string, TileData> {
         continue;
       }
 
-      // 4. Biomes variés
+      // 4. Biomes variés équilibrés (Forêts 40%, Clairières 28%, Roches 22%, Ruines rares et précieuses 10%)
       const r = pseudoRandom(x, y);
-      if (r < 0.35) {
+      if (r < 0.40) {
         tiles[key] = {
           x,
           y,
           biome: "forest",
           resourceRemaining: 3,
         };
-      } else if (r < 0.55) {
+      } else if (r < 0.68) {
         tiles[key] = {
           x,
           y,
           biome: "clearing",
           resourceRemaining: 3,
         };
-      } else if (r < 0.75) {
+      } else if (r < 0.90) {
         tiles[key] = {
           x,
           y,
