@@ -39,8 +39,6 @@ export interface JournalFragment {
   locationName: string;
   text: string;
   lore: string;
-  x: number;
-  y: number;
 }
 
 export interface GameState {
@@ -68,11 +66,9 @@ export const JOURNAL_FRAGMENTS: Record<number, JournalFragment> = {
     subtitle: "Premier jour du grand givre",
     author: "Maelen, Veilleur du Puits",
     date: "14ème jour des Moissons Gelées",
-    locationName: "Vieux Puits Effondré (x:3, y:4)",
+    locationName: "Vieux Puits Effondré",
     text: "« Le vent du nord s'est levé sans crier gare. Une bourrasque si glaciale que l'eau du puits s'est solidifiée en quelques battements de cœur, brisant la poulie de chêne centenaire. Les anciens parlaient d'une malédiction séculaire, mais nul parmi nous n'y prêtait foi. Au crépuscule, les toits de chaume gémissaient sous le poids d'un givre noir. Nous avons barricadé les portes, allumé toutes les chandelles, mais le froid rampait sous les madriers. »",
-    lore: "Indice : Maelen note que les villageois ont d'abord cherché refuge près du Sanctuaire de l'est, là où le relief arrêtait le blizzard.",
-    x: 3,
-    y: 4,
+    lore: "Observation : Maelen relate les premières heures de la tempête avant que les villageois ne se replient vers le sanctuaire.",
   },
   2: {
     id: 2,
@@ -80,11 +76,9 @@ export const JOURNAL_FRAGMENTS: Record<number, JournalFragment> = {
     subtitle: "La rupture du conseil",
     author: "Dame Sylve, Aînée d'Aube-Céleste",
     date: "17ème jour des Moissons Gelées",
-    locationName: "Sanctuaire de l'Orée (x:16, y:5)",
+    locationName: "Sanctuaire de l'Orée",
     text: "« Les braises de nos foyers se sont éteintes les unes après les autres. Le charbon manquait, et les bûches refusaient de prendre dans cet air gorgé de givre. Le conseil s'est réuni une ultime fois dans le sanctuaire. Les mères serraient leurs nourrissons contre leurs manteaux de laine feutrée. C'est ici que nous avons pris la douloureuse décision : abandonner le berceau de nos ancêtres avant que le blizzard ne nous ensevelisse vivants. Nous avons laissé nos outils, nos récoltes, nos souvenirs... guidés par l'espoir d'atteindre les contreforts du sud. »",
-    lore: "Indice : L'herboriste du village est partie en avant-garde vers le sud-ouest avec les herbes médicinales pour préparer l'étape de survie.",
-    x: 16,
-    y: 5,
+    lore: "Observation : L'aînée du village a consigné le départ des familles vers les hauteurs méridionales.",
   },
   3: {
     id: 3,
@@ -92,11 +86,9 @@ export const JOURNAL_FRAGMENTS: Record<number, JournalFragment> = {
     subtitle: "Dernières herbes du réconfort",
     author: "Elina, Herboriste de la Clairière",
     date: "21ème jour des Moissons Gelées",
-    locationName: "Maison de l'Herboriste (x:4, y:16)",
+    locationName: "Refuge de l'Herboriste",
     text: "« Si une âme vivante lit un jour ces lignes maculées d'écorce : sachez que nous ne sommes pas morts. Les survivants campent de l'autre côté des crêtes méridionales, à l'abri des falaises. Mais nos regards ne quittent jamais l'horizon du nord. Chaque soir, nous guettons la silhouette sombre du grand Phare d'Aube-Céleste. Ravivez son faisceau protecteur ! Dès que nous verrons sa lumière d'or déchirer les nues, nous saurons que le maléfice s'est effondré et que notre terre bien-aimée peut de nouveau nous accueillir. »",
-    lore: "Indice : Le mécanisme d'allumage repose sur les anciennes runes d'ambre déposées au Cairn d'Ardoise au sud-est.",
-    x: 4,
-    y: 16,
+    lore: "Observation : Les exilés guettent depuis les sommets le signal lumineux du grand Phare.",
   },
   4: {
     id: 4,
@@ -104,28 +96,69 @@ export const JOURNAL_FRAGMENTS: Record<number, JournalFragment> = {
     subtitle: "Le testament du Bâtisseur",
     author: "Garin, Maître des Mécanismes",
     date: "Nuit de la Grande Séparation",
-    locationName: "Cairn Ancestral (x:15, y:14)",
+    locationName: "Cairn Ancestral",
     text: "« Le Phare d'Aube-Céleste n'est pas une simple tour de pierre : il abrite le Cœur de Pyrite des premiers fondateurs. Même la pire tempête polaire ne saurait étouffer sa flamme originelle si le voyageur y dépose les quatre mémoires de l'exode. J'ai scellé le réflecteur d'obsidienne. Quiconque réunit nos quatre témoignages détient la clé du rituel. Montez au sommet du Phare (x:10, y:1), attisez le brasier et redonnez l'aube au monde ! »",
     lore: "Clé du Phare : Avec les 4 fragments complets, la lentille d'obsidienne au sommet (x:10, y:1) peut être embrasée.",
-    x: 15,
-    y: 14,
   },
 };
 
 export function generateInitialMap(): Record<string, TileData> {
   const tiles: Record<string, TileData> = {};
 
-  // Deterministic seeded procedural generator for reproducible lovely map
-  function pseudoRandom(x: number, y: number, seed: number = 42) {
+  // Graine aléatoire différente à chaque nouvelle expédition
+  const seed = Math.random() * 10000;
+
+  function pseudoRandom(x: number, y: number) {
     const val = Math.sin(x * 12.9898 + y * 78.233 + seed * 137.5) * 43758.5453;
     return val - Math.floor(val);
   }
+
+  // 1. Définition de la rivière sinueuse traversant la carte d'ouest en est vers y: 8-11
+  const isRiver = (x: number, y: number) => {
+    const riverCenter = 9 + Math.sin(x * 0.45 + (seed % 10)) * 2.2;
+    return Math.abs(y - riverCenter) < 0.75;
+  };
+
+  // 2. Sélection aléatoire de 4 emplacements distincts pour les fragments (1 par quadrant de la carte)
+  // Quadrant 1 (Nord-Ouest) : x [1..8], y [2..7]
+  // Quadrant 2 (Nord-Est) : x [12..18], y [2..7]
+  // Quadrant 3 (Sud-Ouest) : x [1..8], y [12..17]
+  // Quadrant 4 (Sud-Est) : x [12..18], y [12..17]
+  const quadrants = [
+    { minX: 1, maxX: 8, minY: 2, maxY: 7 },
+    { minX: 12, maxX: 18, minY: 2, maxY: 7 },
+    { minX: 1, maxX: 8, minY: 12, maxY: 17 },
+    { minX: 12, maxX: 18, minY: 12, maxY: 17 },
+  ];
+
+  const journalPositions: Record<number, { x: number; y: number }> = {};
+
+  quadrants.forEach((q, idx) => {
+    const id = idx + 1;
+    let found = false;
+    for (let attempts = 0; attempts < 50; attempts++) {
+      const rx = Math.floor(Math.random() * (q.maxX - q.minX + 1)) + q.minX;
+      const ry = Math.floor(Math.random() * (q.maxY - q.minY + 1)) + q.minY;
+
+      // Éviter le phare, le point de départ (10, 18) et la rivière
+      if (rx === LIGHTHOUSE_POS.x && ry === LIGHTHOUSE_POS.y) continue;
+      if (rx === 10 && ry === 18) continue;
+      if (isRiver(rx, ry)) continue;
+
+      journalPositions[id] = { x: rx, y: ry };
+      found = true;
+      break;
+    }
+    if (!found) {
+      journalPositions[id] = { x: q.minX + 2, y: q.minY + 2 };
+    }
+  });
 
   for (let y = 0; y < MAP_SIZE; y++) {
     for (let x = 0; x < MAP_SIZE; x++) {
       const key = `${x},${y}`;
 
-      // 1. Phare
+      // A. Phare
       if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y) {
         tiles[key] = {
           x,
@@ -136,11 +169,11 @@ export function generateInitialMap(): Record<string, TileData> {
         continue;
       }
 
-      // 2. Journal fragments
-      let isJournal = false;
-      for (const [idStr, frag] of Object.entries(JOURNAL_FRAGMENTS)) {
+      // B. Fragments de Journal (placés aléatoirement aux positions choisies)
+      let isJournalTile = false;
+      for (const [idStr, pos] of Object.entries(journalPositions)) {
         const id = Number(idStr);
-        if (frag.x === x && frag.y === y) {
+        if (pos.x === x && pos.y === y) {
           tiles[key] = {
             x,
             y,
@@ -148,16 +181,14 @@ export function generateInitialMap(): Record<string, TileData> {
             resourceRemaining: 1,
             journalId: id,
           };
-          isJournal = true;
+          isJournalTile = true;
           break;
         }
       }
-      if (isJournal) continue;
+      if (isJournalTile) continue;
 
-      // 3. Rivière sinueuse traversant la carte d'ouest en est vers y: 8-11
-      const riverCenter = 9 + Math.sin(x * 0.45) * 2.2;
-      const distToRiver = Math.abs(y - riverCenter);
-      if (distToRiver < 0.75) {
+      // C. Rivière
+      if (isRiver(x, y)) {
         tiles[key] = {
           x,
           y,
@@ -167,7 +198,7 @@ export function generateInitialMap(): Record<string, TileData> {
         continue;
       }
 
-      // 4. Biomes variés équilibrés (Forêts 40%, Clairières 28%, Roches 22%, Ruines rares et précieuses 10%)
+      // D. Biomes variés équilibrés (Forêts 40%, Clairières 28%, Roches 22%, Ruines 10%)
       const r = pseudoRandom(x, y);
       if (r < 0.40) {
         tiles[key] = {
@@ -201,7 +232,7 @@ export function generateInitialMap(): Record<string, TileData> {
     }
   }
 
-  // S'assurer que la case de départ (10, 18) est une clairière sécurisée avec un feu de camp initial
+  // Case de départ sécurisée
   tiles["10,18"] = {
     x: 10,
     y: 18,
