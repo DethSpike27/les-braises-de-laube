@@ -192,12 +192,13 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
 
               <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
                 <div style={{ color: "#34d399", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  ⛏️ Récolte & Atelier
+                  ⛏️ Récolte & Terres Gelées
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
                   <li>Touche <strong>E</strong>, <strong>Espace</strong> ou clic sur soi (-2 Énergie)</li>
-                  <li>Bois, Pierre, Fer, Baies, Fibres</li>
-                  <li>Créez des outils pour doubler la récolte</li>
+                  <li><strong>~30% des cases sont stériles</strong> (dévastées par le gel)</li>
+                  <li>Les cases fertiles portent un éclat ou des fruits</li>
+                  <li>Créez des outils pour doubler le rendement</li>
                 </ul>
               </div>
 
@@ -207,8 +208,9 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
                   <li>1 case de vue de base</li>
-                  <li><strong>2 cases</strong> avec torche / lanterne</li>
-                  <li>Le Phare révélera toute la carte</li>
+                  <li><strong>2 cases</strong> avec torche / lanterne équipée</li>
+                  <li>Les 4 fragments changent de lieu à chaque partie</li>
+                  <li>Allumer le Phare dévoile toute la carte 20x20</li>
                 </ul>
               </div>
 
@@ -229,6 +231,10 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
         {/* Onglet 3 : Guide des Ressources & Usages */}
         {tab === "resources" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", fontSize: "0.8rem" }}>
+            <div style={{ padding: "0.5rem 0.75rem", background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.4)", borderRadius: "0.5rem", color: "#fca5a5" }}>
+              ❄️ <strong>Attention au Gel :</strong> Environ 30% des cases sont des friches mortes (sans ressources exploitables). Observez bien le visuel des cases : les gisements fertiles brillent d'un point doré, blanc, bleu ou de baies rouges.
+            </div>
+
             <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(6, 78, 59, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#34d399", fontWeight: "bold", marginBottom: "0.25rem" }}>
                 <span>🪵 Bois (Forêts)</span>
