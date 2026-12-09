@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 interface IntroModalProps {
   isOpen: boolean;
@@ -6,6 +6,8 @@ interface IntroModalProps {
 }
 
 export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
+  const [tab, setTab] = useState<"prologue" | "rules">("prologue");
+
   if (!isOpen) return null;
 
   return (
@@ -18,7 +20,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
         alignItems: "center",
         justifyContent: "center",
         padding: "1rem",
-        backgroundColor: "rgba(0, 0, 0, 0.85)",
+        backgroundColor: "rgba(0, 0, 0, 0.88)",
         backdropFilter: "blur(6px)",
       }}
     >
@@ -27,96 +29,181 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose }) => {
           backgroundColor: "#0d1322",
           border: "2px solid rgba(245, 158, 11, 0.6)",
           borderRadius: "1rem",
-          maxWidth: "580px",
+          maxWidth: "620px",
           width: "100%",
           padding: "1.75rem",
-          boxShadow: "0 0 40px rgba(245, 158, 11, 0.25)",
+          boxShadow: "0 0 50px rgba(245, 158, 11, 0.3)",
           display: "flex",
           flexDirection: "column",
-          gap: "1.1rem",
+          gap: "1rem",
           color: "#f1f5f9",
+          maxHeight: "92vh",
+          overflowY: "auto",
         }}
       >
         {/* En-tête */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <div style={{ fontSize: "2rem" }}>🔥</div>
-          <div>
-            <h2 style={{ fontSize: "1.25rem", fontWeight: "bold", color: "#fef08a" }}>
-              Bienvenue dans Les Braises de l'Aube
-            </h2>
-            <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
-              Guide d'expédition & But du jeu
-            </p>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div style={{ fontSize: "2.2rem" }}>🔥</div>
+            <div>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#fef08a" }}>
+                Les Braises de l'Aube
+              </h2>
+              <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
+                Prologue narratif & Carnet d'expédition
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "0.35rem" }}>
+            <button
+              onClick={() => setTab("prologue")}
+              style={{
+                padding: "0.35rem 0.7rem",
+                borderRadius: "0.375rem",
+                fontSize: "0.75rem",
+                fontWeight: "600",
+                cursor: "pointer",
+                border: "1px solid",
+                borderColor: tab === "prologue" ? "#f59e0b" : "#334155",
+                backgroundColor: tab === "prologue" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                color: tab === "prologue" ? "#fef08a" : "#cbd5e1",
+              }}
+            >
+              📖 Prologue
+            </button>
+            <button
+              onClick={() => setTab("rules")}
+              style={{
+                padding: "0.35rem 0.7rem",
+                borderRadius: "0.375rem",
+                fontSize: "0.75rem",
+                fontWeight: "600",
+                cursor: "pointer",
+                border: "1px solid",
+                borderColor: tab === "rules" ? "#f59e0b" : "#334155",
+                backgroundColor: tab === "rules" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                color: tab === "rules" ? "#fef08a" : "#cbd5e1",
+              }}
+            >
+              🎮 Instructions
+            </button>
           </div>
         </div>
 
-        {/* But du jeu */}
-        <div
-          style={{
-            backgroundColor: "rgba(120, 53, 15, 0.2)",
-            border: "1px solid rgba(217, 119, 6, 0.4)",
-            borderRadius: "0.625rem",
-            padding: "0.875rem",
-            fontSize: "0.85rem",
-            lineHeight: "1.45",
-          }}
-        >
-          <strong style={{ color: "#fef08a", display: "block", marginBottom: "0.25rem" }}>
-            🎯 But du Jeu :
-          </strong>
-          Une tempête glaciale a forcé les villageois à fuir vers les collines bordières.
-          Explorez les terres d'Aube-Céleste pour retrouver les <strong>4 Fragments de Journal</strong> d'exode dissimulés dans les brumes.
-          Une fois réunis, atteignez le <strong>Grand Phare au nord (x:10, y:1)</strong> et allumez-le pour percer le blizzard et signaler aux exilés qu'ils peuvent enfin revenir !
-        </div>
-
-        {/* Instructions de jeu */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.8rem" }}>
-          <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-            <div style={{ color: "#38bdf8", fontWeight: "bold", marginBottom: "0.35rem" }}>
-              🎮 Déplacements
+        {/* Contenu de l'onglet */}
+        {tab === "prologue" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+            {/* Texte immersif du Prologue */}
+            <div
+              style={{
+                backgroundColor: "#161311",
+                border: "1px solid rgba(217, 119, 6, 0.4)",
+                borderRadius: "0.75rem",
+                padding: "1.2rem",
+                fontSize: "0.88rem",
+                color: "#fef3c7",
+                fontFamily: "Georgia, serif",
+                lineHeight: "1.65",
+                boxShadow: "inset 0 0 20px rgba(0,0,0,0.7)",
+              }}
+            >
+              <p style={{ marginBottom: "0.65rem" }}>
+                « Il fut un temps où la vallée d'Aube-Céleste résonnait du martèlement des forges
+                et du rire des enfants auprès des moulins. Puis survint l'Hiver Noir.
+              </p>
+              <p style={{ marginBottom: "0.65rem" }}>
+                Un blizzard sans âge s'est engouffré par les goulets du nord, étouffant un à un
+                les âtres des maisons et pétrifiant les eaux vives. Face au froid qui dévorait
+                la pierre, les villageois n'ont eu d'autre choix que l'exode, fuyant vers les
+                collines lointaines où nul givre ne peut les atteindre.
+              </p>
+              <p style={{ color: "#fbbf24", fontStyle: "italic", marginBottom: "0.65rem" }}>
+                Mais avant de partir, ils ont laissé un serment : ils veilleront chaque nuit
+                sur les crêtes. Si le grand Phare au nord venait à se rallumer, ils sauraient
+                que la terre s'est réchauffée.
+              </p>
+              <p>
+                Vous êtes le dernier Veilleur. Vêtu d'un épais manteau et armé d'une torche
+                vacillante, vous pénétrez dans la vallée endormie. Retrouvez les 4 fragments
+                du journal d'exode égarés dans le blizzard, et ravivez le Phare de l'Aube. »
+              </p>
             </div>
-            <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-              <li>Clavier : <strong>Flèches</strong> ou <strong>ZQSD / WASD</strong></li>
-              <li>Souris : <strong>Clic</strong> sur case adjacente</li>
-              <li>Chaque pas consomme de l'Énergie</li>
-            </ul>
-          </div>
 
-          <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-            <div style={{ color: "#34d399", fontWeight: "bold", marginBottom: "0.35rem" }}>
-              ⛏️ Récolte & Craft
+            {/* Objectif résumé */}
+            <div
+              style={{
+                padding: "0.75rem 1rem",
+                borderRadius: "0.5rem",
+                background: "rgba(120, 53, 15, 0.25)",
+                border: "1px solid rgba(245, 158, 11, 0.3)",
+                fontSize: "0.8rem",
+                color: "#cbd5e1",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.6rem",
+              }}
+            >
+              <span style={{ fontSize: "1.2rem" }}>🎯</span>
+              <div>
+                <strong style={{ color: "#fef08a" }}>Votre Mission :</strong> Parcourez la grille 20x20,
+                explorez le brouillard, récoltez des ressources pour survivre, assemblez les 4 fragments
+                et montez au Phare (x:10, y:1).
+              </div>
             </div>
-            <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-              <li>Touche <strong>E</strong>, <strong>Espace</strong> ou clic sur soi</li>
-              <li>Bois, Pierre, Fer, Baies, Fibres</li>
-              <li>Atelier pour outils & feux de camp</li>
-            </ul>
           </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+            {/* Grille des instructions */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.8rem" }}>
+              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
+                <div style={{ color: "#38bdf8", fontWeight: "bold", marginBottom: "0.35rem" }}>
+                  🎮 Déplacements
+                </div>
+                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
+                  <li>Clavier : <strong>Flèches</strong> ou <strong>ZQSD / WASD</strong></li>
+                  <li>Souris : <strong>Clic</strong> sur case adjacente</li>
+                  <li>Chaque déplacement consomme 1 Énergie</li>
+                </ul>
+              </div>
 
-          <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-            <div style={{ color: "#fbbf24", fontWeight: "bold", marginBottom: "0.35rem" }}>
-              🌫️ Vision & Torche
+              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
+                <div style={{ color: "#34d399", fontWeight: "bold", marginBottom: "0.35rem" }}>
+                  ⛏️ Récolte & Atelier
+                </div>
+                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
+                  <li>Touche <strong>E</strong>, <strong>Espace</strong> ou clic sur soi (-2 Énergie)</li>
+                  <li>Bois, Pierre, Fer, Baies, Fibres</li>
+                  <li>Créez des outils pour doubler la récolte</li>
+                </ul>
+              </div>
+
+              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
+                <div style={{ color: "#fbbf24", fontWeight: "bold", marginBottom: "0.35rem" }}>
+                  🌫️ Brouillard & Vision
+                </div>
+                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
+                  <li>1 case de vue de base</li>
+                  <li><strong>2 cases</strong> avec torche / lanterne</li>
+                  <li>Le Phare révélera toute la carte</li>
+                </ul>
+              </div>
+
+              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
+                <div style={{ color: "#f43f5e", fontWeight: "bold", marginBottom: "0.35rem" }}>
+                  🌊 Rivière & Camp
+                </div>
+                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
+                  <li>La rivière requiert un <strong>Pont en bois</strong></li>
+                  <li>Les <strong>Feux de camp</strong> restaurent +40 Énergie</li>
+                  <li>Les baies apportent +15 Énergie rapide</li>
+                </ul>
+              </div>
             </div>
-            <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-              <li>1 case de vue de base</li>
-              <li><strong>2 cases</strong> avec torche / lanterne</li>
-              <li>Phare révélant toute la carte</li>
-            </ul>
           </div>
+        )}
 
-          <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-            <div style={{ color: "#f43f5e", fontWeight: "bold", marginBottom: "0.35rem" }}>
-              🌊 Obstacles & Rivière
-            </div>
-            <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-              <li>La rivière bloque le passage</li>
-              <li>Fabriquez un <strong>Pont en bois</strong></li>
-              <li>Les feux restaurent l'Énergie</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Bouton Commencer */}
+        {/* Bouton d'action */}
         <button
           onClick={onClose}
           style={{
