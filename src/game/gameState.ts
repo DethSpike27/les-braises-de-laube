@@ -116,46 +116,49 @@ export function generateInitialMap(): Record<string, TileData> {
     return val - Math.floor(val);
   }
 
-  // 1. Définition de la rivière sinueuse traversant la carte d'ouest en est vers y: 8-11
+  // 1. Rivière procédurale dynamique qui serpente différemment à chaque partie :
+  // Déterminer aléatoirement la trajectoire moyenne (vers y=7..11), l'amplitude et la fréquence
+  const riverBaseY = 7 + Math.floor(pseudoRandom(seed, 1) * 5); // Entre y=7 et y=11
+  const riverFreq = 0.25 + pseudoRandom(seed, 2) * 0.35; // Fréquence des méandres
+  const riverAmp = 1.2 + pseudoRandom(seed, 3) * 2.2; // Amplitude de la vague
+  const riverPhase = pseudoRandom(seed, 4) * Math.PI * 2;
+
   const isRiver = (x: number, y: number) => {
-    const riverCenter = 9 + Math.sin(x * 0.45 + (seed % 10)) * 2.2;
-    return Math.abs(y - riverCenter) < 0.75;
+    const riverCenter = riverBaseY + Math.sin(x * riverFreq + riverPhase) * riverAmp;
+    return Math.abs(y - riverCenter) < 0.72;
   };
 
-  // 2. Sélection aléatoire de 4 emplacements distincts pour les fragments (1 par quadrant de la carte)
-  // Quadrant 1 (Nord-Ouest) : x [1..8], y [2..7]
-  // Quadrant 2 (Nord-Est) : x [12..18], y [2..7]
-  // Quadrant 3 (Sud-Ouest) : x [1..8], y [12..17]
-  // Quadrant 4 (Sud-Est) : x [12..18], y [12..17]
-  const quadrants = [
-    { minX: 1, maxX: 8, minY: 2, maxY: 7 },
-    { minX: 12, maxX: 18, minY: 2, maxY: 7 },
-    { minX: 1, maxX: 8, minY: 12, maxY: 17 },
-    { minX: 12, maxX: 18, minY: 12, maxY: 17 },
-  ];
-
+  // 2. Sélection aléatoire des 4 fragments de journal :
+  // Ils peuvent apparaître n'importe où sur la carte (deux notes peuvent être dans la même zone/sphère !)
   const journalPositions: Record<number, { x: number; y: number }> = {};
+  const chosenPosKeys = new Set<string>();
 
-  quadrants.forEach((q, idx) => {
-    const id = idx + 1;
-    let found = false;
-    for (let attempts = 0; attempts < 50; attempts++) {
-      const rx = Math.floor(Math.random() * (q.maxX - q.minX + 1)) + q.minX;
-      const ry = Math.floor(Math.random() * (q.maxY - q.minY + 1)) + q.minY;
+  for (let id = 1; id <= 4; id++) {
+    let placed = false;
+    for (let attempts = 0; attempts < 150; attempts++) {
+      const rx = Math.floor(Math.random() * 18) + 1; // 1..18
+      const ry = Math.floor(Math.random() * 18) + 1; // 1..18
+      const key = `${rx},${ry}`;
 
-      // Éviter le phare, le point de départ (10, 18) et la rivière
+      // Éviter le phare, le point de départ (10, 18), la rivière et une case déjà prise
       if (rx === LIGHTHOUSE_POS.x && ry === LIGHTHOUSE_POS.y) continue;
       if (rx === 10 && ry === 18) continue;
       if (isRiver(rx, ry)) continue;
+      if (chosenPosKeys.has(key)) continue;
 
       journalPositions[id] = { x: rx, y: ry };
-      found = true;
+      chosenPosKeys.add(key);
+      placed = true;
       break;
     }
-    if (!found) {
-      journalPositions[id] = { x: q.minX + 2, y: q.minY + 2 };
+
+    if (!placed) {
+      const fallbackX = 2 + (id * 4);
+      const fallbackY = id < 3 ? 4 : 15;
+      journalPositions[id] = { x: fallbackX, y: fallbackY };
+      chosenPosKeys.add(`${fallbackX},${fallbackY}`);
     }
-  });
+  }
 
   for (let y = 0; y < MAP_SIZE; y++) {
     for (let x = 0; x < MAP_SIZE; x++) {

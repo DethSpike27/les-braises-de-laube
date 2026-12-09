@@ -61,6 +61,7 @@ function GameScreen() {
   }, []);
 
   const closeIntro = () => {
+    sounds.startAmbientWind();
     setIntroOpen(false);
     localStorage.setItem("braises_intro_seen", "true");
   };
@@ -138,6 +139,8 @@ function GameScreen() {
   // Déplacement
   const handleMove = useCallback(
     (dx: number, dy: number) => {
+      if (gameState?.lighthouseLit) return;
+      sounds.startAmbientWind();
       sendAction("move", { dx, dy });
     },
     [gameState, isActing]
@@ -145,6 +148,8 @@ function GameScreen() {
 
   const handleTileClick = (x: number, y: number) => {
     if (!gameState) return;
+    if (gameState.lighthouseLit) return;
+    sounds.startAmbientWind();
     if (x === gameState.playerX && y === gameState.playerY) {
       sendAction("gather");
       return;
@@ -155,7 +160,9 @@ function GameScreen() {
   // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (storyOpen || epilogueOpen || introOpen) return;
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen) return;
+      if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
+      sounds.startAmbientWind();
       const key = e.key.toLowerCase();
 
       if (key === "arrowup" || key === "w" || key === "z") {
@@ -385,32 +392,38 @@ function GameScreen() {
           />
 
           {/* Direct Controls for mobile / touch */}
-          <div style={{ display: "flex", justifyContent: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
-            <button
-              onClick={() => handleMove(0, -1)}
-              style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
-            >
-              ▲
-            </button>
-            <button
-              onClick={() => handleMove(-1, 0)}
-              style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
-            >
-              ◀
-            </button>
-            <button
-              onClick={() => handleMove(0, 1)}
-              style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
-            >
-              ▼
-            </button>
-            <button
-              onClick={() => handleMove(1, 0)}
-              style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
-            >
-              ▶
-            </button>
-          </div>
+          {!gameState.lighthouseLit ? (
+            <div style={{ display: "flex", justifyContent: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
+              <button
+                onClick={() => handleMove(0, -1)}
+                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+              >
+                ▲
+              </button>
+              <button
+                onClick={() => handleMove(-1, 0)}
+                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+              >
+                ◀
+              </button>
+              <button
+                onClick={() => handleMove(0, 1)}
+                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+              >
+                ▼
+              </button>
+              <button
+                onClick={() => handleMove(1, 0)}
+                style={{ padding: "0.5rem 1rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.375rem", fontSize: "1rem", cursor: "pointer" }}
+              >
+                ▶
+              </button>
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "0.6rem", marginTop: "0.5rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.5rem", color: "#fef08a", fontSize: "0.85rem", fontWeight: "bold" }}>
+              ✨ L'embrasement du Phare a sauvé la contrée. Votre quête est achevée !
+            </div>
+          )}
         </div>
 
         {/* Right: Panels */}

@@ -53,7 +53,6 @@ export const Route = createFileRoute("/api/game")({
             const explored = new Set(state.exploredTiles);
             for (let dy = -visionRadius; dy <= visionRadius; dy++) {
               for (let dx = -visionRadius; dx <= visionRadius; dx++) {
-                // Manhattan ou Tchebychev / Euclidien : Tchebychev permet une belle zone carrée/ronde
                 if (Math.abs(dx) <= visionRadius && Math.abs(dy) <= visionRadius) {
                   const nx = px + dx;
                   const ny = py + dy;
@@ -63,10 +62,50 @@ export const Route = createFileRoute("/api/game")({
                 }
               }
             }
+
+            // Brouillard dynamique (La brume rampante se referme avec le temps) :
+            // Toutes les cases explorées distantes de plus de (visionRadius + 3) cases du joueur
+            // ont une chance de se ré-obscurcir progressivement, SAUF :
+            // - Les cases avec un feu de camp actif (hasCampfire)
+            // - Les cases avec une balise de repère (hasBeacon)
+            // - La case du Phare (10, 1) ou la case de départ (10, 18)
+            // - Si le Phare a déjà été allumé (dans ce cas toute la carte reste révélée)
+            if (!state.lighthouseLit && explored.size > 25) {
+              const toRemove: string[] = [];
+              for (const key of explored) {
+                const [txStr, tyStr] = key.split(",");
+                const tx = Number(txStr);
+                const ty = Number(tyStr);
+
+                // Exceptions protégées contre le brouillard
+                if (tx === LIGHTHOUSE_POS.x && ty === LIGHTHOUSE_POS.y) continue;
+                if (tx === 10 && ty === 18) continue;
+                const tileObj = state.tiles[key];
+                if (tileObj && (tileObj.hasCampfire || tileObj.hasBeacon)) continue;
+
+                const dist = Math.max(Math.abs(tx - px), Math.abs(ty - py));
+                if (dist > visionRadius + 2) {
+                  // Probabilité progressive de ré-engloutissement par le brouillard
+                  if (Math.random() < 0.18) {
+                    toRemove.push(key);
+                  }
+                }
+              }
+              toRemove.forEach((k) => explored.delete(k));
+            }
+
             state.exploredTiles = Array.from(explored);
           };
 
           if (action === "move") {
+            // Empêcher les déplacements si la partie est terminée
+            if (state.lighthouseLit) {
+              return new Response(JSON.stringify({ success: false, error: "La quête est accomplie ! Le Phare de l'Aube est embrasé." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+
             const { dx, dy, targetX, targetY } = payload as { dx?: number; dy?: number; targetX?: number; targetY?: number };
             let nx = state.playerX;
             let ny = state.playerY;

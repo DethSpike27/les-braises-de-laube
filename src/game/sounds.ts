@@ -3,13 +3,16 @@ class SoundManager {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private windGain: GainNode | null = null;
+  private windFilter: BiquadFilterNode | null = null;
   private windOsc: AudioNode | null = null;
+  private windModInterval: any = null;
 
   constructor() {
-    // Initialisé lors du premier clic utilisateur
+    // Initialisé lors du premier clic/interaction utilisateur
   }
 
-  private initCtx() {
+  public initCtx() {
+    if (typeof window === "undefined") return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
@@ -26,7 +29,12 @@ class SoundManager {
     if (this.isMuted) {
       if (this.windGain) this.windGain.gain.setValueAtTime(0, this.ctx?.currentTime || 0);
     } else {
-      if (this.windGain) this.windGain.gain.setValueAtTime(0.04, this.ctx?.currentTime || 0);
+      this.initCtx();
+      if (!this.windOsc) {
+        this.startAmbientWind();
+      } else if (this.windGain) {
+        this.windGain.gain.setValueAtTime(0.04, this.ctx?.currentTime || 0);
+      }
     }
     return this.isMuted;
   }
@@ -35,14 +43,14 @@ class SoundManager {
     return this.isMuted;
   }
 
-  // Bruit de fond : Vent polaire feutré
+  // Bruit de fond : Vent polaire avec modulations dynamiques (rafales douces, sifflements ondulants)
   public startAmbientWind() {
     if (this.windOsc || this.isMuted) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      const bufferSize = this.ctx.sampleRate * 2;
+      const bufferSize = this.ctx.sampleRate * 3;
       const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
@@ -53,9 +61,12 @@ class SoundManager {
       whiteNoise.buffer = noiseBuffer;
       whiteNoise.loop = true;
 
+      // Filtre résonant passe-bas
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.setValueAtTime(260, this.ctx.currentTime);
+      filter.Q.setValueAtTime(2.5, this.ctx.currentTime);
+      this.windFilter = filter;
 
       this.windGain = this.ctx.createGain();
       this.windGain.gain.setValueAtTime(this.isMuted ? 0 : 0.035, this.ctx.currentTime);
@@ -66,6 +77,18 @@ class SoundManager {
 
       whiteNoise.start();
       this.windOsc = whiteNoise;
+
+      // Modulation vivante continue du vent : variation de fréquence et de volume toutes les 2-4 secondes
+      if (this.windModInterval) clearInterval(this.windModInterval);
+      this.windModInterval = setInterval(() => {
+        if (!this.ctx || this.isMuted || !this.windFilter || !this.windGain) return;
+        const now = this.ctx.currentTime;
+        // Ondulation de filtre entre 180Hz (souffle sourd) et 420Hz (sifflement d'air frais)
+        const targetFreq = 180 + Math.random() * 260;
+        const targetGain = 0.02 + Math.random() * 0.035;
+        this.windFilter.frequency.exponentialRampToValueAtTime(Math.max(80, targetFreq), now + 2.5);
+        this.windGain.gain.linearRampToValueAtTime(targetGain, now + 2.5);
+      }, 3000);
     } catch (e) {
       // Ignorer si audio non autorisé
     }
@@ -138,94 +161,104 @@ class SoundManager {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(120, this.ctx.currentTime);
       osc.frequency.linearRampToValueAtTime(340, this.ctx.currentTime + 0.5);
-      osc.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 1.2);
+      osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + 1.2);
+
+      gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.28, this.ctx.currentTime + 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.2);
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(300, this.ctx.currentTime);
-
-      gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.2, this.ctx.currentTime + 0.4);
-      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.2);
+      filter.frequency.setValueAtTime(450, this.ctx.currentTime);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.ctx.destination);
+
       osc.start();
       osc.stop(this.ctx.currentTime + 1.2);
     } catch (e) {}
   }
 
-  // Feu allumé / crépitement
+  // Crépitement chaleureux du feu de camp
   public playCampfire() {
     if (this.isMuted) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      [180, 240, 310].forEach((freq, idx) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + idx * 0.08);
+      // Bips de crépitement doux
+      for (let i = 0; i < 4; i++) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(400 + Math.random() * 400, this.ctx.currentTime + i * 0.08);
 
-        gain.gain.setValueAtTime(0.12, this.ctx!.currentTime + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 0.35 + idx * 0.08);
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + i * 0.08 + 0.05);
 
         osc.connect(gain);
-        gain.connect(this.ctx!.destination);
-        osc.start(this.ctx!.currentTime + idx * 0.08);
-        osc.stop(this.ctx!.currentTime + 0.4 + idx * 0.08);
-      });
+        gain.connect(this.ctx.destination);
+        osc.start(this.ctx.currentTime + i * 0.08);
+        osc.stop(this.ctx.currentTime + i * 0.08 + 0.06);
+      }
     } catch (e) {}
   }
 
-  // Révélation d'un trésor / fragment de journal
+  // Découverte d'un manuscrit ou d'un trésor (accord mystique)
   public playDiscovery() {
     if (this.isMuted) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      const chord = [392.00, 493.88, 587.33, 783.99]; // Sol majeur
-      chord.forEach((freq, idx) => {
+      const notes = [440, 554.37, 659.25, 880]; // La, Do#, Mi, La
+      notes.forEach((freq, idx) => {
         const osc = this.ctx!.createOscillator();
         const gain = this.ctx!.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + idx * 0.06);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + idx * 0.1);
 
-        gain.gain.setValueAtTime(0.1, this.ctx!.currentTime + idx * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 0.8 + idx * 0.06);
+        gain.gain.setValueAtTime(0.15, this.ctx!.currentTime + idx * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + idx * 0.1 + 0.6);
 
         osc.connect(gain);
         gain.connect(this.ctx!.destination);
-        osc.start(this.ctx!.currentTime + idx * 0.06);
-        osc.stop(this.ctx!.currentTime + 0.9 + idx * 0.06);
+        osc.start(this.ctx!.currentTime + idx * 0.1);
+        osc.stop(this.ctx!.currentTime + idx * 0.1 + 0.6);
       });
     } catch (e) {}
   }
 
-  // Embrasement final du Phare
+  // Embrasement final du Phare (fanfare céleste)
   public playLighthouseFanfare() {
     if (this.isMuted) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
-      notes.forEach((freq, idx) => {
-        const osc = this.ctx!.createOscillator();
-        const gain = this.ctx!.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + idx * 0.18);
+      const chords = [
+        { freqs: [261.63, 329.63, 392.00], time: 0 },    // Do majeur
+        { freqs: [293.66, 369.99, 440.00], time: 0.4 },  // Ré majeur
+        { freqs: [329.63, 415.30, 493.88], time: 0.8 },  // Mi majeur
+        { freqs: [523.25, 659.25, 783.99, 1046.5], time: 1.3 }, // Do aigu éclatant
+      ];
 
-        gain.gain.setValueAtTime(0.18, this.ctx!.currentTime + idx * 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + 1.8 + idx * 0.18);
+      chords.forEach(({ freqs, time }) => {
+        freqs.forEach((freq) => {
+          const osc = this.ctx!.createOscillator();
+          const gain = this.ctx!.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + time);
 
-        osc.connect(gain);
-        gain.connect(this.ctx!.destination);
-        osc.start(this.ctx!.currentTime + idx * 0.18);
-        osc.stop(this.ctx!.currentTime + 2.0 + idx * 0.18);
+          gain.gain.setValueAtTime(0.16, this.ctx!.currentTime + time);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + time + 1.2);
+
+          osc.connect(gain);
+          gain.connect(this.ctx!.destination);
+          osc.start(this.ctx!.currentTime + time);
+          osc.stop(this.ctx!.currentTime + time + 1.2);
+        });
       });
     } catch (e) {}
   }
