@@ -24,7 +24,18 @@ function GameScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userFirstName, setUserFirstName] = useState("Voyageur");
-  const [lang, setLang] = useState<Language>("fr");
+  
+  // Initialiser la langue immédiatement depuis le localStorage pour éviter tout clignotement
+  const [lang, setLang] = useState<Language>(() => {
+    if (typeof window !== "undefined") {
+      const savedLang = localStorage.getItem("braises_lang") as Language;
+      if (savedLang === "fr" || savedLang === "en") {
+        return savedLang;
+      }
+    }
+    return "fr";
+  });
+
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
@@ -34,17 +45,11 @@ function GameScreen() {
   const [isActing, setIsActing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
 
-  // Charger la langue sauvegardée
-  useEffect(() => {
-    const savedLang = localStorage.getItem("braises_lang") as Language;
-    if (savedLang === "fr" || savedLang === "en") {
-      setLang(savedLang);
-    }
-  }, []);
-
   const switchLanguage = (newLang: Language) => {
     setLang(newLang);
-    localStorage.setItem("braises_lang", newLang);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("braises_lang", newLang);
+    }
   };
 
   const t = translations[lang];
@@ -256,16 +261,51 @@ function GameScreen() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
 
+  // Écran de chargement avec sélecteur de langue accessible dès le départ !
   if (loading && !gameState) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "1.5rem" }}>
+        {/* Sélecteur de langue immédiatement cliquable */}
+        <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem", display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "2px" }}>
+          <button
+            onClick={() => switchLanguage("fr")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "fr" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            FR
+          </button>
+          <button
+            onClick={() => switchLanguage("en")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "en" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            EN
+          </button>
+        </div>
+
         <div style={{ textAlign: "center", color: "#fbbf24", display: "flex", flexDirection: "column", gap: "1rem", alignItems: "center" }}>
-          <div style={{ fontSize: "3rem" }}>🔥</div>
-          <h2 style={{ fontSize: "1.25rem", fontWeight: "bold" }}>
+          <div style={{ fontSize: "3.5rem", filter: "drop-shadow(0 0 15px rgba(245, 158, 11, 0.5))" }}>🔥</div>
+          <h2 style={{ fontSize: "1.35rem", fontWeight: "bold", color: "#fef08a" }}>
             {lang === "en" ? "Kindling the embers..." : "Éveil des braises en cours..."}
           </h2>
-          <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>
-            {lang === "en" ? "Connecting to Dawn-Celeste..." : "Connexion à la terre d'Aube-Céleste..."}
+          <p style={{ fontSize: "0.85rem", color: "#94a3b8", maxWidth: "340px", lineHeight: "1.4" }}>
+            {lang === "en" ? "Connecting to the frozen lands of Dawn-Celeste..." : "Connexion à la terre d'Aube-Céleste..."}
           </p>
         </div>
       </div>

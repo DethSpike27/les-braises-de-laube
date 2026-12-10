@@ -8,8 +8,8 @@ interface StoryModalProps {
   isOpen: boolean;
   lang?: Language;
   onClose: () => void;
-  collectedJournals: number[];
-  lighthouseLit: boolean;
+  collectedJournals?: number[];
+  lighthouseLit?: boolean;
   initialFragmentId?: number;
   onLightLighthouse?: () => void;
   canLight?: boolean;
@@ -19,27 +19,30 @@ export const StoryModal: React.FC<StoryModalProps> = ({
   isOpen,
   lang = "fr",
   onClose,
-  collectedJournals,
-  lighthouseLit,
+  collectedJournals = [],
+  lighthouseLit = false,
   initialFragmentId,
   onLightLighthouse,
-  canLight,
+  canLight = false,
 }) => {
   const t = translations[lang];
+  const safeCollected = Array.isArray(collectedJournals) ? collectedJournals : [];
   const [selectedFragmentId, setSelectedFragmentId] = useState<number>(initialFragmentId || 1);
 
   React.useEffect(() => {
     if (initialFragmentId) {
       setSelectedFragmentId(initialFragmentId);
-    } else if (collectedJournals.length > 0) {
-      setSelectedFragmentId(collectedJournals[collectedJournals.length - 1]);
+    } else if (safeCollected.length > 0) {
+      setSelectedFragmentId(safeCollected[safeCollected.length - 1]);
+    } else {
+      setSelectedFragmentId(1);
     }
-  }, [initialFragmentId, isOpen]);
+  }, [initialFragmentId, isOpen, safeCollected.length]);
 
   if (!isOpen) return null;
 
-  const currentFrag: JournalFragment = JOURNAL_FRAGMENTS[selectedFragmentId];
-  const isFound = collectedJournals.includes(selectedFragmentId);
+  const currentFrag: JournalFragment | undefined = JOURNAL_FRAGMENTS[selectedFragmentId];
+  const isFound = safeCollected.includes(selectedFragmentId);
   const isEn = lang === "en";
 
   return (
@@ -89,7 +92,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                 {t.storyTitle}
               </h2>
               <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
-                {collectedJournals.length} / 4 {isEn ? "fragments discovered" : "fragments découverts"}
+                {safeCollected.length} / 4 {isEn ? "fragments discovered" : "fragments découverts"}
               </p>
             </div>
           </div>
@@ -112,7 +115,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
         {/* Vue narrative : Sélection des onglets de fragments */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.5rem" }}>
           {[1, 2, 3, 4].map((id) => {
-            const found = collectedJournals.includes(id);
+            const found = safeCollected.includes(id);
             const isSelected = selectedFragmentId === id;
             return (
               <button
@@ -159,21 +162,21 @@ export const StoryModal: React.FC<StoryModalProps> = ({
             gap: "0.75rem",
           }}
         >
-          {isFound ? (
+          {isFound && currentFrag ? (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid rgba(217, 119, 6, 0.3)", paddingBottom: "0.5rem" }}>
                 <div>
                   <h3 style={{ fontSize: "1.05rem", fontWeight: "bold", color: "#fef08a" }}>
-                    {currentFrag.title}
+                    {isEn && currentFrag.titleEn ? currentFrag.titleEn : currentFrag.title}
                   </h3>
                   <div style={{ fontSize: "0.75rem", color: "#f59e0b", fontStyle: "italic" }}>
-                    « {currentFrag.subtitle} »
+                    « {isEn && currentFrag.subtitleEn ? currentFrag.subtitleEn : currentFrag.subtitle} »
                   </div>
                 </div>
                 <div style={{ textAlign: "right", fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>
                   <div>{isEn ? "Author" : "Auteur"} : <strong style={{ color: "#e2e8f0" }}>{currentFrag.author}</strong></div>
-                  <div>Date : {currentFrag.date}</div>
-                  <div style={{ color: "#fbbf24" }}>{isEn ? "Location" : "Lieu"} : {currentFrag.locationName}</div>
+                  <div>Date : {isEn && currentFrag.dateEn ? currentFrag.dateEn : currentFrag.date}</div>
+                  <div style={{ color: "#fbbf24" }}>{isEn ? "Location" : "Lieu"} : {isEn && currentFrag.locationNameEn ? currentFrag.locationNameEn : currentFrag.locationName}</div>
                 </div>
               </div>
 
@@ -188,7 +191,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                   whiteSpace: "pre-line",
                 }}
               >
-                {currentFrag.text}
+                {isEn && currentFrag.textEn ? currentFrag.textEn : currentFrag.text}
               </div>
 
               {/* Indice / Lore */}
@@ -202,7 +205,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                   color: "#fed7aa",
                 }}
               >
-                <strong>{isEn ? "Field Note :" : "Observation :"}</strong> {currentFrag.lore}
+                <strong>{isEn ? "Field Note :" : "Observation :"}</strong> {isEn && currentFrag.loreEn ? currentFrag.loreEn : currentFrag.lore}
               </div>
             </>
           ) : (
@@ -223,13 +226,13 @@ export const StoryModal: React.FC<StoryModalProps> = ({
         {/* Pied de dialogue */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(120, 53, 15, 0.6)", paddingTop: "0.75rem" }}>
           <div style={{ fontSize: "0.8rem" }}>
-            {collectedJournals.length >= 4 ? (
+            {safeCollected.length >= 4 ? (
               <span style={{ color: "#34d399", fontWeight: "bold" }}>
                 ✨ {t.storyAllFound}
               </span>
             ) : (
               <span style={{ color: "#94a3b8" }}>
-                🧭 {4 - collectedJournals.length} {t.storyMissing}
+                🧭 {4 - safeCollected.length} {t.storyMissing}
               </span>
             )}
           </div>
