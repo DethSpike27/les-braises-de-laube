@@ -14,14 +14,15 @@ import { LighthouseModal } from "./components/LighthouseModal";
 import { sounds } from "./game/sounds";
 import type { Language } from "./game/i18n";
 import { translations } from "./game/i18n";
-import { loadLocalGameState, processGameActionLocally } from "./game/localEngine";
+import { loadLocalGameState, saveLocalGameState, processGameActionLocally } from "./game/localEngine";
 
 export function App() {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userFirstName, setUserFirstName] = useState("Voyageur");
-
+  
+  // Initialiser la langue immédiatement depuis le localStorage
   const [lang, setLang] = useState<Language>(() => {
     if (typeof window !== "undefined") {
       const savedLang = localStorage.getItem("braises_lang") as Language;
@@ -32,8 +33,12 @@ export function App() {
     return "fr";
   });
 
+  // Écran d'ouverture cinématique avec l'image : toujours affiché au chargement/rechargement (5 secondes min. puis bouton ✕)
   const [showSplash, setShowSplash] = useState(true);
+
+  // Par défaut au lancement : ouvrir la grande page narrative d'introduction / règles
   const [introOpen, setIntroOpen] = useState(true);
+
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
@@ -51,13 +56,26 @@ export function App() {
 
   const t = translations[lang];
 
-  const loadGame = () => {
+  // Charger la sauvegarde
+  const loadGame = async () => {
     try {
       setLoading(true);
-      const state = loadLocalGameState();
-      setGameState(state);
+      setError(null);
+      const res = await fetch("/api/game");
+      if (!res.ok) throw new Error("Erreur de chargement");
+      const data = await res.json();
+      if (data.success && data.state) {
+        setGameState(data.state);
+        if (data.firstName) {
+          setUserFirstName(data.firstName);
+        }
+        return;
+      }
+      throw new Error("Format invalide");
     } catch (err: any) {
-      setError(err.message);
+      // Fallback gracieux si l'API n'est pas disponible (ex: GitHub Pages statique)
+      const local = loadLocalGameState();
+      setGameState(local);
     } finally {
       setLoading(false);
     }
@@ -78,13 +96,54 @@ export function App() {
     setIntroOpen(false);
   };
 
+  // Action générique vers l'API avec Optimistic UI pour le déplacement
   const sendAction = async (action: string, payload?: any) => {
-    if (!gameState) return;
-
-    if (action === "move" && !gameState.lighthouseLit) {
+    // Si c'est un déplacement, appliquer la mise à jour optimiste immédiatement (0 ms de lag)
+    if (action === "move" && gameState && !gameState.lighthouseLit) {
       sounds.playFootstep();
+      let targetX = gameState.playerX;
+      let targetY = gameState.playerY;
+
+      if (payload?.targetX !== undefined && payload?.targetY !== undefined) {
+        targetX = payload.targetX;
+        targetY = payload.targetY;
+      } else if (payload?.dx !== undefined && payload?.dy !== undefined) {
+        targetX = Math.max(0, Math.min(19, gameState.playerX + payload.dx));
+        targetY = Math.max(0, Math.min(19, gameState.playerY + payload.dy));
+      }
+
+      const targetKey = `${targetX},${targetY}`;
+      const targetTile = gameState.tiles[targetKey];
+
+      // Si pas d'obstacle rivière non franchi
+      if (!targetTile || targetTile.biome !== "river") {
+        const newExplored = new Set(gameState.exploredTiles);
+        const sight = gameState.inventory.lantern || gameState.inventory.hasTorch ? 2 : 1;
+
+        for (let dy = -sight; dy <= sight; dy++) {
+          for (let dx = -sight; dx <= sight; dx++) {
+            const nx = targetX + dx;
+            const ny = targetY + dy;
+            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
+              newExplored.add(`${nx},${ny}`);
+            }
+          }
+        }
+
+        // Déplacement optimiste instantané
+        setGameState((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            playerX: targetX,
+            playerY: targetY,
+            moveCount: (prev.moveCount || 0) + 1,
+            exploredTiles: Array.from(newExplored),
+          };
+        });
+      }
     } else if (action === "gather") {
-      const currentTile = gameState.tiles[`${gameState.playerX},${gameState.playerY}`];
+      const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
       sounds.playGather(currentTile?.biome || "forest");
     } else if (action === "craft") {
       if (payload?.recipeId === "campfire") {
@@ -96,16 +155,27 @@ export function App() {
 
     try {
       setIsActing(true);
-      const res = processGameActionLocally(gameState, action, payload);
+      const res = await fetch("/api/game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, payload }),
+      });
+      let data: any;
+      if (res.ok) {
+        data = await res.json();
+      } else {
+        throw new Error("API non disponible");
+      }
 
-      if (res.success && res.state) {
-        const wasLit = gameState.lighthouseLit;
-        const prevJournals = gameState.collectedJournals?.length || 0;
-        const prevLogs = gameState.logs || [];
-        const newLogs = res.state.logs || [];
+      if (data.success && data.state) {
+        const wasLit = gameState?.lighthouseLit;
+        const prevJournals = gameState?.collectedJournals?.length || 0;
+        const prevLogs = gameState?.logs || [];
+        const newLogs = data.state.logs || [];
 
-        setGameState(res.state);
+        setGameState(data.state);
 
+        // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
           if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
@@ -117,36 +187,90 @@ export function App() {
           }
         }
 
-        if (!wasLit && res.state.lighthouseLit) {
+        if (!wasLit && data.state.lighthouseLit) {
           setLighthouseModalOpen(false);
           setEpilogueOpen(true);
           sounds.playLighthouseFanfare();
         } else if (
-          res.state.playerX === LIGHTHOUSE_POS.x &&
-          res.state.playerY === LIGHTHOUSE_POS.y &&
-          res.state.collectedJournals.length >= 4 &&
-          !res.state.lighthouseLit
+          data.state.playerX === LIGHTHOUSE_POS.x &&
+          data.state.playerY === LIGHTHOUSE_POS.y &&
+          data.state.collectedJournals.length >= 4 &&
+          !data.state.lighthouseLit
         ) {
+          // Détection automatique de l'arrivée sur le Phare avec les 4 notes
           setLighthouseModalOpen(true);
-        } else if (res.state.collectedJournals.length > prevJournals) {
-          const newlyFound = res.state.collectedJournals.find(
-            (id: number) => !gameState.collectedJournals?.includes(id)
-          ) || res.state.collectedJournals[res.state.collectedJournals.length - 1];
+        } else if (data.state.collectedJournals.length > prevJournals) {
+          // Trouver le nouvel ID de fragment ramassé
+          const newlyFound = data.state.collectedJournals.find(
+            (id: number) => !gameState?.collectedJournals?.includes(id)
+          ) || data.state.collectedJournals[data.state.collectedJournals.length - 1];
 
           setSelectedStoryFragmentId(newlyFound);
           setStoryOpen(true);
         }
-      } else if (res.error) {
-        setGameState({
-          ...gameState,
-          logs: [res.error, ...gameState.logs].slice(0, 50),
-        });
+      } else if (data.error) {
+        if (gameState) {
+          setGameState({
+            ...gameState,
+            logs: [data.error, ...gameState.logs].slice(0, 50),
+          });
+        }
+      }
+    } catch (err: any) {
+      // Fallback local instantané si API absente ou erreur réseau
+      if (gameState) {
+        const localResult = processGameActionLocally(gameState, action, payload);
+        if (localResult.success && localResult.state) {
+          const wasLit = gameState.lighthouseLit;
+          const prevJournals = gameState.collectedJournals?.length || 0;
+          const prevLogs = gameState.logs || [];
+          const newLogs = localResult.state.logs || [];
+
+          setGameState(localResult.state);
+
+          if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
+            const latestLog = newLogs[0];
+            if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
+              sounds.playBlizzardWarning();
+            } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
+              sounds.playDiscovery();
+            } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
+              sounds.playGustOfWind();
+            }
+          }
+
+          if (!wasLit && localResult.state.lighthouseLit) {
+            setLighthouseModalOpen(false);
+            setEpilogueOpen(true);
+            sounds.playLighthouseFanfare();
+          } else if (
+            localResult.state.playerX === LIGHTHOUSE_POS.x &&
+            localResult.state.playerY === LIGHTHOUSE_POS.y &&
+            localResult.state.collectedJournals.length >= 4 &&
+            !localResult.state.lighthouseLit
+          ) {
+            setLighthouseModalOpen(true);
+          } else if (localResult.state.collectedJournals.length > prevJournals) {
+            const newlyFound = localResult.state.collectedJournals.find(
+              (id: number) => !gameState.collectedJournals?.includes(id)
+            ) || localResult.state.collectedJournals[localResult.state.collectedJournals.length - 1];
+
+            setSelectedStoryFragmentId(newlyFound);
+            setStoryOpen(true);
+          }
+        } else if (localResult.error) {
+          setGameState({
+            ...gameState,
+            logs: [localResult.error, ...gameState.logs].slice(0, 50),
+          });
+        }
       }
     } finally {
       setIsActing(false);
     }
   };
 
+  // Déplacement
   const handleMove = useCallback(
     (dx: number, dy: number) => {
       if (gameState?.lighthouseLit) return;
@@ -160,102 +284,232 @@ export function App() {
     if (!gameState) return;
     if (gameState.lighthouseLit) return;
     sounds.startAmbientWind();
+    if (x === gameState.playerX && y === gameState.playerY) {
+      sendAction("gather");
+      return;
+    }
     sendAction("move", { targetX: x, targetY: y });
   }, [gameState]);
 
+  // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (introOpen || storyOpen || epilogueOpen || leaderboardOpen || showSplash || lighthouseModalOpen) return;
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Numpad8", "Numpad2", "Numpad4", "Numpad6", "Numpad9", "Numpad7", "Numpad3", "Numpad1", "Numpad5"].includes(e.code)) {
-        e.preventDefault();
-      }
-
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen) return;
+      if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
       sounds.startAmbientWind();
+      const key = e.key.toLowerCase();
 
-      switch (e.code) {
-        case "ArrowUp":
-        case "KeyW":
-        case "Numpad8":
-          handleMove(0, -1);
-          break;
-        case "ArrowDown":
-        case "KeyS":
-        case "Numpad2":
-          handleMove(0, 1);
-          break;
-        case "ArrowLeft":
-        case "KeyA":
-        case "Numpad4":
-          handleMove(-1, 0);
-          break;
-        case "ArrowRight":
-        case "KeyD":
-        case "Numpad6":
-          handleMove(1, 0);
-          break;
-        case "Numpad9":
-          handleMove(1, -1);
-          break;
-        case "Numpad7":
-          handleMove(-1, -1);
-          break;
-        case "Numpad3":
-          handleMove(1, 1);
-          break;
-        case "Numpad1":
-          handleMove(-1, 1);
-          break;
-        case "Space":
-        case "KeyE":
-        case "Numpad5":
-          sendAction("gather");
-          break;
+      // Déplacements classiques (flèches, ZQSD, WASD)
+      if (key === "arrowup" || key === "w" || key === "z" || key === "8" || e.code === "Numpad8") {
+        e.preventDefault();
+        handleMove(0, -1);
+      } else if (key === "arrowdown" || key === "s" || key === "2" || e.code === "Numpad2") {
+        e.preventDefault();
+        handleMove(0, 1);
+      } else if (key === "arrowleft" || key === "a" || key === "q" || key === "4" || e.code === "Numpad4") {
+        e.preventDefault();
+        handleMove(-1, 0);
+      } else if (key === "arrowright" || key === "d" || key === "6" || e.code === "Numpad6") {
+        e.preventDefault();
+        handleMove(1, 0);
+      } 
+      // Pavé numérique et diagonales :
+      // 9 = Haut-Droit, 7 = Haut-Gauche, 3 = Bas-Droit, 1 = Bas-Gauche
+      else if (key === "9" || e.code === "Numpad9") {
+        e.preventDefault();
+        handleMove(1, -1); // Droite / Haut
+      } else if (key === "7" || e.code === "Numpad7") {
+        e.preventDefault();
+        handleMove(-1, -1); // Gauche / Haut
+      } else if (key === "3" || e.code === "Numpad3") {
+        e.preventDefault();
+        handleMove(1, 1); // Droite / Bas
+      } else if (key === "1" || e.code === "Numpad1") {
+        e.preventDefault();
+        handleMove(-1, 1); // Gauche / Bas
+      } 
+      // Récolte : E, Espace ou 5 du pavé numérique
+      else if (key === "e" || key === " " || key === "5" || e.code === "Numpad5") {
+        e.preventDefault();
+        sendAction("gather");
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [introOpen, storyOpen, epilogueOpen, leaderboardOpen, showSplash, lighthouseModalOpen, handleMove, gameState]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
 
-  if (loading && !gameState) {
+  // Si l'écran cinématique de démarrage est actif (5 secondes min. avec bouton ✕)
+  if (showSplash) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0b0f14] text-amber-200">
-        <div className="text-center space-y-4">
-          <div className="animate-spin text-4xl">❄️</div>
-          <p className="font-serif italic tracking-wide">{t.loading}</p>
+      <SplashScreen
+        onFinish={handleFinishSplash}
+        lang={lang}
+      />
+    );
+  }
+
+  if (error || !gameState) {
+    const isEn = lang === "en";
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "1.5rem",
+          background: "radial-gradient(ellipse at center, #171d2b 0%, #070a10 75%)",
+          color: "#f1f5f9",
+          position: "relative",
+        }}
+      >
+        {/* Sélecteur de langue toujours disponible */}
+        <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem", display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "2px" }}>
+          <button
+            onClick={() => switchLanguage("fr")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "fr" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            Français
+          </button>
+          <button
+            onClick={() => switchLanguage("en")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "en" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            English
+          </button>
         </div>
+
+        {/* Si c'est l'écran d'introduction initial et que les données se chargent encore en arrière-plan */}
+        {introOpen ? (
+          <IntroModal
+            isOpen={true}
+            lang={lang}
+            isLoading={loading}
+            onLanguageChange={switchLanguage}
+            onClose={() => {
+              if (gameState) {
+                closeIntro();
+              }
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              maxWidth: "460px",
+              width: "100%",
+              backgroundColor: "rgba(15, 23, 42, 0.95)",
+              border: "1px solid rgba(239, 68, 68, 0.5)",
+              borderRadius: "1rem",
+              padding: "2rem",
+              boxShadow: "0 0 30px rgba(0, 0, 0, 0.7)",
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "1rem",
+            }}
+          >
+            <div style={{ fontSize: "2.5rem" }}>❄️</div>
+            <h2 style={{ fontSize: "1.2rem", color: "#fca5a5", fontWeight: "bold" }}>
+              {isEn ? "Connection to the valley interrupted" : "Connexion à la vallée interrompue"}
+            </h2>
+            <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: "1.5" }}>
+              {error || (isEn ? "The game data is taking longer than expected to load." : "Les données de jeu mettent plus de temps que prévu à charger.")}
+            </p>
+            <button
+              onClick={loadGame}
+              style={{
+                marginTop: "0.5rem",
+                padding: "0.75rem 1.5rem",
+                background: "linear-gradient(90deg, #f59e0b, #d97706)",
+                color: "#0f172a",
+                fontWeight: "bold",
+                border: "none",
+                borderRadius: "0.5rem",
+                cursor: "pointer",
+                boxShadow: "0 0 15px rgba(245, 158, 11, 0.4)",
+              }}
+            >
+              🔄 {isEn ? "Retry" : "Réessayer"}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
+  const currentTileKey = `${gameState.playerX},${gameState.playerY}`;
+  const currentTile = gameState.tiles[currentTileKey];
+  const canGather = Boolean(currentTile && currentTile.resourceRemaining > 0 && gameState.energy >= 2);
+  const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
+  const canRest = Boolean(currentTile?.hasCampfire || isBaseCamp);
+
+  const isAtLighthouse = gameState.playerX === LIGHTHOUSE_POS.x && gameState.playerY === LIGHTHOUSE_POS.y;
+  const canLightLighthouse = isAtLighthouse && gameState.collectedJournals.length >= 4 && !gameState.lighthouseLit;
+
+  const exploredSet = new Set(gameState.exploredTiles);
+
   return (
-    <div className="flex h-screen w-screen flex-col bg-[#0b0f14] text-slate-100 overflow-hidden font-sans select-none">
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-amber-900/40 bg-slate-950/80 px-4 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <span className="text-xl">🔥</span>
-          <h1 className="font-serif text-lg font-bold tracking-wide text-amber-100">
-            {t.gameTitle}
+    <div className="app-container">
+      {/* Header Banner */}
+      <header className="header-banner">
+        <div>
+          <h1 style={{ fontSize: "1.1rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            <span>🔥</span> {t.gameTitle}
           </h1>
-          <span className="text-xs px-2 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800/40 font-mono">
-            v1.0
-          </span>
+          <p style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
+            {t.gameSubtitle}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-lg border border-amber-900/40 bg-black/40 p-0.5 text-xs">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+          {/* Sélecteur de Langue FR / EN */}
+          <div style={{ display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "1px" }}>
             <button
               onClick={() => switchLanguage("fr")}
-              className={`px-2 py-0.5 rounded font-bold transition-colors ${
-                lang === "fr" ? "bg-amber-600 text-white" : "text-amber-400/60 hover:text-amber-200"
-              }`}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: lang === "fr" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
             >
               FR
             </button>
             <button
               onClick={() => switchLanguage("en")}
-              className={`px-2 py-0.5 rounded font-bold transition-colors ${
-                lang === "en" ? "bg-amber-600 text-white" : "text-amber-400/60 hover:text-amber-200"
-              }`}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: lang === "en" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
             >
               EN
             </button>
@@ -265,147 +519,329 @@ export function App() {
             onClick={() => {
               const muted = sounds.toggleMute();
               setIsMuted(muted);
+              if (!muted) {
+                sounds.startAmbientWind();
+              }
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-amber-900/30 bg-slate-900/60 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-slate-800 hover:text-amber-100 transition-colors"
+            title={isMuted ? t.unmuteSound : t.muteSound}
+            style={{
+              padding: "0.3rem 0.55rem",
+              borderRadius: "0.375rem",
+              background: "#1e293b",
+              border: "1px solid #475569",
+              color: isMuted ? "#94a3b8" : "#fef08a",
+              fontWeight: "600",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+            }}
           >
             {isMuted ? "🔇" : "🔊"}
           </button>
 
           <button
             onClick={() => setIntroOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-amber-900/30 bg-slate-900/60 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-slate-800 hover:text-amber-100 transition-colors"
+            style={{
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
+              background: "#1e293b",
+              border: "1px solid #475569",
+              color: "#cbd5e1",
+              fontWeight: "600",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+            }}
           >
-            <span>📜</span>
-            <span className="hidden sm:inline">{t.helpJournal}</span>
+            <span>📖</span>
+            <span>{t.helpBtn}</span>
           </button>
 
           <button
             onClick={() => setLeaderboardOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-amber-900/30 bg-slate-900/60 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-slate-800 hover:text-amber-100 transition-colors"
+            style={{
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
+              background: "rgba(245, 158, 11, 0.15)",
+              border: "1px solid #f59e0b",
+              color: "#fef08a",
+              fontWeight: "600",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              boxShadow: "0 0 10px rgba(245, 158, 11, 0.2)",
+            }}
           >
             <span>🏆</span>
-            <span className="hidden sm:inline">{t.leaderboardTitle}</span>
+            <span>{t.podiumBtn}</span>
           </button>
 
           <button
+            onClick={() => setStoryOpen(true)}
+            style={{
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
+              background: "rgba(120, 53, 15, 0.4)",
+              border: "1px solid #d97706",
+              color: "#fef08a",
+              fontWeight: "600",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+            }}
+          >
+            <span>📜</span>
+            <span>{t.journalBtn} ({gameState.collectedJournals.length}/4)</span>
+          </button>
+
+          {gameState.lighthouseLit && (
+            <button
+              onClick={() => setEpilogueOpen(true)}
+              style={{
+                padding: "0.3rem 0.6rem",
+                borderRadius: "0.375rem",
+                background: "linear-gradient(90deg, #f59e0b, #eab308)",
+                border: "none",
+                color: "#0f172a",
+                fontWeight: "bold",
+                fontSize: "0.75rem",
+                cursor: "pointer",
+                boxShadow: "0 0 10px rgba(245, 158, 11, 0.6)",
+              }}
+            >
+              🌅 {t.epilogueBtn}
+            </button>
+          )}
+
+          <button
             onClick={() => {
-              if (confirm(t.confirmNewExpedition)) {
+              if (window.confirm(t.restartConfirm)) {
                 sendAction("reset");
+                setShowSplash(true);
+                setIntroOpen(true);
               }
             }}
-            className="flex items-center gap-1.5 rounded-lg border border-rose-900/40 bg-rose-950/40 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-900/50 hover:text-rose-100 transition-colors"
+            title={t.restartBtn}
+            style={{
+              padding: "0.3rem 0.6rem",
+              borderRadius: "0.375rem",
+              background: "rgba(239, 68, 68, 0.15)",
+              border: "1px solid rgba(239, 68, 68, 0.4)",
+              color: "#fca5a5",
+              fontWeight: "600",
+              fontSize: "0.75rem",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              transition: "all 0.15s ease",
+            }}
           >
             <span>🔄</span>
-            <span className="hidden sm:inline">{t.resetButton}</span>
+            <span>{t.restartBtn}</span>
           </button>
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden relative">
-        <aside className="hidden lg:flex w-80 shrink-0 flex-col border-r border-amber-950/40 bg-slate-950/60 p-4 overflow-y-auto">
-          {gameState && (
-            <StatusPanel
-              gameState={gameState}
-              lang={lang}
-              onGather={() => sendAction("gather")}
-              onRest={() => sendAction("rest")}
-              onLightLighthouse={() => sendAction("light_lighthouse")}
-              isActing={isActing}
-            />
-          )}
-        </aside>
+      {/* Main Game Interface */}
+      <main className="game-layout">
+        {/* Left: Journal de Bord + Map */}
+        <div>
+          <GameLog
+            logs={gameState.logs}
+            lang={lang}
+            currentTile={currentTile}
+            playerX={gameState.playerX}
+            playerY={gameState.playerY}
+          />
 
-        <main className="flex-1 flex flex-col relative overflow-hidden bg-[#070a0e]">
-          {gameState && (
-            <GameMap
-              gameState={gameState}
-              lang={lang}
-              onMove={handleMove}
-              onTileClick={handleTileClick}
-              onGather={() => sendAction("gather")}
-            />
-          )}
-        </main>
+          <GameMap
+            tiles={gameState.tiles}
+            exploredTiles={exploredSet}
+            playerX={gameState.playerX}
+            playerY={gameState.playerY}
+            lighthouseLit={gameState.lighthouseLit}
+            collectedJournals={gameState.collectedJournals}
+            onTileClick={handleTileClick}
+            isBlizzard={gameState.isBlizzard}
+          />
 
-        <aside className="hidden md:flex w-80 shrink-0 flex-col border-l border-amber-950/40 bg-slate-950/60 p-4 gap-4 overflow-y-auto">
-          {gameState && (
-            <>
-              <CraftingPanel
-                gameState={gameState}
-                lang={lang}
-                onCraft={(recipeId) => sendAction("craft", { recipeId })}
-                isActing={isActing}
-              />
-              <div className="flex-1 min-h-[220px]">
-                <GameLog logs={gameState.logs} lang={lang} />
+          {/* Direct Controls for mobile / touch (avec support des 8 directions) */}
+          {!gameState.lighthouseLit ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", marginTop: "0.4rem" }}>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, -1)}
+                  title="Haut-Gauche (7)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↖
+                </button>
+                <button
+                  onClick={() => handleMove(0, -1)}
+                  title="Haut (8)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▲
+                </button>
+                <button
+                  onClick={() => handleMove(1, -1)}
+                  title="Haut-Droit (9)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↗
+                </button>
               </div>
-            </>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, 0)}
+                  title="Gauche (4)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ◀
+                </button>
+                <button
+                  onClick={() => sendAction("gather")}
+                  title="Récolter (5 / E)"
+                  style={{ padding: "0.3rem 0.65rem", background: canGather ? "#059669" : "#334155", color: "#fff", border: "1px solid #475569", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer", fontWeight: "bold" }}
+                >
+                  ⛏️
+                </button>
+                <button
+                  onClick={() => handleMove(1, 0)}
+                  title="Droite (6)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▶
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, 1)}
+                  title="Bas-Gauche (1)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↙
+                </button>
+                <button
+                  onClick={() => handleMove(0, 1)}
+                  title="Bas (2)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▼
+                </button>
+                <button
+                  onClick={() => handleMove(1, 1)}
+                  title="Bas-Droit (3)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↘
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: "center", padding: "0.35rem", marginTop: "0.35rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.35rem", color: "#fef08a", fontSize: "0.75rem", fontWeight: "bold" }}>
+              {t.questFinished}
+            </div>
           )}
-        </aside>
-      </div>
+        </div>
 
-      <div className="md:hidden flex h-14 shrink-0 border-t border-amber-950/60 bg-slate-950 px-2 py-1 items-center justify-around gap-1 text-xs">
-        <button
-          onClick={() => sendAction("gather")}
-          disabled={isActing}
-          className="flex-1 py-2 px-1 rounded bg-amber-900/40 border border-amber-700/50 text-amber-200 font-bold active:scale-95 text-center truncate"
-        >
-          ⛏️ {t.gatherBtn}
-        </button>
-        <button
-          onClick={() => {
-            const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
-            const isBase = gameState?.playerX === 10 && gameState?.playerY === 18;
-            if (currentTile?.hasCampfire || isBase) {
+        {/* Right: Panels */}
+        <div className="sidebar-panels">
+          <StatusPanel
+            energy={gameState.energy}
+            maxEnergy={gameState.maxEnergy}
+            warmth={gameState.warmth}
+            dayTurn={gameState.dayTurn}
+            moveCount={gameState.moveCount || 0}
+            inventory={gameState.inventory}
+            collectedCount={gameState.collectedJournals.length}
+            playerX={gameState.playerX}
+            playerY={gameState.playerY}
+            lang={lang}
+            onOpenStory={() => setStoryOpen(true)}
+            onGather={() => {
+              sounds.playGather(currentTile?.biome || "clearing");
+              sendAction("gather");
+            }}
+            canGather={canGather}
+            onRest={() => {
+              sounds.playCampfire();
               sendAction("rest");
-            } else {
-              sendAction("craft", { recipeId: "campfire" });
-            }
-          }}
-          disabled={isActing}
-          className="flex-1 py-2 px-1 rounded bg-orange-950/60 border border-orange-700/60 text-orange-200 font-bold active:scale-95 text-center truncate"
-        >
-          🔥 {t.campfireShort}
-        </button>
-        <button
-          onClick={() => setIntroOpen(true)}
-          className="py-2 px-3 rounded bg-slate-900 border border-slate-700 text-slate-300 font-medium active:scale-95"
-        >
-          📜
-        </button>
-      </div>
+            }}
+            canRest={canRest}
+            isBlizzard={gameState.isBlizzard}
+            onLightLighthouse={() => setLighthouseModalOpen(true)}
+            canLightLighthouse={canLightLighthouse}
+            isGathering={isActing}
+          />
 
-      {showSplash && <SplashScreen onFinish={handleFinishSplash} lang={lang} />}
-      <IntroModal isOpen={introOpen} onClose={closeIntro} lang={lang} />
+          <CraftingPanel
+            inventory={gameState.inventory}
+            lang={lang}
+            onCraft={(recipeId) => {
+              sounds.playCraftSuccess();
+              sendAction("craft", { recipeId });
+            }}
+            disabled={isActing}
+          />
+        </div>
+      </main>
+
+      {/* Intro Modal (Instructions & But du jeu) */}
+      <IntroModal
+        isOpen={introOpen}
+        lang={lang}
+        isLoading={loading && !gameState}
+        onLanguageChange={switchLanguage}
+        onClose={closeIntro}
+      />
+
+      {/* Story Modal */}
       <StoryModal
         isOpen={storyOpen}
+        lang={lang}
         onClose={() => setStoryOpen(false)}
-        fragmentId={selectedStoryFragmentId}
-        lang={lang}
-      />
-      <LighthouseModal
-        isOpen={lighthouseModalOpen}
-        onClose={() => setLighthouseModalOpen(false)}
-        onIgnite={() => {
-          setLighthouseModalOpen(false);
+        collectedJournals={gameState.collectedJournals}
+        lighthouseLit={gameState.lighthouseLit}
+        initialFragmentId={selectedStoryFragmentId}
+        canLight={canLightLighthouse}
+        onLightLighthouse={() => {
           sendAction("light_lighthouse");
+          setStoryOpen(false);
         }}
-        lang={lang}
       />
+
+      {/* Epilogue Modal */}
       <EpilogueModal
         isOpen={epilogueOpen}
-        onClose={() => setEpilogueOpen(false)}
-        moveCount={gameState?.moveCount || gameState?.dayTurn || 0}
-        defaultPlayerName={userFirstName}
         lang={lang}
+        onClose={() => setEpilogueOpen(false)}
+        moveCount={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
+        defaultPlayerName={userFirstName}
       />
+
+      {/* Leaderboard / Podium Modal */}
       <LeaderboardModal
         isOpen={leaderboardOpen}
-        onClose={() => setLeaderboardOpen(false)}
-        currentMoves={gameState?.moveCount || gameState?.dayTurn}
         lang={lang}
+        onClose={() => setLeaderboardOpen(false)}
+        currentMoves={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
+      />
+
+      {/* Popup dédié pour l'Embrasement du Phare */}
+      <LighthouseModal
+        isOpen={lighthouseModalOpen}
+        lang={lang}
+        onClose={() => setLighthouseModalOpen(false)}
+        onLight={() => sendAction("light_lighthouse")}
+        isLighting={isActing}
       />
     </div>
   );
 }
-export default App;
