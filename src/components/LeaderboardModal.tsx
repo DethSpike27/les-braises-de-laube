@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
+import { loadLocalLeaderboard } from "../game/localEngine";
 
 interface LeaderboardEntry {
   id: number;
@@ -41,10 +42,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         const data = await res.json();
         if (data.success && data.scores) {
           setScores(data.scores);
+          return;
         }
       }
+      throw new Error("API non disponible");
     } catch (e) {
-      console.error("Erreur de chargement du classement:", e);
+      // Fallback local pour environnement statique / GitHub Pages
+      setScores(loadLocalLeaderboard());
     } finally {
       setLoading(false);
     }

@@ -1,0 +1,213 @@
+:root {
+  --bg-slate-950: #0a0e17;
+  --bg-slate-900: #0f172a;
+  --bg-slate-850: #131c31;
+  --bg-slate-800: #1e293b;
+  --border-slate-800: #334155;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #070a10;
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Layout large et confortable : utilise pleinement les grands écrans */
+.app-container {
+  max-width: 1720px;
+  width: 96vw;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+}
+
+.header-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1.25rem;
+  background: linear-gradient(135deg, rgba(30, 27, 24, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+}
+
+@media (min-width: 640px) {
+  .header-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.game-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Sur écrans larges : disposition en 2 colonnes spacieuses */
+@media (min-width: 1100px) {
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(460px, 620px) 1fr;
+    align-items: start;
+    gap: 1.5rem;
+  }
+}
+
+.sidebar-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Map Grid */
+.map-card {
+  background: rgba(10, 14, 23, 0.9);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  border-radius: 0.875rem;
+  padding: 0.75rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  width: 100%;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.tile-btn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  padding: 0;
+  transition: all 0.15s ease-out;
+}
+
+.tile-btn:disabled {
+  cursor: default;
+}
+
+.tile-btn.fog {
+  background-color: #030508;
+  border-color: #090e17;
+  opacity: 0.96;
+}
+
+.tile-btn.adjacent {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.tile-btn.adjacent:hover {
+  border-color: #fbbf24;
+  transform: scale(1.06);
+  z-index: 5;
+}
+
+/* Biome styles */
+.tile-forest {
+  background-color: rgba(6, 78, 59, 0.4);
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+.tile-rock {
+  background-color: rgba(30, 41, 59, 0.55);
+  border-color: rgba(100, 116, 139, 0.5);
+}
+
+.tile-clearing {
+  background-color: rgba(120, 53, 15, 0.35);
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+.tile-ruins {
+  background-color: rgba(41, 37, 36, 0.65);
+  border-color: rgba(120, 113, 108, 0.5);
+}
+
+/* Distinction visuelle forte : cases avec ressources vs cases vides/stériles */
+.tile-rich {
+  box-shadow: inset 0 0 7px rgba(251, 191, 36, 0.15);
+}
+
+.tile-depleted {
+  background-color: rgba(26, 36, 52, 0.75) !important;
+  border-color: rgba(71, 85, 105, 0.5) !important;
+  filter: grayscale(40%) contrast(90%);
+  opacity: 0.78;
+}
+
+.tile-depleted:hover {
+  opacity: 1;
+  border-color: rgba(148, 163, 184, 0.8) !important;
+}
+
+.tile-river {
+  background-color: rgba(22, 78, 99, 0.6);
+  border-color: rgba(8, 145, 178, 0.4);
+}
+
+.tile-bridge {
+  background-color: rgba(146, 64, 14, 0.6);
+  border-color: rgba(217, 119, 6, 0.6);
+}
+
+.tile-journal {
+  background-color: rgba(113, 63, 18, 0.45);
+  border-color: rgba(245, 158, 11, 0.6);
+}
+
+.tile-lighthouse {
+  background-color: rgba(51, 65, 85, 0.8);
+  border-color: rgba(148, 163, 184, 0.6);
+}
+
+.tile-lighthouse.lit {
+  background-color: rgba(180, 83, 9, 0.6);
+  border-color: #fbbf24;
+  box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.6);
+}
+
+/* Animations */
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+.animate-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+@keyframes bounceSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.animate-bounce-slow {
+  animation: bounceSlow 1.8s ease-in-out infinite;
+}

@@ -1,0 +1,451 @@
+import type { GameState } from "./gameState";
+import { createInitialGameState, MAP_SIZE, LIGHTHOUSE_POS, JOURNAL_FRAGMENTS } from "./gameState";
+import { CRAFTING_RECIPES } from "./crafting";
+
+const LOCAL_STORAGE_KEY = "braises_game_save_v1";
+
+export function loadLocalGameState(): GameState {
+  if (typeof window === "undefined") return createInitialGameState();
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (raw) {
+      const state = JSON.parse(raw) as GameState;
+      if (state.moveCount === undefined) {
+        state.moveCount = state.dayTurn ? state.dayTurn - 1 : 0;
+      }
+      return state;
+    }
+  } catch (e) {
+    console.error("Erreur lecture sauvegarde locale:", e);
+  }
+  const initial = createInitialGameState();
+  saveLocalGameState(initial);
+  return initial;
+}
+
+export function saveLocalGameState(state: GameState): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.error("Erreur écriture sauvegarde locale:", e);
+  }
+}
+
+export function processGameActionLocally(
+  prevState: GameState,
+  action: string,
+  payload?: any
+): { success: boolean; state?: GameState; error?: string } {
+  let state = JSON.parse(JSON.stringify(prevState)) as GameState;
+
+  const appendLog = (msg: string) => {
+    state.logs.unshift(msg);
+    if (state.logs.length > 50) {
+      state.logs.pop();
+    }
+  };
+
+  if (action === "reset") {
+    state = createInitialGameState();
+    appendLog("Une nouvelle expédition commence dans les brumes...");
+    saveLocalGameState(state);
+    return { success: true, state };
+  }
+
+  // Rayon de vision : 2 si torche, lanterne ou emberTorch, sinon 1
+  const visionRadius = (state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
+
+  const revealTiles = (px: number, py: number) => {
+    const explored = new Set(state.exploredTiles);
+    for (let dy = -visionRadius; dy <= visionRadius; dy++) {
+      for (let dx = -visionRadius; dx <= visionRadius; dx++) {
+        if (Math.abs(dx) <= visionRadius && Math.abs(dy) <= visionRadius) {
+          const nx = px + dx;
+          const ny = py + dy;
+          if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
+            explored.add(`${nx},${ny}`);
+          }
+        }
+      }
+    }
+
+    if (!state.lighthouseLit && explored.size > 25) {
+      const toRemove: string[] = [];
+      for (const key of explored) {
+        const [txStr, tyStr] = key.split(",");
+        const tx = Number(txStr);
+        const ty = Number(tyStr);
+
+        if (tx === LIGHTHOUSE_POS.x && ty === LIGHTHOUSE_POS.y) continue;
+        if (tx === 10 && ty === 18) continue;
+        const tileObj = state.tiles[key];
+        if (tileObj && (tileObj.hasCampfire || tileObj.hasBeacon)) continue;
+
+        const dist = Math.max(Math.abs(tx - px), Math.abs(ty - py));
+        if (dist > visionRadius + 2) {
+          if (Math.random() < 0.18) {
+            toRemove.push(key);
+          }
+        }
+      }
+      toRemove.forEach((k) => explored.delete(k));
+    }
+
+    state.exploredTiles = Array.from(explored);
+  };
+
+  if (action === "move") {
+    if (state.lighthouseLit) {
+      return { success: false, error: "La quête est accomplie ! Le Phare de l'Aube est embrasé." };
+    }
+
+    const { dx, dy, targetX, targetY } = payload || {};
+    let nx = state.playerX;
+    let ny = state.playerY;
+
+    if (targetX !== undefined && targetY !== undefined) {
+      const diffX = targetX - state.playerX;
+      const diffY = targetY - state.playerY;
+      if (Math.abs(diffX) > 1 || Math.abs(diffY) > 1 || (diffX === 0 && diffY === 0)) {
+        return { success: false, error: "Déplacement uniquement vers une case adjacente." };
+      }
+      nx = targetX;
+      ny = targetY;
+    } else if (dx !== undefined && dy !== undefined) {
+      nx = state.playerX + dx;
+      ny = state.playerY + dy;
+    }
+
+    if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) {
+      return { success: false, error: "Vous ne pouvez pas sortir des terres d'Aube-Céleste." };
+    }
+
+    const targetTileKey = `${nx},${ny}`;
+    const targetTile = state.tiles[targetTileKey];
+
+    if (targetTile && targetTile.biome === "river") {
+      if (state.inventory.woodenBridges > 0) {
+        state.inventory.woodenBridges -= 1;
+        targetTile.biome = "bridge";
+        appendLog(`Vous jetez un pont de bois sur les flots tumultueux en (${nx}, ${ny}).`);
+      } else {
+        appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois.");
+        return { success: false, error: "Rivière infranchissable sans Pont en bois." };
+      }
+    }
+
+    const isFreezing = state.warmth <= 0;
+    const isChilly = state.warmth < 25;
+    let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
+
+    if (state.inventory.snowshoes) {
+      if (energyCost > 1) {
+        energyCost = Math.max(1, energyCost - 1);
+      } else if ((state.moveCount || 0) % 2 === 1) {
+        energyCost = 0;
+      }
+    }
+
+    if (state.energy < energyCost) {
+      appendLog("Vous êtes gelé(e) et épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
+      return { success: false, error: "Énergie épuisée ! Restaurez-vous auprès d'un feu." };
+    }
+
+    state.playerX = nx;
+    state.playerY = ny;
+    state.energy = Math.max(0, state.energy - energyCost);
+    state.dayTurn += 1;
+    state.moveCount = (state.moveCount || 0) + 1;
+
+    if (!state.isBlizzard && state.dayTurn > 4 && state.dayTurn % 11 === 0) {
+      state.isBlizzard = true;
+      state.blizzardTurnsLeft = 3;
+      appendLog("❄️🌪️ ALERTE BLIZZARD ! Une tempête glaciale féroce balaye la vallée ! Abritez-vous en forêt ou près d'un feu !");
+    } else if (state.isBlizzard) {
+      state.blizzardTurnsLeft = Math.max(0, (state.blizzardTurnsLeft || 1) - 1);
+      if (state.blizzardTurnsLeft === 0) {
+        state.isBlizzard = false;
+        appendLog("🌤️ Le blizzard faiblit enfin... La tempête laisse place au calme givré de l'Aube.");
+      }
+    }
+
+    const isBaseCamp = nx === 10 && ny === 18;
+    if (targetTile?.hasCampfire || isBaseCamp) {
+      state.warmth = 100;
+      state.energy = Math.min(state.maxEnergy, state.energy + 5);
+      if (!state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
+        state.inventory.hasTorch = true;
+        appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+      }
+    } else {
+      const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch;
+      const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
+      
+      let coldDrain = isHarshTile ? 5 : 3;
+      if (hasWarmSource) {
+        coldDrain = isHarshTile ? 2 : 1;
+      }
+
+      if (state.isBlizzard && targetTile?.biome !== "forest") {
+        coldDrain += 3;
+      }
+
+      if (state.inventory.winterCloak) {
+        coldDrain = Math.max(1, Math.round(coldDrain / 2));
+      }
+
+      state.warmth = Math.max(0, state.warmth - coldDrain);
+    }
+
+    if (state.warmth <= 0) {
+      appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
+    } else if (state.warmth < 25 && state.warmth + (targetTile?.hasCampfire || isBaseCamp ? 0 : 3) >= 25) {
+      appendLog("🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.");
+    }
+
+    if (state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
+      const gustChance = Math.random();
+      const threshold = state.isBlizzard ? 0.22 : 0.08;
+      if (gustChance < threshold) {
+        state.inventory.hasTorch = false;
+        appendLog("💨 Une violente bourrasque souffle et ÉTEINT votre torche ! Le froid pénètre et la brume se referme !");
+      }
+    }
+
+    revealTiles(nx, ny);
+
+    for (let jid = 1; jid <= 4; jid++) {
+      if (state.collectedJournals.includes(jid)) continue;
+      for (const [, t] of Object.entries(state.tiles)) {
+        if (t.biome === "journal" && t.journalId === jid) {
+          const dist = Math.abs(t.x - nx) + Math.abs(t.y - ny);
+          if (dist > 0 && dist <= 3) {
+            const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
+            const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
+            const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
+            appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+          }
+          break;
+        }
+      }
+    }
+
+    if (targetTile && targetTile.biome === "ruins" && targetTile.hasCache) {
+      targetTile.hasCache = false;
+      const lootType = Math.random();
+      if (lootType < 0.4) {
+        state.inventory.berries += 4;
+        state.inventory.wood += 3;
+        appendLog("📦 Cache de survivants trouvée sous les pierres ! (+4 Baies de conserve, +3 Bois sec)");
+      } else if (lootType < 0.75) {
+        state.inventory.iron += 2;
+        state.inventory.fibers += 3;
+        appendLog("📦 Coffre scellé découvert dans les décombres ! (+2 Fer ouvré, +3 Fibres tressées)");
+      } else {
+        state.inventory.woodenBridges += 1;
+        appendLog("📦 Vestiges d'un abri : Vous récupérez un Pont en bois démonté prêt à l'emploi !");
+      }
+    }
+
+    if (targetTile && targetTile.biome === "journal" && targetTile.journalId) {
+      const jid = targetTile.journalId;
+      if (!state.collectedJournals.includes(jid)) {
+        state.collectedJournals.push(jid);
+        const frag = JOURNAL_FRAGMENTS[jid];
+        appendLog(`📜 Fragment découvert : "${frag.title}" à ${frag.locationName} ! (${state.collectedJournals.length}/4)`);
+      }
+    }
+
+    if (nx === LIGHTHOUSE_POS.x && ny === LIGHTHOUSE_POS.y) {
+      if (state.collectedJournals.length >= 4 && !state.lighthouseLit) {
+        appendLog("✨ Vous êtes au pied du grand Phare avec les 4 fragments ! Vous pouvez embraser la flamme de l'Aube !");
+      } else if (!state.lighthouseLit) {
+        appendLog(`Le Phare est gelé et silencieux. Il vous manque encore ${4 - state.collectedJournals.length} fragment(s) de journal pour comprendre le rituel.`);
+      }
+    }
+  } else if (action === "gather") {
+    const currentTileKey = `${state.playerX},${state.playerY}`;
+    const tile = state.tiles[currentTileKey];
+
+    if (!tile) return { success: false, error: "Case inconnue." };
+    if (tile.resourceRemaining <= 0) {
+      appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
+      return { success: false, error: "Zone épuisée." };
+    }
+
+    if (state.energy < 2) {
+      appendLog("Trop fatigué(e) pour récolter. Reposez-vous auprès d'un feu.");
+      return { success: false, error: "Pas assez d'énergie (2 requis)." };
+    }
+
+    state.energy -= 2;
+    tile.resourceRemaining -= 1;
+
+    if (tile.biome === "forest") {
+      const gain = state.inventory.stoneAxe ? 4 : 2;
+      state.inventory.wood += gain;
+      appendLog(`🌲 Vous abattez du bois sec (+${gain} Bois).`);
+    } else if (tile.biome === "rock") {
+      const stoneGain = state.inventory.ironPickaxe ? 4 : 2;
+      state.inventory.stone += stoneGain;
+      if (Math.random() > 0.4 || state.inventory.ironPickaxe) {
+        state.inventory.iron += 1;
+        appendLog(`⛏️ Vous brisez la roche (+${stoneGain} Pierre, +1 Fer).`);
+      } else {
+        appendLog(`🪨 Vous ramassez de la pierre solide (+${stoneGain} Pierre).`);
+      }
+    } else if (tile.biome === "clearing") {
+      state.inventory.berries += 2;
+      state.inventory.fibers += 2;
+      appendLog("🌿 Vous cueillez des fruits et fibres d'herbes (+2 Baies, +2 Fibres).");
+    } else if (tile.biome === "ruins") {
+      const ironGain = state.inventory.ironPickaxe ? 3 : 2;
+      state.inventory.iron += ironGain;
+      state.inventory.stone += 1;
+      appendLog(`🏛️ Vous fouillez les décombres anciens (+${ironGain} Fer, +1 Pierre).`);
+    } else {
+      appendLog("Rien de particulier à récolter ici.");
+    }
+  } else if (action === "craft") {
+    const { recipeId } = payload || {};
+    const recipe = CRAFTING_RECIPES.find((r) => r.id === recipeId);
+
+    if (!recipe) return { success: false, error: "Recette inexistante." };
+
+    const inv = state.inventory;
+    const cost = recipe.cost;
+    if (
+      (cost.wood && inv.wood < cost.wood) ||
+      (cost.stone && inv.stone < cost.stone) ||
+      (cost.iron && inv.iron < cost.iron) ||
+      (cost.fibers && inv.fibers < cost.fibers) ||
+      (cost.berries && inv.berries < cost.berries)
+    ) {
+      appendLog(`Ressources insuffisantes pour fabriquer : ${recipe.name}.`);
+      return { success: false, error: "Ressources insuffisantes." };
+    }
+
+    if (cost.wood) inv.wood -= cost.wood;
+    if (cost.stone) inv.stone -= cost.stone;
+    if (cost.iron) inv.iron -= cost.iron;
+    if (cost.fibers) inv.fibers -= cost.fibers;
+    if (cost.berries) inv.berries -= cost.berries;
+
+    if (recipe.id === "campfire") {
+      const currentKey = `${state.playerX},${state.playerY}`;
+      state.tiles[currentKey].hasCampfire = true;
+      state.energy = Math.min(state.maxEnergy, state.energy + 40);
+      state.warmth = 100;
+      inv.hasTorch = true;
+      revealTiles(state.playerX, state.playerY);
+      appendLog("🔥 Vous dressez un feu de camp (+40 Énergie, chaleur 100%) et rallumez votre torche !");
+    } else if (recipe.id === "beacon") {
+      const currentKey = `${state.playerX},${state.playerY}`;
+      state.tiles[currentKey].hasBeacon = true;
+      appendLog("🚩 Vous plantez une balise de signalisation ! Elle reste visible à travers le brouillard.");
+    } else if (recipe.id === "stone_axe") {
+      inv.stoneAxe = true;
+      appendLog("🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !");
+    } else if (recipe.id === "iron_pickaxe") {
+      inv.ironPickaxe = true;
+      appendLog("⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !");
+    } else if (recipe.id === "snowshoes") {
+      inv.snowshoes = true;
+      appendLog("🎿 Vous assemblez des Raquettes à neige. Vos pas dans la poudreuse vous coûtent bien moins d'efforts !");
+    } else if (recipe.id === "winter_cloak") {
+      inv.winterCloak = true;
+      appendLog("🧥 Vous revêtez le Manteau Polaire renforcé. La morsure du froid est atténuée de moitié !");
+    } else if (recipe.id === "ember_torch") {
+      inv.emberTorch = true;
+      inv.hasTorch = true;
+      revealTiles(state.playerX, state.playerY);
+      appendLog("🔥 Vous embrasez la Torche de Braises alchimique. Le vent ne pourra plus jamais l'éteindre !");
+    } else if (recipe.id === "wooden_bridge") {
+      inv.woodenBridges += 1;
+      appendLog("🪵 Vous charpentez un Pont en bois démontable, prêt pour la rivière.");
+    } else if (recipe.id === "lantern") {
+      inv.lantern = true;
+      revealTiles(state.playerX, state.playerY);
+      appendLog("🏮 Vous allumez la Lanterne Éternelle. Son éclat doré disperse les ombres !");
+    } else if (recipe.id === "torch") {
+      inv.hasTorch = true;
+      revealTiles(state.playerX, state.playerY);
+      appendLog("🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !");
+    } else if (recipe.id === "berry_snack") {
+      state.energy = Math.min(state.maxEnergy, state.energy + 25);
+      state.warmth = Math.min(100, state.warmth + 15);
+      appendLog("🫐 Vous savourez les baies sauvages revigorantes (+25 Énergie, +15% Chaleur).");
+    }
+  } else if (action === "rest") {
+    const currentTileKey = `${state.playerX},${state.playerY}`;
+    const tile = state.tiles[currentTileKey];
+    const isBase = state.playerX === 10 && state.playerY === 18;
+    if (!tile?.hasCampfire && !isBase) {
+      return { success: false, error: "Vous ne pouvez vous reposer qu'auprès d'un feu de camp ou au campement." };
+    }
+    state.energy = Math.min(state.maxEnergy, state.energy + 15);
+    state.warmth = 100;
+    state.dayTurn += 1;
+    appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
+  } else if (action === "light_lighthouse") {
+    if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {
+      return { success: false, error: "Vous devez être sur la case du Phare (10, 1)." };
+    }
+
+    if (state.collectedJournals.length < 4) {
+      return { success: false, error: "Il vous faut les 4 fragments du journal pour allumer le Phare." };
+    }
+
+    state.lighthouseLit = true;
+    const allTiles: string[] = [];
+    for (let y = 0; y < MAP_SIZE; y++) {
+      for (let x = 0; x < MAP_SIZE; x++) {
+        allTiles.push(`${x},${y}`);
+      }
+    }
+    state.exploredTiles = allTiles;
+    appendLog("🔥✨ LE PHARE DE L'AUBE EST EMBRASÉ ! Une colonne de flamme s'élance vers les nuages ! La brume s'évanouit et le givre cède la place au printemps !");
+  }
+
+  saveLocalGameState(state);
+  return { success: true, state };
+}
+
+export function loadLocalLeaderboard() {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem("braises_leaderboard_v1");
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.error(e);
+  }
+  return [
+    { id: 1, player_name: "Marc", moves: 42, created_at: Date.now() - 3600000 },
+    { id: 2, player_name: "Gardienne de l'Aube", moves: 54, created_at: Date.now() - 86400000 },
+  ];
+}
+
+export function saveLocalScore(name: string, moves: number) {
+  const current = loadLocalLeaderboard();
+  const cleanName = (name || "Voyageur").trim().slice(0, 30);
+  const existingIdx = current.findIndex((e: any) => e.player_name.toLowerCase() === cleanName.toLowerCase());
+  if (existingIdx >= 0) {
+    if (moves < current[existingIdx].moves) {
+      current[existingIdx].moves = moves;
+      current[existingIdx].created_at = Date.now();
+    }
+  } else {
+    current.push({
+      id: Date.now(),
+      player_name: cleanName,
+      moves,
+      created_at: Date.now(),
+    });
+  }
+  current.sort((a: any, b: any) => a.moves - b.moves);
+  if (typeof window !== "undefined") {
+    localStorage.setItem("braises_leaderboard_v1", JSON.stringify(current.slice(0, 50)));
+  }
+  return current.slice(0, 50);
+}

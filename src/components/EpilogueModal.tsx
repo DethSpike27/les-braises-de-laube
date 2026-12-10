@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
+import { loadLocalLeaderboard, saveLocalScore } from "../game/localEngine";
 
 interface LeaderboardEntry {
   id: number;
@@ -48,10 +49,12 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
         const data = await res.json();
         if (data.success && data.scores) {
           setLeaderboard(data.scores);
+          return;
         }
       }
+      throw new Error("API non disponible");
     } catch (e) {
-      console.error(e);
+      setLeaderboard(loadLocalLeaderboard());
     }
   };
 
@@ -74,16 +77,26 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
           customName: name,
         }),
       });
-      const data = await res.json();
-      if (data.success) {
-        if (name.trim()) {
-          localStorage.setItem("braises_player_name", name.trim());
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          if (name.trim()) {
+            localStorage.setItem("braises_player_name", name.trim());
+          }
+          setLeaderboard(data.scores);
+          setSaveSuccess(true);
+          return;
         }
-        setLeaderboard(data.scores);
-        setSaveSuccess(true);
       }
+      throw new Error("API non disponible");
     } catch (e) {
-      console.error(e);
+      // Sauvegarde locale
+      const updatedScores = saveLocalScore(name, moveCount);
+      if (name.trim()) {
+        localStorage.setItem("braises_player_name", name.trim());
+      }
+      setLeaderboard(updatedScores);
+      setSaveSuccess(true);
     } finally {
       setSaving(false);
     }

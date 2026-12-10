@@ -15,6 +15,7 @@ import { LighthouseModal } from "../components/LighthouseModal";
 import { sounds } from "../game/sounds";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
+import { loadLocalGameState, saveLocalGameState, processGameActionLocally } from "../game/localEngine";
 
 export const Route = createFileRoute("/")({
   component: GameScreen,
@@ -73,9 +74,13 @@ function GameScreen() {
         if (data.firstName) {
           setUserFirstName(data.firstName);
         }
+        return;
       }
+      throw new Error("Format invalide");
     } catch (err: any) {
-      setError(err.message);
+      // Fallback gracieux si l'API n'est pas disponible (ex: GitHub Pages statique)
+      const local = loadLocalGameState();
+      setGameState(local);
     } finally {
       setLoading(false);
     }
@@ -160,7 +165,13 @@ function GameScreen() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, payload }),
       });
-      const data = await res.json();
+      let data: any;
+      if (res.ok) {
+        data = await res.json();
+      } else {
+        throw new Error("API non disponible");
+      }
+
       if (data.success && data.state) {
         const wasLit = gameState?.lighthouseLit;
         const prevJournals = gameState?.collectedJournals?.length || 0;
@@ -211,7 +222,54 @@ function GameScreen() {
         }
       }
     } catch (err: any) {
-      console.error(err);
+      // Fallback local instantané si API absente ou erreur réseau
+      if (gameState) {
+        const localResult = processGameActionLocally(gameState, action, payload);
+        if (localResult.success && localResult.state) {
+          const wasLit = gameState.lighthouseLit;
+          const prevJournals = gameState.collectedJournals?.length || 0;
+          const prevLogs = gameState.logs || [];
+          const newLogs = localResult.state.logs || [];
+
+          setGameState(localResult.state);
+
+          if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
+            const latestLog = newLogs[0];
+            if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
+              sounds.playBlizzardWarning();
+            } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
+              sounds.playDiscovery();
+            } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
+              sounds.playGustOfWind();
+            }
+          }
+
+          if (!wasLit && localResult.state.lighthouseLit) {
+            setLighthouseModalOpen(false);
+            setEpilogueOpen(true);
+            sounds.playLighthouseFanfare();
+          } else if (
+            localResult.state.playerX === LIGHTHOUSE_POS.x &&
+            localResult.state.playerY === LIGHTHOUSE_POS.y &&
+            localResult.state.collectedJournals.length >= 4 &&
+            !localResult.state.lighthouseLit
+          ) {
+            setLighthouseModalOpen(true);
+          } else if (localResult.state.collectedJournals.length > prevJournals) {
+            const newlyFound = localResult.state.collectedJournals.find(
+              (id: number) => !gameState.collectedJournals?.includes(id)
+            ) || localResult.state.collectedJournals[localResult.state.collectedJournals.length - 1];
+
+            setSelectedStoryFragmentId(newlyFound);
+            setStoryOpen(true);
+          }
+        } else if (localResult.error) {
+          setGameState({
+            ...gameState,
+            logs: [localResult.error, ...gameState.logs].slice(0, 50),
+          });
+        }
+      }
     } finally {
       setIsActing(false);
     }
