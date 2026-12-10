@@ -264,7 +264,7 @@ function GameScreen() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
 
-  if (error || (!gameState && !loading)) {
+  if (error || !gameState) {
     const isEn = lang === "en";
     return (
       <div
@@ -280,7 +280,7 @@ function GameScreen() {
           position: "relative",
         }}
       >
-        {/* Sélecteur de langue toujours disponible même en cas d'erreur de réseau */}
+        {/* Sélecteur de langue toujours disponible */}
         <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem", display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "2px" }}>
           <button
             onClick={() => switchLanguage("fr")}
@@ -314,46 +314,61 @@ function GameScreen() {
           </button>
         </div>
 
-        <div
-          style={{
-            maxWidth: "460px",
-            width: "100%",
-            backgroundColor: "rgba(15, 23, 42, 0.95)",
-            border: "1px solid rgba(239, 68, 68, 0.5)",
-            borderRadius: "1rem",
-            padding: "2rem",
-            boxShadow: "0 0 30px rgba(0, 0, 0, 0.7)",
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "1rem",
-          }}
-        >
-          <div style={{ fontSize: "2.5rem" }}>❄️</div>
-          <h2 style={{ fontSize: "1.2rem", color: "#fca5a5", fontWeight: "bold" }}>
-            {isEn ? "Connection to the valley interrupted" : "Connexion à la vallée interrompue"}
-          </h2>
-          <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: "1.5" }}>
-            {error || (isEn ? "The game data is taking longer than expected to load." : "Les données de jeu mettent plus de temps que prévu à charger.")}
-          </p>
-          <button
-            onClick={loadGame}
+        {/* Si c'est l'écran d'introduction initial et que les données se chargent encore en arrière-plan */}
+        {introOpen ? (
+          <IntroModal
+            isOpen={true}
+            lang={lang}
+            isLoading={loading}
+            onLanguageChange={switchLanguage}
+            onClose={() => {
+              if (gameState) {
+                closeIntro();
+              }
+            }}
+          />
+        ) : (
+          <div
             style={{
-              marginTop: "0.5rem",
-              padding: "0.75rem 1.5rem",
-              background: "linear-gradient(90deg, #f59e0b, #d97706)",
-              color: "#0f172a",
-              fontWeight: "bold",
-              border: "none",
-              borderRadius: "0.5rem",
-              cursor: "pointer",
-              boxShadow: "0 0 15px rgba(245, 158, 11, 0.4)",
+              maxWidth: "460px",
+              width: "100%",
+              backgroundColor: "rgba(15, 23, 42, 0.95)",
+              border: "1px solid rgba(239, 68, 68, 0.5)",
+              borderRadius: "1rem",
+              padding: "2rem",
+              boxShadow: "0 0 30px rgba(0, 0, 0, 0.7)",
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "1rem",
             }}
           >
-            🔄 {isEn ? "Retry" : "Réessayer"}
-          </button>
-        </div>
+            <div style={{ fontSize: "2.5rem" }}>❄️</div>
+            <h2 style={{ fontSize: "1.2rem", color: "#fca5a5", fontWeight: "bold" }}>
+              {isEn ? "Connection to the valley interrupted" : "Connexion à la vallée interrompue"}
+            </h2>
+            <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: "1.5" }}>
+              {error || (isEn ? "The game data is taking longer than expected to load." : "Les données de jeu mettent plus de temps que prévu à charger.")}
+            </p>
+            <button
+              onClick={loadGame}
+              style={{
+                marginTop: "0.5rem",
+                padding: "0.75rem 1.5rem",
+                background: "linear-gradient(90deg, #f59e0b, #d97706)",
+                color: "#0f172a",
+                fontWeight: "bold",
+                border: "none",
+                borderRadius: "0.5rem",
+                cursor: "pointer",
+                boxShadow: "0 0 15px rgba(245, 158, 11, 0.4)",
+              }}
+            >
+              🔄 {isEn ? "Retry" : "Réessayer"}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
