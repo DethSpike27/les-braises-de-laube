@@ -353,7 +353,7 @@ function GameScreen() {
                 style={{
                   padding: "0.65rem 1rem",
                   borderRadius: "0.5rem",
-                  fontSize: "0.9rem",
+                  fontSize: "0.95rem",
                   fontWeight: "bold",
                   border: lang === "fr" ? "2px solid #f59e0b" : "1px solid #475569",
                   background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "#1e293b",
@@ -362,13 +362,11 @@ function GameScreen() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "0.4rem",
                   boxShadow: lang === "fr" ? "0 0 15px rgba(245, 158, 11, 0.4)" : "none",
                   transition: "all 0.15s ease",
                 }}
               >
-                <span>🇫🇷</span>
-                <span>Français</span>
+                Français
               </button>
 
               <button
@@ -376,7 +374,7 @@ function GameScreen() {
                 style={{
                   padding: "0.65rem 1rem",
                   borderRadius: "0.5rem",
-                  fontSize: "0.9rem",
+                  fontSize: "0.95rem",
                   fontWeight: "bold",
                   border: lang === "en" ? "2px solid #f59e0b" : "1px solid #475569",
                   background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "#1e293b",
@@ -385,13 +383,11 @@ function GameScreen() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "0.4rem",
                   boxShadow: lang === "en" ? "0 0 15px rgba(245, 158, 11, 0.4)" : "none",
                   transition: "all 0.15s ease",
                 }}
               >
-                <span>🇬🇧</span>
-                <span>English</span>
+                English
               </button>
             </div>
           </div>
