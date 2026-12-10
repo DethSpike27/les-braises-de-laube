@@ -547,6 +547,7 @@ function GameScreen() {
             onClick={() => {
               if (window.confirm(t.restartConfirm)) {
                 sendAction("reset");
+                setShowSplash(true);
                 setIntroOpen(true);
               }
             }}
