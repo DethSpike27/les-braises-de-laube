@@ -9,6 +9,7 @@ import { GameLog } from "../components/GameLog";
 import { StoryModal } from "../components/StoryModal";
 import { EpilogueModal } from "../components/EpilogueModal";
 import { IntroModal } from "../components/IntroModal";
+import { SplashScreen } from "../components/SplashScreen";
 import { LeaderboardModal } from "../components/LeaderboardModal";
 import { LighthouseModal } from "../components/LighthouseModal";
 import { sounds } from "../game/sounds";
@@ -36,7 +37,15 @@ function GameScreen() {
     return "fr";
   });
 
-  // Par défaut au lancement : ouvrir directement la grande page narrative d'introduction / règles
+  // Écran d'ouverture cinématique avec l'image (minimum 5 secondes puis bouton ✕)
+  const [showSplash, setShowSplash] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("braises_splash_shown") !== "true";
+    }
+    return true;
+  });
+
+  // Par défaut au lancement : ouvrir la grande page narrative d'introduction / règles
   const [introOpen, setIntroOpen] = useState(() => {
     if (typeof window !== "undefined") {
       return sessionStorage.getItem("braises_intro_dismissed") !== "true";
@@ -85,6 +94,15 @@ function GameScreen() {
   useEffect(() => {
     loadGame();
   }, []);
+
+  const handleFinishSplash = () => {
+    setShowSplash(false);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("braises_splash_shown", "true");
+    }
+    sounds.startAmbientWind();
+    setIntroOpen(true);
+  };
 
   const closeIntro = () => {
     sounds.startAmbientWind();
@@ -263,6 +281,16 @@ function GameScreen() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
+
+  // Si l'écran cinématique de démarrage est actif (5 secondes min. avec bouton ✕)
+  if (showSplash) {
+    return (
+      <SplashScreen
+        onFinish={handleFinishSplash}
+        lang={lang}
+      />
+    );
+  }
 
   if (error || !gameState) {
     const isEn = lang === "en";
