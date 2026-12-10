@@ -46,8 +46,8 @@ export const Route = createFileRoute("/api/game")({
             });
           }
 
-          // Rayon de vision : 2 si torche ou lanterne, sinon 1
-          const visionRadius = (state.inventory.lantern || state.inventory.hasTorch) ? 2 : 1;
+          // Rayon de vision : 2 si torche, lanterne ou emberTorch, sinon 1
+          const visionRadius = (state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
 
           const revealTiles = (px: number, py: number) => {
             const explored = new Set(state.exploredTiles);
@@ -153,10 +153,19 @@ export const Route = createFileRoute("/api/game")({
               }
             }
 
-            // Coût en énergie : 1 de base, ou 3 si en hypothermie sévère (Chaleur <= 0), 2 si transi de froid (Chaleur < 25%)
+            // Coût en énergie : 1 de base (ou réduit par les raquettes), ou 3 si en hypothermie sévère (Chaleur <= 0), 2 si transi de froid (Chaleur < 25%)
             const isFreezing = state.warmth <= 0;
             const isChilly = state.warmth < 25;
-            const energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
+            let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
+
+            // Raquettes à neige : 1 pas sur deux ne coûte rien en temps normal (ou réduit les coûts sévères de 1)
+            if (state.inventory.snowshoes) {
+              if (energyCost > 1) {
+                energyCost = Math.max(1, energyCost - 1);
+              } else if ((state.moveCount || 0) % 2 === 1) {
+                energyCost = 0; // Pas gratuit grâce aux raquettes !
+              }
+            }
 
             if (state.energy < energyCost) {
               appendLog("Vous êtes gelé(e) et épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
@@ -172,13 +181,27 @@ export const Route = createFileRoute("/api/game")({
             state.dayTurn += 1;
             state.moveCount = (state.moveCount || 0) + 1;
 
+            // Gestion de l'événement Blizzard périodique :
+            // Tous les 10 à 12 tours, un blizzard se déclare pour 3 tours !
+            if (!state.isBlizzard && state.dayTurn > 4 && state.dayTurn % 11 === 0) {
+              state.isBlizzard = true;
+              state.blizzardTurnsLeft = 3;
+              appendLog("❄️🌪️ ALERTE BLIZZARD ! Une tempête glaciale féroce balaye la vallée ! Abritez-vous en forêt ou près d'un feu !");
+            } else if (state.isBlizzard) {
+              state.blizzardTurnsLeft = Math.max(0, (state.blizzardTurnsLeft || 1) - 1);
+              if (state.blizzardTurnsLeft === 0) {
+                state.isBlizzard = false;
+                appendLog("🌤️ Le blizzard faiblit enfin... La tempête laisse place au calme givré de l'Aube.");
+              }
+            }
+
             // Dégradation de la chaleur :
             // Case avec feu de camp ou camp de base de départ (10, 18) = réchauffe à 100% et restaure l'énergie
             const isBaseCamp = nx === 10 && ny === 18;
             if (targetTile?.hasCampfire || isBaseCamp) {
               state.warmth = 100;
               state.energy = Math.min(state.maxEnergy, state.energy + 5);
-              if (!state.inventory.hasTorch && !state.inventory.lantern) {
+              if (!state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
                 state.inventory.hasTorch = true;
                 appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
               }
@@ -186,14 +209,26 @@ export const Route = createFileRoute("/api/game")({
               // Système thermique réaliste :
               // - Sur terre normale : -3% de chaleur par pas
               // - Sur terre aride / pont au-dessus de l'eau glacée : -5% de chaleur par pas
-              // - Protection thermique : Torche allumée ou Lanterne réduit la perte à seulement -1% (ou -2% sur aride) !
-              const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch;
+              // - Protection thermique : Torche allumée, Torche de braises ou Lanterne réduit la perte à seulement -1% (ou -2% sur aride) !
+              // - Si Blizzard : perte doublée, sauf si abrité en forêt !
+              const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch;
               const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
               
               let coldDrain = isHarshTile ? 5 : 3;
               if (hasWarmSource) {
                 coldDrain = isHarshTile ? 2 : 1;
               }
+
+              // Effet du blizzard : +3 froid supplémentaire sauf si en forêt (qui protège du vent)
+              if (state.isBlizzard && targetTile?.biome !== "forest") {
+                coldDrain += 3;
+              }
+
+              // Manteau polaire renforcé : divise la perte de chaleur par deux !
+              if (state.inventory.winterCloak) {
+                coldDrain = Math.max(1, Math.round(coldDrain / 2));
+              }
+
               state.warmth = Math.max(0, state.warmth - coldDrain);
             }
 
@@ -204,11 +239,12 @@ export const Route = createFileRoute("/api/game")({
               appendLog("🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.");
             }
 
-            // Bourrasque imprévisible : 8% de chance à chaque pas que le vent souffle fort
-            // Si le joueur a une torche (et pas de Lanterne Éternelle), le vent peut l'éteindre !
-            if (state.inventory.hasTorch && !state.inventory.lantern) {
+            // Bourrasque imprévisible : 8% de chance à chaque pas (ou 20% si blizzard) que le vent souffle fort
+            // La Lanterne Éternelle et la Torche de Braises résistent TOUTES LES DEUX au vent !
+            if (state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
               const gustChance = Math.random();
-              if (gustChance < 0.08) {
+              const threshold = state.isBlizzard ? 0.22 : 0.08;
+              if (gustChance < threshold) {
                 state.inventory.hasTorch = false;
                 appendLog("💨 Une violente bourrasque souffle et ÉTEINT votre torche ! Le froid pénètre et la brume se referme !");
               }
@@ -216,6 +252,26 @@ export const Route = createFileRoute("/api/game")({
 
             // Révéler le brouillard
             revealTiles(nx, ny);
+
+            // Indice sensoriel de proximité des fragments de journal :
+            // Si le joueur est à 3 cases ou moins (Manhattan) d'un fragment non encore collecté
+            for (let jid = 1; jid <= 4; jid++) {
+              if (state.collectedJournals.includes(jid)) continue;
+              // Trouver la tuile du journal
+              for (const [posKey, t] of Object.entries(state.tiles)) {
+                if (t.biome === "journal" && t.journalId === jid) {
+                  const dist = Math.abs(t.x - nx) + Math.abs(t.y - ny);
+                  if (dist > 0 && dist <= 3) {
+                    const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
+                    const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
+                    const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
+                    // Afficher un indice sonore / visuel discret
+                    appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                  }
+                  break;
+                }
+              }
+            }
 
             // Vérifier découverte d'une cache de survivants dans les ruines
             if (targetTile && targetTile.biome === "ruins" && targetTile.hasCache) {
@@ -365,6 +421,17 @@ export const Route = createFileRoute("/api/game")({
             } else if (recipe.id === "iron_pickaxe") {
               inv.ironPickaxe = true;
               appendLog("⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !");
+            } else if (recipe.id === "snowshoes") {
+              inv.snowshoes = true;
+              appendLog("🎿 Vous assemblez des Raquettes à neige. Vos pas dans la poudreuse vous coûtent bien moins d'efforts !");
+            } else if (recipe.id === "winter_cloak") {
+              inv.winterCloak = true;
+              appendLog("🧥 Vous revêtez le Manteau Polaire renforcé. La morsure du froid est atténuée de moitié !");
+            } else if (recipe.id === "ember_torch") {
+              inv.emberTorch = true;
+              inv.hasTorch = true;
+              revealTiles(state.playerX, state.playerY);
+              appendLog("🔥 Vous embrasez la Torche de Braises alchimique. Le vent ne pourra plus jamais l'éteindre !");
             } else if (recipe.id === "wooden_bridge") {
               inv.woodenBridges += 1;
               appendLog("🪵 Vous charpentez un Pont en bois démontable, prêt pour la rivière.");
@@ -381,6 +448,21 @@ export const Route = createFileRoute("/api/game")({
               state.warmth = Math.min(100, state.warmth + 15);
               appendLog("🫐 Vous savourez les baies sauvages revigorantes (+25 Énergie, +15% Chaleur).");
             }
+          } else if (action === "rest") {
+            // Se reposer auprès d'un feu de camp ou au camp de base
+            const currentTileKey = `${state.playerX},${state.playerY}`;
+            const tile = state.tiles[currentTileKey];
+            const isBase = state.playerX === 10 && state.playerY === 18;
+            if (!tile?.hasCampfire && !isBase) {
+              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez vous reposer qu'auprès d'un feu de camp ou au campement." }), {
+                headers: { "Content-Type": "application/json" },
+                status: 400,
+              });
+            }
+            state.energy = Math.min(state.maxEnergy, state.energy + 15);
+            state.warmth = 100;
+            state.dayTurn += 1;
+            appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
           } else if (action === "light_lighthouse") {
             // Vérifier conditions : position x=10, y=1 et 4 fragments
             if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {

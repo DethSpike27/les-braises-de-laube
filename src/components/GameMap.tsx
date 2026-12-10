@@ -2,6 +2,7 @@ import React from "react";
 import type { TileData } from "../game/gameState";
 import { MAP_SIZE, LIGHTHOUSE_POS } from "../game/gameState";
 import { TileIcon } from "./TileIcon";
+import { WeatherOverlay } from "./WeatherOverlay";
 
 interface TileItemProps {
   x: number;
@@ -77,6 +78,8 @@ interface GameMapProps {
   lighthouseLit: boolean;
   collectedJournals: number[];
   onTileClick: (x: number, y: number) => void;
+  isBlizzard?: boolean;
+  hasTorchOrCampfire?: boolean;
 }
 
 export const GameMap: React.FC<GameMapProps> = ({
@@ -87,6 +90,8 @@ export const GameMap: React.FC<GameMapProps> = ({
   lighthouseLit,
   collectedJournals,
   onTileClick,
+  isBlizzard = false,
+  hasTorchOrCampfire = true,
 }) => {
   const elements = [];
 
@@ -119,7 +124,11 @@ export const GameMap: React.FC<GameMapProps> = ({
   }
 
   return (
-    <div className="map-card">
+    <div className="map-card" style={{ position: "relative" }}>
+      <WeatherOverlay
+        isBlizzard={isBlizzard}
+        hasTorchOrCampfire={hasTorchOrCampfire}
+      />
       <div className="map-grid">
         {elements}
       </div>

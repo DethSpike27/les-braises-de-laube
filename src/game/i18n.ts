@@ -35,7 +35,12 @@ export interface Translations {
   lanternEquipped: string;
   axeEquipped: string;
   pickaxeEquipped: string;
+  snowshoesEquipped: string;
+  cloakEquipped: string;
+  emberTorchEquipped: string;
   bridgesAvailable: string;
+  restBtn: string;
+  restTooltip: string;
 
   // Crafting
   craftingTitle: string;
@@ -127,7 +132,12 @@ export const translations: Record<Language, Translations> = {
     lanternEquipped: "🏮 Lanterne Éternelle (Vue +2 coupe-vent)",
     axeEquipped: "🪓 Hache en pierre (Bois x2)",
     pickaxeEquipped: "⛏️ Pioche en fer (Fer & Pierre x2)",
+    snowshoesEquipped: "🎿 Raquettes à neige (Énergie -50%)",
+    cloakEquipped: "🧥 Manteau Polaire (Froid -50%)",
+    emberTorchEquipped: "🔥 Torche de Braises (Coupe-vent + Vue)",
     bridgesAvailable: "🪵 Ponts disponibles",
+    restBtn: "Se reposer au feu",
+    restTooltip: "Restaure +15 Énergie et 100% de Chaleur auprès du feu",
 
     craftingTitle: "Atelier de Survie & Artisanat",
     craftingSubtitle: "Outils & Structures",
@@ -213,7 +223,12 @@ export const translations: Record<Language, Translations> = {
     lanternEquipped: "🏮 Eternal Lantern (Sight +2, Windproof)",
     axeEquipped: "🪓 Stone Axe (Wood x2)",
     pickaxeEquipped: "⛏️ Iron Pickaxe (Iron & Stone x2)",
+    snowshoesEquipped: "🎿 Snowshoes (Walk cost -50%)",
+    cloakEquipped: "🧥 Winter Cloak (Cold drain -50%)",
+    emberTorchEquipped: "🔥 Ember Torch (Windproof + Sight)",
     bridgesAvailable: "🪵 Bridges in bag",
+    restBtn: "Rest by Fire",
+    restTooltip: "Restores +15 Energy and 100% Warmth by the campfire",
 
     craftingTitle: "Survival Crafting Workshop",
     craftingSubtitle: "Tools & Deployables",

@@ -172,7 +172,9 @@ function GameScreen() {
         // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
-          if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache")) {
+          if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
+            sounds.playBlizzardWarning();
+          } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
             sounds.playDiscovery();
           } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
             sounds.playGustOfWind();
@@ -244,19 +246,37 @@ function GameScreen() {
       sounds.startAmbientWind();
       const key = e.key.toLowerCase();
 
-      if (key === "arrowup" || key === "w" || key === "z") {
+      // Déplacements classiques (flèches, ZQSD, WASD)
+      if (key === "arrowup" || key === "w" || key === "z" || key === "8" || e.code === "Numpad8") {
         e.preventDefault();
         handleMove(0, -1);
-      } else if (key === "arrowdown" || key === "s") {
+      } else if (key === "arrowdown" || key === "s" || key === "2" || e.code === "Numpad2") {
         e.preventDefault();
         handleMove(0, 1);
-      } else if (key === "arrowleft" || key === "a" || key === "q") {
+      } else if (key === "arrowleft" || key === "a" || key === "q" || key === "4" || e.code === "Numpad4") {
         e.preventDefault();
         handleMove(-1, 0);
-      } else if (key === "arrowright" || key === "d") {
+      } else if (key === "arrowright" || key === "d" || key === "6" || e.code === "Numpad6") {
         e.preventDefault();
         handleMove(1, 0);
-      } else if (key === "e" || key === " ") {
+      } 
+      // Pavé numérique et diagonales :
+      // 9 = Haut-Droit, 7 = Haut-Gauche, 3 = Bas-Droit, 1 = Bas-Gauche
+      else if (key === "9" || e.code === "Numpad9") {
+        e.preventDefault();
+        handleMove(1, -1); // Droite / Haut
+      } else if (key === "7" || e.code === "Numpad7") {
+        e.preventDefault();
+        handleMove(-1, -1); // Gauche / Haut
+      } else if (key === "3" || e.code === "Numpad3") {
+        e.preventDefault();
+        handleMove(1, 1); // Droite / Bas
+      } else if (key === "1" || e.code === "Numpad1") {
+        e.preventDefault();
+        handleMove(-1, 1); // Gauche / Bas
+      } 
+      // Récolte : E, Espace ou 5 du pavé numérique
+      else if (key === "e" || key === " " || key === "5" || e.code === "Numpad5") {
         e.preventDefault();
         sendAction("gather");
       }
@@ -388,6 +408,8 @@ function GameScreen() {
   const currentTileKey = `${gameState.playerX},${gameState.playerY}`;
   const currentTile = gameState.tiles[currentTileKey];
   const canGather = Boolean(currentTile && currentTile.resourceRemaining > 0 && gameState.energy >= 2);
+  const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
+  const canRest = Boolean(currentTile?.hasCampfire || isBaseCamp);
 
   const isAtLighthouse = gameState.playerX === LIGHTHOUSE_POS.x && gameState.playerY === LIGHTHOUSE_POS.y;
   const canLightLighthouse = isAtLighthouse && gameState.collectedJournals.length >= 4 && !gameState.lighthouseLit;
@@ -593,35 +615,82 @@ function GameScreen() {
             lighthouseLit={gameState.lighthouseLit}
             collectedJournals={gameState.collectedJournals}
             onTileClick={handleTileClick}
+            isBlizzard={gameState.isBlizzard}
+            hasTorchOrCampfire={Boolean(gameState.inventory.hasTorch || gameState.inventory.lantern || gameState.inventory.emberTorch || currentTile?.hasCampfire)}
           />
 
-          {/* Direct Controls for mobile / touch */}
+          {/* Direct Controls for mobile / touch (avec support des 8 directions) */}
           {!gameState.lighthouseLit ? (
-            <div style={{ display: "flex", justifyContent: "center", gap: "0.35rem", marginTop: "0.35rem" }}>
-              <button
-                onClick={() => handleMove(0, -1)}
-                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
-              >
-                ▲
-              </button>
-              <button
-                onClick={() => handleMove(-1, 0)}
-                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
-              >
-                ◀
-              </button>
-              <button
-                onClick={() => handleMove(0, 1)}
-                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
-              >
-                ▼
-              </button>
-              <button
-                onClick={() => handleMove(1, 0)}
-                style={{ padding: "0.25rem 0.65rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
-              >
-                ▶
-              </button>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", marginTop: "0.4rem" }}>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, -1)}
+                  title="Haut-Gauche (7)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↖
+                </button>
+                <button
+                  onClick={() => handleMove(0, -1)}
+                  title="Haut (8)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▲
+                </button>
+                <button
+                  onClick={() => handleMove(1, -1)}
+                  title="Haut-Droit (9)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↗
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, 0)}
+                  title="Gauche (4)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ◀
+                </button>
+                <button
+                  onClick={() => sendAction("gather")}
+                  title="Récolter (5 / E)"
+                  style={{ padding: "0.3rem 0.65rem", background: canGather ? "#059669" : "#334155", color: "#fff", border: "1px solid #475569", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer", fontWeight: "bold" }}
+                >
+                  ⛏️
+                </button>
+                <button
+                  onClick={() => handleMove(1, 0)}
+                  title="Droite (6)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▶
+                </button>
+              </div>
+              <div style={{ display: "flex", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleMove(-1, 1)}
+                  title="Bas-Gauche (1)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↙
+                </button>
+                <button
+                  onClick={() => handleMove(0, 1)}
+                  title="Bas (2)"
+                  style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
+                >
+                  ▼
+                </button>
+                <button
+                  onClick={() => handleMove(1, 1)}
+                  title="Bas-Droit (3)"
+                  style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
+                >
+                  ↘
+                </button>
+              </div>
             </div>
           ) : (
             <div style={{ textAlign: "center", padding: "0.35rem", marginTop: "0.35rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.35rem", color: "#fef08a", fontSize: "0.75rem", fontWeight: "bold" }}>
@@ -644,8 +713,17 @@ function GameScreen() {
             playerY={gameState.playerY}
             lang={lang}
             onOpenStory={() => setStoryOpen(true)}
-            onGather={() => sendAction("gather")}
+            onGather={() => {
+              sounds.playGather(currentTile?.biome || "clearing");
+              sendAction("gather");
+            }}
             canGather={canGather}
+            onRest={() => {
+              sounds.playCampfire();
+              sendAction("rest");
+            }}
+            canRest={canRest}
+            isBlizzard={gameState.isBlizzard}
             onLightLighthouse={() => setLighthouseModalOpen(true)}
             canLightLighthouse={canLightLighthouse}
             isGathering={isActing}
@@ -654,7 +732,10 @@ function GameScreen() {
           <CraftingPanel
             inventory={gameState.inventory}
             lang={lang}
-            onCraft={(recipeId) => sendAction("craft", { recipeId })}
+            onCraft={(recipeId) => {
+              sounds.playCraftSuccess();
+              sendAction("craft", { recipeId });
+            }}
             disabled={isActing}
           />
         </div>

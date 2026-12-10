@@ -230,6 +230,70 @@ class SoundManager {
     } catch (e) {}
   }
 
+  // Artisanat réussi (cliquetis d'outils et clochete douce)
+  public playCraftSuccess() {
+    if (this.isMuted) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc1.type = "triangle";
+      osc2.type = "sine";
+      osc1.frequency.setValueAtTime(587.33, this.ctx.currentTime); // Ré
+      osc1.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.18); // La
+      osc2.frequency.setValueAtTime(880, this.ctx.currentTime + 0.1);
+
+      gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc1.start();
+      osc2.start(this.ctx.currentTime + 0.08);
+      osc1.stop(this.ctx.currentTime + 0.35);
+      osc2.stop(this.ctx.currentTime + 0.35);
+    } catch (e) {}
+  }
+
+  // Sifflement du blizzard polaire féroce
+  public playBlizzardWarning() {
+    if (this.isMuted) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(480, this.ctx.currentTime + 0.8);
+      osc.frequency.linearRampToValueAtTime(180, this.ctx.currentTime + 1.8);
+
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(350, this.ctx.currentTime);
+      filter.Q.setValueAtTime(3.0, this.ctx.currentTime);
+
+      gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.24, this.ctx.currentTime + 0.8);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.8);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start();
+      osc.stop(this.ctx.currentTime + 1.8);
+    } catch (e) {}
+  }
+
   // Embrasement final du Phare (fanfare céleste)
   public playLighthouseFanfare() {
     if (this.isMuted) return;

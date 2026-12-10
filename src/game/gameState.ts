@@ -30,6 +30,9 @@ export interface Inventory {
   woodenBridges: number;
   lantern: boolean;
   hasTorch: boolean;
+  snowshoes: boolean;      // Raquettes à neige (réduit le coût d'énergie des déplacements)
+  winterCloak: boolean;    // Manteau polaire (réduit de 50% la perte de chaleur)
+  emberTorch: boolean;     // Torche de braises (rayon de vision élargi et confort)
 }
 
 export interface JournalFragment {
@@ -63,6 +66,8 @@ export interface GameState {
   tiles: Record<string, TileData>;
   inventory: Inventory;
   logs: string[];
+  isBlizzard?: boolean; // Événement météorologique blizzard actif
+  blizzardTurnsLeft?: number; // Durée restante du blizzard en tours
 }
 
 export const MAP_SIZE = 20;
@@ -344,11 +349,16 @@ export function createInitialGameState(): GameState {
       woodenBridges: 1,
       lantern: false,
       hasTorch: true,
+      snowshoes: false,
+      winterCloak: false,
+      emberTorch: false,
     },
     logs: [
       "Bienvenue dans « Les Braises de l'Aube ». La brume et le froid polaire enveloppent la vallée.",
-      "Votre torche vous protège du froid et éclaire à 2 cases. Prenez garde aux bourrasques !",
-      "Posez des feux de camp et cueillez des baies pour survivre jusqu'au Phare de l'Aube.",
+      "Votre torche vous protège du froid et éclaire à 2 cases. Prenez garde aux bourrasques et aux blizzards !",
+      "Posez des feux de camp et confectionnez raquettes et manteau pour survivre jusqu'au Phare de l'Aube.",
     ],
+    isBlizzard: false,
+    blizzardTurnsLeft: 0,
   };
 }

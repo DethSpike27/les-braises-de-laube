@@ -20,6 +20,9 @@ interface StatusPanelProps {
   onLightLighthouse?: () => void;
   canLightLighthouse?: boolean;
   isGathering?: boolean;
+  onRest?: () => void;
+  canRest?: boolean;
+  isBlizzard?: boolean;
 }
 
 export const StatusPanel: React.FC<StatusPanelProps> = ({
@@ -39,6 +42,9 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   onLightLighthouse,
   canLightLighthouse,
   isGathering,
+  onRest,
+  canRest = false,
+  isBlizzard = false,
 }) => {
   const t = translations[lang];
   const energyPercent = Math.round((energy / maxEnergy) * 100);
@@ -148,24 +154,45 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               {t.lightLighthouseBtn}
             </button>
           ) : (
-            <button
-              onClick={onGather}
-              disabled={!canGather || isGathering}
-              title={canGather ? t.gatherReadyTooltip : t.gatherEmptyTooltip}
-              style={{
-                padding: "0.35rem 0.85rem",
-                borderRadius: "0.375rem",
-                background: canGather ? "#059669" : "rgba(30, 41, 59, 0.6)",
-                border: canGather ? "1px solid #10b981" : "1px solid #334155",
-                color: canGather ? "#fff" : "#64748b",
-                fontWeight: "bold",
-                fontSize: "0.8rem",
-                cursor: canGather && !isGathering ? "pointer" : "not-allowed",
-                transition: "all 0.15s ease",
-              }}
-            >
-              ⛏️ {t.gatherBtn} {t.gatherShortcut}
-            </button>
+            <div style={{ display: "flex", gap: "0.4rem" }}>
+              {canRest && onRest && (
+                <button
+                  onClick={onRest}
+                  title={t.restTooltip}
+                  style={{
+                    padding: "0.35rem 0.75rem",
+                    borderRadius: "0.375rem",
+                    background: "rgba(234, 88, 12, 0.25)",
+                    border: "1px solid #ea580c",
+                    color: "#fed7aa",
+                    fontWeight: "bold",
+                    fontSize: "0.8rem",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  🔥 {t.restBtn}
+                </button>
+              )}
+              <button
+                onClick={onGather}
+                disabled={!canGather || isGathering}
+                title={canGather ? t.gatherReadyTooltip : t.gatherEmptyTooltip}
+                style={{
+                  padding: "0.35rem 0.85rem",
+                  borderRadius: "0.375rem",
+                  background: canGather ? "#059669" : "rgba(30, 41, 59, 0.6)",
+                  border: canGather ? "1px solid #10b981" : "1px solid #334155",
+                  color: canGather ? "#fff" : "#64748b",
+                  fontWeight: "bold",
+                  fontSize: "0.8rem",
+                  cursor: canGather && !isGathering ? "pointer" : "not-allowed",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                ⛏️ {t.gatherBtn} {t.gatherShortcut}
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -203,16 +230,30 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           </div>
         </div>
 
-        {/* Équipements possédés */}
+          {/* Équipements possédés */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.65rem", fontSize: "0.72rem" }}>
-          {inventory.hasTorch && (
+          {inventory.emberTorch ? (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(234, 88, 12, 0.4)", border: "1px solid #f97316", color: "#fed7aa" }}>
+              {t.emberTorchEquipped}
+            </span>
+          ) : inventory.hasTorch ? (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(120, 53, 15, 0.4)", border: "1px solid #b45309", color: "#fde68a" }}>
               {t.torchEquipped}
             </span>
-          )}
+          ) : null}
           {inventory.lantern && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(161, 98, 7, 0.4)", border: "1px solid #eab308", color: "#fef08a" }}>
               {t.lanternEquipped}
+            </span>
+          )}
+          {inventory.snowshoes && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(14, 116, 144, 0.4)", border: "1px solid #06b6d4", color: "#a5f3fc" }}>
+              {t.snowshoesEquipped}
+            </span>
+          )}
+          {inventory.winterCloak && (
+            <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(126, 34, 206, 0.4)", border: "1px solid #a855f7", color: "#e9d5ff" }}>
+              {t.cloakEquipped}
             </span>
           )}
           {inventory.stoneAxe && (

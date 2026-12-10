@@ -268,10 +268,11 @@ export const IntroModal: React.FC<IntroModalProps> = ({
                   <span>{isEn ? "Movements & Controls" : "Déplacements & Contrôles"}</span>
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.3rem", color: "#cbd5e1", lineHeight: "1.4" }}>
-                  <li>{isEn ? "Keyboard: " : "Clavier : "}<strong>{isEn ? "Arrow keys" : "Flèches"}</strong> {isEn ? "or" : "ou"} <strong>ZQSD / WASD</strong></li>
-                  <li>{isEn ? "Mouse: " : "Souris : "}<strong>{isEn ? "Click" : "Clic"}</strong> {isEn ? "on any adjacent tile" : "sur une case adjacente"}</li>
-                  <li>{isEn ? "Base cost: 1 Energy per step (instant response)" : "Coût de base : 1 Énergie par pas (réponse instantanée)"}</li>
-                  <li>{isEn ? "The starting camp at (10, 18) is a safe refuge restoring 100% warmth and relighting your torch." : "Le camp de départ (10, 18) est un refuge sûr restaurant 100% de chaleur et rallumant votre torche."}</li>
+                  <li>{isEn ? "Keyboard: " : "Clavier : "}<strong>{isEn ? "Arrow keys" : "Flèches"}</strong>, <strong>ZQSD / WASD</strong> {isEn ? "or Numpad" : "ou Pavé numérique"}</li>
+                  <li><strong>🔢 {isEn ? "Numpad 8-Directions:" : "Pavé Numérique (8 directions) :"}</strong> <strong>8</strong>/<strong>2</strong>/<strong>4</strong>/<strong>6</strong> (orthogonaux), <strong>9</strong>/<strong>7</strong>/<strong>3</strong>/<strong>1</strong> (diagonales : 9=Haut/Droit, 1=Bas/Gauche, etc.)</li>
+                  <li>{isEn ? "Harvest shortcut: " : "Raccourci Récolte : "}<strong>5</strong> {isEn ? "on numpad," : "sur pavé numérique,"} <strong>E</strong> {isEn ? "or" : "ou"} <strong>{isEn ? "Space" : "Espace"}</strong></li>
+                  <li>{isEn ? "Mouse: " : "Souris : "}<strong>{isEn ? "Click" : "Clic"}</strong> {isEn ? "on any adjacent tile (incl. diagonals)" : "sur une case adjacente (diagonales incluses)"}</li>
+                  <li><strong>🎿 {isEn ? "Snowshoes:" : "Raquettes à neige :"}</strong> {isEn ? "Reduces walking energy cost by 50%!" : "Réduit le coût d'énergie des déplacements de moitié !"}</li>
                 </ul>
               </div>
 
@@ -289,17 +290,17 @@ export const IntroModal: React.FC<IntroModalProps> = ({
                 </ul>
               </div>
 
-              {/* Torche & Bourrasques */}
+              {/* Torche, Vision & Blizzards */}
               <div style={{ background: "rgba(15, 23, 42, 0.85)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.85rem" }}>
                 <div style={{ color: "#fbbf24", fontWeight: "bold", marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                  <span>🌫️</span>
-                  <span>{isEn ? "Torch, Vision & Wind" : "Torche, Vision & Bourrasques"}</span>
+                  <span>🌪️</span>
+                  <span>{isEn ? "Torch, Blizzard & Senses" : "Torche, Blizzard & Indices"}</span>
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.3rem", color: "#cbd5e1", lineHeight: "1.4" }}>
                   <li>{isEn ? "Your torch grants +2 vision range and thermal protection (-1% cold drain)" : "La torche offre +2 cases de vision et protège du froid (-1% de perte)"}</li>
-                  <li><strong>{isEn ? "Wind gusts can blow it out" : "Le vent violent peut l'éteindre"}</strong> {isEn ? "(re-ignite at campfires or craft another)" : "(rallumez-la sur un feu ou fabriquez-en une)"}</li>
-                  <li>{isEn ? "The " : "La "}<strong>{isEn ? "Eternal Lantern" : "Lanterne Éternelle"}</strong> {isEn ? "never blows out in storms" : "ne s'éteint JAMAIS sous les bourrasques"}</li>
-                  <li>{isEn ? "Deploy " : "Posez des "}<strong>{isEn ? "Beacons (🚩)" : "Balises (🚩)"}</strong> {isEn ? "that stay revealed through the fog of war" : "qui restent visibles à travers tout le brouillard"}</li>
+                  <li><strong>🔥 {isEn ? "Ember Torch & Lantern:" : "Torche de Braises & Lanterne :"}</strong> {isEn ? "Never blow out in storms or wind gusts!" : "Ne s'éteignent JAMAIS sous les bourrasques de vent !"}</li>
+                  <li><strong>❄️🌪️ {isEn ? "Periodic Blizzard:" : "Blizzard Périodique :"}</strong> {isEn ? "Violent storms strike every ~11 turns! Take shelter in pine forests or near campfires." : "Une tempête féroce éclate tous les ~11 tours ! Réfugiez-vous en forêt ou près d'un feu."}</li>
+                  <li><strong>📜✨ {isEn ? "Journal Whispers:" : "Murmures de Journal :"}</strong> {isEn ? "When within 3 tiles of an uncollected note, sensory cues indicate its direction in the log!" : "À moins de 3 cases d'une note cachée, le vent vous murmure sa direction dans le journal de bord !"}</li>
                 </ul>
               </div>
 
@@ -307,13 +308,13 @@ export const IntroModal: React.FC<IntroModalProps> = ({
               <div style={{ background: "rgba(15, 23, 42, 0.85)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.85rem" }}>
                 <div style={{ color: "#f43f5e", fontWeight: "bold", marginBottom: "0.4rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
                   <span>❄️</span>
-                  <span>{isEn ? "Cold, Warmth & Hypothermia" : "Chaleur & Hypothermie"}</span>
+                  <span>{isEn ? "Cold, Warmth & Cloak" : "Chaleur, Froid & Manteau"}</span>
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.3rem", color: "#cbd5e1", lineHeight: "1.4" }}>
                   <li>{isEn ? "Base cold drain: -3% Warmth per step (-5% on barren tiles/bridges)" : "Perte de froid : -3% Chaleur par pas (-5% sur friches et ponts)"}</li>
-                  <li><strong>{isEn ? "Chilly (<25% Warmth):" : "Frilosité (<25% Chaleur) :"}</strong> {isEn ? "Movement costs 2 Energy per step" : "Les mouvements coûtent 2 Énergie par pas"}</li>
-                  <li><strong>{isEn ? "Severe Hypothermia (0% Warmth):" : "Hypothermie sévère (0% Chaleur) :"}</strong> {isEn ? "Movement costs 3 Energy per step!" : "Les mouvements coûtent 3 Énergie par pas !"}</li>
-                  <li>{isEn ? "Campfires restore +40 Energy, 100% Warmth and relight torches" : "Les feux de camp restaurent +40 Énergie, 100% Chaleur et rallument la torche"}</li>
+                  <li><strong>🧥 {isEn ? "Winter Cloak:" : "Manteau Polaire :"}</strong> {isEn ? "Cuts all bodily heat loss in half (-50%)!" : "Divise toutes les pertes de chaleur corporelle de moitié (-50%) !"}</li>
+                  <li><strong>{isEn ? "Hypothermia warnings:" : "Avertissement hypothermie :"}</strong> {isEn ? "<25% warmth costs 2 Energy/step; 0% warmth costs 3 Energy/step!" : "<25% chaleur coûte 2 Énergie/pas ; 0% chaleur coûte 3 Énergie/pas !"}</li>
+                  <li>{isEn ? "Campfires restore +40 Energy, 100% Warmth and relight torches" : "Les feux de camp restaurent +40 Énergie, 100% Chaleur et permettent de se reposer"}</li>
                 </ul>
               </div>
             </div>

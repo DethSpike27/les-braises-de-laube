@@ -31,6 +31,9 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
     if (recipe.id === "stone_axe" && inventory.stoneAxe) return false;
     if (recipe.id === "iron_pickaxe" && inventory.ironPickaxe) return false;
     if (recipe.id === "lantern" && inventory.lantern) return false;
+    if (recipe.id === "snowshoes" && inventory.snowshoes) return false;
+    if (recipe.id === "winter_cloak" && inventory.winterCloak) return false;
+    if (recipe.id === "ember_torch" && inventory.emberTorch) return false;
 
     return true;
   };
@@ -39,6 +42,9 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
     if (id === "stone_axe") return inventory.stoneAxe;
     if (id === "iron_pickaxe") return inventory.ironPickaxe;
     if (id === "lantern") return inventory.lantern;
+    if (id === "snowshoes") return inventory.snowshoes;
+    if (id === "winter_cloak") return inventory.winterCloak;
+    if (id === "ember_torch") return inventory.emberTorch;
     return false;
   };
 
