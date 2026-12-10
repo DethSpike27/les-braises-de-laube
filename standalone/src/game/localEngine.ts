@@ -444,7 +444,7 @@ export function saveLocalScore(name: string, moves: number) {
   }
   current.sort((a: any, b: any) => a.moves - b.moves);
   if (typeof window !== "undefined") {
-    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(current.slice(0, 50)));
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(current.slice(0, 25)));
   }
-  return current.slice(0, 50);
+  return current.slice(0, 25);
 }

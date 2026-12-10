@@ -271,7 +271,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               {t.noScoresYet}
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "200px", overflowY: "auto", marginTop: "0.4rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "280px", overflowY: "auto", marginTop: "0.4rem" }}>
               {tiers.map((tier) => {
                 const isTop1 = tier.rank === 1;
                 const isTop2 = tier.rank === 2;

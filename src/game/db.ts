@@ -115,7 +115,7 @@ export async function addOrUpdateLeaderboardScore(userId: string, playerName: st
   `).run();
 }
 
-export async function getTopScores(limit: number = 20): Promise<LeaderboardEntry[]> {
+export async function getTopScores(limit: number = 25): Promise<LeaderboardEntry[]> {
   await initDb();
   // Sécurité PII : On ne sélectionne PAS la colonne user_id (qui peut être un identifiant de travail)
   const { results } = await env.DB.prepare(`

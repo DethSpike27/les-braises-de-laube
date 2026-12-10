@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/leaderboard")({
     handlers: {
       GET: async () => {
         try {
-          const scores = await getTopScores(20);
+          const scores = await getTopScores(25);
           return new Response(JSON.stringify({ success: true, scores }), {
             headers: {
               "Content-Type": "application/json",
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/leaderboard")({
           await addOrUpdateLeaderboardScore(userId, playerName, validMoves);
           lastSubmissionByUser[userId] = now;
 
-          const scores = await getTopScores(20);
+          const scores = await getTopScores(25);
 
           return new Response(JSON.stringify({ success: true, playerName, scores }), {
             headers: { "Content-Type": "application/json" },
