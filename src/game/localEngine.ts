@@ -53,8 +53,8 @@ export function processGameActionLocally(
     return { success: true, state };
   }
 
-  // Rayon de vision : 2 si torche, lanterne ou emberTorch, sinon 1
-  const visionRadius = (state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
+  // Rayon de vision : 3 si Lanterne Éternelle, 2 si torche normale ou emberTorch, sinon 1
+  const visionRadius = state.inventory.lantern ? 3 : (state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
 
   const revealTiles = (px: number, py: number) => {
     const explored = new Set(state.exploredTiles);
@@ -183,12 +183,16 @@ export function processGameActionLocally(
       const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
       
       let coldDrain = isHarshTile ? 5 : 3;
-      if (hasWarmSource) {
+      if (state.inventory.lantern) {
+        coldDrain = 1; // La Lanterne diffuse une chaleur constante même par temps rude
+      } else if (hasWarmSource) {
         coldDrain = isHarshTile ? 2 : 1;
       }
 
       if (state.isBlizzard && targetTile?.biome !== "forest") {
-        coldDrain += 3;
+        if (!state.inventory.lantern) {
+          coldDrain += 3;
+        }
       }
 
       if (state.inventory.winterCloak) {

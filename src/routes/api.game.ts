@@ -47,7 +47,8 @@ export const Route = createFileRoute("/api/game")({
           }
 
           // Rayon de vision : 2 si torche, lanterne ou emberTorch, sinon 1
-          const visionRadius = (state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
+          // Rayon de vision : 3 si Lanterne Éternelle, 2 si torche normale ou emberTorch, sinon 1
+          const visionRadius = state.inventory.lantern ? 3 : (state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
 
           const revealTiles = (px: number, py: number) => {
             const explored = new Set(state.exploredTiles);
