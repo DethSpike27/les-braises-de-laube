@@ -1,0 +1,107 @@
+name: Update Global Leaderboard from Issues
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  update-leaderboard:
+    if: contains(github.event.issue.labels.*.name, 'score')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse Score and Update Leaderboard
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const issue = context.payload.issue;
+            const body = issue.body || '';
+            
+            // Format attendu: PLAYER: <nom>\nMOVES: <nombre>
+            const playerMatch = body.match(/PLAYER:\s*([^\r\n]+)/i);
+            const movesMatch = body.match(/MOVES:\s*(\d+)/i);
+            
+            if (!playerMatch || !movesMatch) {
+              console.log('Format de score invalide dans l\'issue.');
+              return;
+            }
+            
+            const rawPlayer = playerMatch[1].trim().slice(0, 25);
+            const moves = parseInt(movesMatch[1], 10);
+            
+            if (isNaN(moves) || moves < 10 || moves > 5000) {
+              console.log('Score invalide ou aberrant:', moves);
+              return;
+            }
+            
+            const filePath = 'public/scores.json';
+            let scores = [];
+            if (fs.existsSync(filePath)) {
+              try {
+                scores = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+              } catch (e) {
+                scores = [];
+              }
+            }
+            
+            // Vérifier si le joueur existe déjà
+            const existingIdx = scores.findIndex(s => s.player_name.toLowerCase() === rawPlayer.toLowerCase());
+            if (existingIdx >= 0) {
+              if (moves < scores[existingIdx].moves) {
+                scores[existingIdx].moves = moves;
+                scores[existingIdx].created_at = Date.now();
+              }
+            } else {
+              scores.push({
+                id: Date.now(),
+                player_name: rawPlayer,
+                moves: moves,
+                created_at: Date.now()
+              });
+            }
+            
+            // Trier par nombre de pas croissant (les plus rapides en premier) et garder le Top 25
+            scores.sort((a, b) => a.moves - b.moves);
+            scores = scores.slice(0, 25);
+            
+            fs.writeFileSync(filePath, JSON.stringify(scores, null, 2));
+            
+            // Copier dans standalone pour GitHub Pages
+            fs.mkdirSync('standalone/public', { recursive: true });
+            fs.writeFileSync('standalone/public/scores.json', JSON.stringify(scores, null, 2));
+            fs.mkdirSync('standalone/dist-pages', { recursive: true });
+            fs.writeFileSync('standalone/dist-pages/scores.json', JSON.stringify(scores, null, 2));
+            
+            // Commenter et fermer l'issue
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `✅ **Bravo ${rawPlayer} !** Votre score de **${moves} pas** a été validé et gravé dans le Panthéon mondial des *Braises de l'Aube* !`
+            });
+            
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              state: 'closed'
+            });
+
+      - name: Commit and Push Updated Scores
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/scores.json standalone/public/scores.json standalone/dist-pages/scores.json
+          if git diff --staged --quiet; then
+            echo "Aucun changement dans les scores."
+          else
+            git commit -m "chore: mettre à jour le Panthéon mondial Top 25 [skip ci]"
+            git push
+          fi

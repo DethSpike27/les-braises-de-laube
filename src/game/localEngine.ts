@@ -414,6 +414,24 @@ export function processGameActionLocally(
 
 const LEADERBOARD_KEY = "braises_leaderboard_v2";
 
+export async function fetchGlobalOrLocalLeaderboard(): Promise<any[]> {
+  // 1. Essayer d'abord l'API Gizmos ou le fichier scores.json de GitHub Pages
+  try {
+    const res = await fetch("./scores.json?t=" + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        return data;
+      }
+    }
+  } catch (e) {
+    // Continuer vers fallback
+  }
+
+  // 2. Si pas de scores mondiaux encore ou échec réseau, charger le stockage local
+  return loadLocalLeaderboard();
+}
+
 export function loadLocalLeaderboard() {
   if (typeof window === "undefined") return [];
   try {
