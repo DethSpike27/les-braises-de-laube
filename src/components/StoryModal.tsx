@@ -96,20 +96,6 @@ export const StoryModal: React.FC<StoryModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              padding: "0.35rem 0.75rem",
-              borderRadius: "0.375rem",
-              background: "#1e293b",
-              color: "#cbd5e1",
-              border: "1px solid #334155",
-              fontSize: "0.8rem",
-              cursor: "pointer",
-            }}
-          >
-            ✕ {t.storyCloseBtn}
-          </button>
         </div>
 
         {/* Vue narrative : Sélection des onglets de fragments */}
@@ -205,7 +191,8 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                   color: "#fed7aa",
                 }}
               >
-                <strong>{isEn ? "Field Note :" : "Observation :"}</strong> {isEn && currentFrag.loreEn ? currentFrag.loreEn : currentFrag.lore}
+                <strong>{isEn ? "Field Note :" : "Observation :"}</strong>{" "}
+                {isEn && currentFrag.loreEn ? currentFrag.loreEn.replace(/^Field Note:\s*/i, "") : currentFrag.lore}
               </div>
             </>
           ) : (
