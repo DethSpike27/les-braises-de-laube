@@ -7,6 +7,7 @@ interface IntroModalProps {
   onLanguageChange?: (lang: Language) => void;
   onClose: () => void;
   defaultTab?: "prologue" | "rules" | "resources";
+  isLoading?: boolean;
 }
 
 export const IntroModal: React.FC<IntroModalProps> = ({
@@ -15,6 +16,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({
   onLanguageChange,
   onClose,
   defaultTab = "prologue",
+  isLoading = false,
 }) => {
   const [tab, setTab] = useState<"prologue" | "rules" | "resources">(defaultTab);
 
@@ -281,7 +283,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({
                 </div>
                 <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.3rem", color: "#cbd5e1", lineHeight: "1.4" }}>
                   <li>{isEn ? "Harvest key: " : "Récolte : Touche "}<strong>E</strong>, <strong>{isEn ? "Space" : "Espace"}</strong> {isEn ? "or the permanent Harvest button" : "ou le bouton Récolter"} (-2 {isEn ? "Energy" : "Énergie"})</li>
-                  <li><strong>{isEn ? "~30% of tiles are barren" : "~30% des cases sont stériles"}</strong> {isEn ? "(wasted by the frost)" : "(dévastées par le gel)"}</li>
+                  <li><strong>{isEn ? "~42% of tiles are barren" : "~42% des cases sont des friches mortes"}</strong> {isEn ? "(wasted by the frost)" : "(dévastées par le gel)"}</li>
                   <li>{isEn ? "Fertile tiles carry glittering ore or red wildberries" : "Les cases fertiles portent un éclat minéral ou des baies"}</li>
                   <li>{isEn ? "Craft tools (Axe, Pickaxe) to double resource yields" : "Fabriquez des outils (Hache, Pioche) pour doubler le rendement"}</li>
                 </ul>
@@ -324,8 +326,8 @@ export const IntroModal: React.FC<IntroModalProps> = ({
             <div style={{ padding: "0.55rem 0.85rem", background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.4)", borderRadius: "0.5rem", color: "#fca5a5" }}>
               ❄️ <strong>{isEn ? "Frost Warning :" : "Attention au Gel :"}</strong>{" "}
               {isEn
-                ? "Roughly 30% of tiles are barren wastelands. Observe tile appearances closely: fertile deposits shine with glowing mineral sparks or ripe crimson berries."
-                : "Environ 30% des cases sont des friches mortes (sans ressources exploitables). Observez bien le visuel des cases : les gisements fertiles brillent d'un éclat doré, blanc, bleu ou de baies rouges."}
+                ? "Roughly 42% of tiles are barren wastelands. Observe tile appearances closely: fertile deposits shine with glowing mineral sparks or ripe crimson berries."
+                : "Environ 42% des cases sont des friches mortes (sans ressources exploitables). Observez bien le visuel des cases : les gisements fertiles brillent d'un éclat doré, blanc, bleu ou de baies rouges."}
             </div>
 
             {/* Bois */}
@@ -393,21 +395,32 @@ export const IntroModal: React.FC<IntroModalProps> = ({
         {/* Bouton d'action */}
         <button
           onClick={onClose}
+          disabled={isLoading}
           style={{
             marginTop: "0.25rem",
-            padding: "0.75rem 1.25rem",
+            padding: "0.85rem 1.25rem",
             borderRadius: "0.5rem",
             background: "linear-gradient(90deg, #f59e0b, #d97706)",
             color: "#0f172a",
             fontWeight: "bold",
             fontSize: "0.95rem",
             border: "none",
-            cursor: "pointer",
+            cursor: isLoading ? "wait" : "pointer",
             boxShadow: "0 0 15px rgba(245, 158, 11, 0.4)",
             textAlign: "center",
+            opacity: isLoading ? 0.75 : 1,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.5rem",
           }}
         >
-          {isEn ? "Enter the Valley" : "Entrer dans la Vallée"}
+          <span>{isLoading ? "⏳" : "🧭"}</span>
+          <span>
+            {isLoading
+              ? (isEn ? "Kindling the embers..." : "Éveil des braises...")
+              : (isEn ? "Enter the Valley" : "Entrer dans la Vallée")}
+          </span>
         </button>
       </div>
     </div>

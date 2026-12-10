@@ -36,18 +36,17 @@ function GameScreen() {
     return "fr";
   });
 
-  // Écran d'accueil au chargement : permet de choisir sa langue sans précipitation
-  const [splashDismissed, setSplashDismissed] = useState(() => {
+  // Par défaut au lancement : ouvrir directement la grande page narrative d'introduction / règles
+  const [introOpen, setIntroOpen] = useState(() => {
     if (typeof window !== "undefined") {
-      return sessionStorage.getItem("braises_splash_dismissed") === "true";
+      return sessionStorage.getItem("braises_intro_dismissed") !== "true";
     }
-    return false;
+    return true;
   });
 
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
-  const [introOpen, setIntroOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [lighthouseModalOpen, setLighthouseModalOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
@@ -57,14 +56,6 @@ function GameScreen() {
     setLang(newLang);
     if (typeof window !== "undefined") {
       localStorage.setItem("braises_lang", newLang);
-    }
-  };
-
-  const handleStartGame = () => {
-    sounds.startAmbientWind();
-    setSplashDismissed(true);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("braises_splash_dismissed", "true");
     }
   };
 
@@ -83,12 +74,6 @@ function GameScreen() {
         if (data.firstName) {
           setUserFirstName(data.firstName);
         }
-
-        // Ouvrir automatiquement l'intro au premier tour ou si jamais vu
-        const hasSeenIntro = localStorage.getItem("braises_intro_seen");
-        if (!hasSeenIntro || data.state.dayTurn <= 1) {
-          setIntroOpen(true);
-        }
       }
     } catch (err: any) {
       setError(err.message);
@@ -104,7 +89,9 @@ function GameScreen() {
   const closeIntro = () => {
     sounds.startAmbientWind();
     setIntroOpen(false);
-    localStorage.setItem("braises_intro_seen", "true");
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("braises_intro_dismissed", "true");
+    }
   };
 
   // Action générique vers l'API avec Optimistic UI pour le déplacement
@@ -250,7 +237,6 @@ function GameScreen() {
   // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!splashDismissed) return;
       if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen) return;
       if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
       sounds.startAmbientWind();
@@ -276,183 +262,9 @@ function GameScreen() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleMove, splashDismissed, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
 
-  // Écran d'accueil au démarrage : Laisse tout le temps au joueur de choisir sa langue !
-  if (!splashDismissed) {
-    const isEn = lang === "en";
-
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "1.5rem",
-          background: "radial-gradient(ellipse at center, #171d2b 0%, #070a10 75%)",
-          color: "#f1f5f9",
-          position: "relative",
-        }}
-      >
-        {/* Boîte de présentation centrale */}
-        <div
-          style={{
-            maxWidth: "520px",
-            width: "100%",
-            backgroundColor: "rgba(15, 23, 42, 0.95)",
-            border: "2px solid #f59e0b",
-            borderRadius: "1.25rem",
-            padding: "2rem 1.75rem",
-            boxShadow: "0 0 50px rgba(245, 158, 11, 0.35)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "1.4rem",
-            textAlign: "center",
-            backdropFilter: "blur(10px)",
-          }}
-        >
-          <div style={{ fontSize: "3.5rem", filter: "drop-shadow(0 0 16px rgba(245, 158, 11, 0.6))" }}>
-            🔥
-          </div>
-
-          <div>
-            <h1 style={{ fontSize: "1.6rem", fontWeight: "bold", color: "#fef08a", letterSpacing: "0.02em" }}>
-              {isEn ? "The Embers of Dawn" : "Les Braises de l'Aube"}
-            </h1>
-            <p style={{ fontSize: "0.85rem", color: "#f59e0b", marginTop: "0.35rem", fontStyle: "italic" }}>
-              {isEn
-                ? "Top-down survival exploration RPG · The Black Winter"
-                : "RPG d'exploration et de survie en vue de dessus · L'Hiver Noir"}
-            </p>
-          </div>
-
-          {/* Sélecteur de langue avec indication claire */}
-          <div
-            style={{
-              width: "100%",
-              padding: "1rem",
-              backgroundColor: "rgba(10, 14, 23, 0.7)",
-              borderRadius: "0.75rem",
-              border: "1px solid #334155",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.75rem",
-              alignItems: "center",
-            }}
-          >
-            <span style={{ fontSize: "0.82rem", color: "#94a3b8", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              🌐 {isEn ? "Select your language / Choisissez votre langue" : "Choisissez votre langue / Select your language"}
-            </span>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", width: "100%", maxWidth: "340px" }}>
-              <button
-                onClick={() => switchLanguage("fr")}
-                style={{
-                  padding: "0.65rem 1rem",
-                  borderRadius: "0.5rem",
-                  fontSize: "0.95rem",
-                  fontWeight: "bold",
-                  border: lang === "fr" ? "2px solid #f59e0b" : "1px solid #475569",
-                  background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "#1e293b",
-                  color: lang === "fr" ? "#0f172a" : "#cbd5e1",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: lang === "fr" ? "0 0 15px rgba(245, 158, 11, 0.4)" : "none",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                Français
-              </button>
-
-              <button
-                onClick={() => switchLanguage("en")}
-                style={{
-                  padding: "0.65rem 1rem",
-                  borderRadius: "0.5rem",
-                  fontSize: "0.95rem",
-                  fontWeight: "bold",
-                  border: lang === "en" ? "2px solid #f59e0b" : "1px solid #475569",
-                  background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "#1e293b",
-                  color: lang === "en" ? "#0f172a" : "#cbd5e1",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: lang === "en" ? "0 0 15px rgba(245, 158, 11, 0.4)" : "none",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                English
-              </button>
-            </div>
-          </div>
-
-          {/* Bouton pour entrer dans l'expédition ou message d'erreur si la connexion a échoué */}
-          {error ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "center", width: "100%", maxWidth: "340px" }}>
-              <span style={{ color: "#f87171", fontSize: "0.85rem" }}>
-                {isEn ? "Failed to connect to the valley:" : "Impossible de joindre la vallée :"} {error}
-              </span>
-              <button
-                onClick={loadGame}
-                style={{
-                  width: "100%",
-                  padding: "0.75rem 1.25rem",
-                  borderRadius: "0.5rem",
-                  background: "#334155",
-                  border: "1px solid #64748b",
-                  color: "#f8fafc",
-                  fontSize: "0.9rem",
-                  fontWeight: "bold",
-                  cursor: "pointer",
-                }}
-              >
-                🔄 {isEn ? "Retry Connection" : "Réessayer la connexion"}
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={handleStartGame}
-              disabled={loading && !gameState}
-              style={{
-                width: "100%",
-                maxWidth: "340px",
-                padding: "0.85rem 1.5rem",
-                borderRadius: "0.6rem",
-                fontSize: "1rem",
-                fontWeight: "bold",
-                border: "none",
-                background: "linear-gradient(90deg, #f59e0b, #eab308)",
-                color: "#0f172a",
-                cursor: loading && !gameState ? "wait" : "pointer",
-                boxShadow: "0 0 25px rgba(245, 158, 11, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "0.5rem",
-                transition: "transform 0.15s ease",
-                opacity: loading && !gameState ? 0.75 : 1,
-              }}
-            >
-              <span>🧭</span>
-              <span>
-                {loading && !gameState
-                  ? (isEn ? "Kindling the embers..." : "Éveil des braises...")
-                  : (isEn ? "Start Expedition" : "Lancer l'Expédition")}
-              </span>
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !gameState) {
+  if (error || (!gameState && !loading)) {
     const isEn = lang === "en";
     return (
       <div
@@ -824,6 +636,7 @@ function GameScreen() {
       <IntroModal
         isOpen={introOpen}
         lang={lang}
+        isLoading={loading && !gameState}
         onLanguageChange={switchLanguage}
         onClose={closeIntro}
       />
