@@ -4,7 +4,6 @@ import { createInitialGameState } from "./gameState";
 
 export interface LeaderboardEntry {
   id: number;
-  user_id?: string;
   player_name: string;
   moves: number;
   created_at: number;
@@ -14,6 +13,7 @@ let dbInitialized = false;
 
 export async function initDb(): Promise<void> {
   if (dbInitialized) return;
+
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS game_saves (
       user_id TEXT PRIMARY KEY,
@@ -32,6 +32,28 @@ export async function initDb(): Promise<void> {
     )
   `).run();
 
+  // Index unique par user_id pour garantir 1 seul meilleur score par joueur
+  try {
+    await env.DB.prepare(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_leaderboard_user ON leaderboard(user_id)
+    `).run();
+  } catch (e) {
+    // Si l'index échoue à cause d'anciens doublons, nettoyer les doublons puis recréer
+    try {
+      await env.DB.prepare(`
+        DELETE FROM leaderboard
+        WHERE id NOT IN (
+          SELECT MIN(id) FROM leaderboard GROUP BY user_id
+        )
+      `).run();
+      await env.DB.prepare(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_leaderboard_user ON leaderboard(user_id)
+      `).run();
+    } catch {
+      // Ignorer si déjà existant
+    }
+  }
+
   dbInitialized = true;
 }
 
@@ -48,8 +70,8 @@ export async function getGameSave(userId: string): Promise<GameState> {
         state.moveCount = state.dayTurn ? state.dayTurn - 1 : 0;
       }
       return state;
-    } catch (e) {
-      console.error("Error parsing game save JSON:", e);
+    } catch {
+      // JSON corrompu
     }
   }
 
@@ -70,19 +92,32 @@ export async function saveGameSave(userId: string, state: GameState): Promise<vo
   `).bind(userId, JSON.stringify(state), Date.now()).run();
 }
 
-export async function addLeaderboardScore(userId: string, playerName: string, moves: number): Promise<void> {
+export async function addOrUpdateLeaderboardScore(userId: string, playerName: string, moves: number): Promise<void> {
   await initDb();
-  // Nettoyer le nom pour sécurité
   const cleanName = (playerName || "Voyageur").trim().slice(0, 30);
+
+  // Insérer ou mettre à jour si le nouveau score est meilleur (moins de déplacements)
   await env.DB.prepare(`
     INSERT INTO leaderboard (user_id, player_name, moves, created_at)
     VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET
+      moves = CASE WHEN excluded.moves < leaderboard.moves THEN excluded.moves ELSE leaderboard.moves END,
+      player_name = excluded.player_name,
+      created_at = CASE WHEN excluded.moves < leaderboard.moves THEN excluded.created_at ELSE leaderboard.created_at END
   `).bind(userId, cleanName, moves, Date.now()).run();
+
+  // Plafonnement du tableau de score pour éviter toute croissance incontrôlée (max 100 entrées)
+  await env.DB.prepare(`
+    DELETE FROM leaderboard
+    WHERE id NOT IN (
+      SELECT id FROM leaderboard ORDER BY moves ASC, created_at ASC LIMIT 100
+    )
+  `).run();
 }
 
 export async function getTopScores(limit: number = 20): Promise<LeaderboardEntry[]> {
   await initDb();
-  // Sécurité PII : On ne sélectionne PAS la colonne user_id (qui peut être un courriel)
+  // Sécurité PII : On ne sélectionne PAS la colonne user_id (qui peut être un identifiant de travail)
   const { results } = await env.DB.prepare(`
     SELECT id, player_name, moves, created_at
     FROM leaderboard
@@ -93,11 +128,11 @@ export async function getTopScores(limit: number = 20): Promise<LeaderboardEntry
 }
 
 export function getUserIdFromRequest(request: Request): string {
-  // Préférer l'identifiant sub stable platforme, puis le courriel ou le nom
+  // Préférer l'identifiant sub stable attesté par Gizmos, puis l'utilisateur ou le nom
+  // Suppression du fallback cf-connecting-ip non fiable
   const user = request.headers.get("x-gizmos-sub") ||
                request.headers.get("x-gizmos-user") ||
                request.headers.get("x-gizmos-name") ||
-               request.headers.get("cf-connecting-ip") ||
                "voyageur_anonyme";
   return user;
 }
@@ -116,11 +151,6 @@ export function extractFirstName(rawUser: string, request?: Request): string {
   }
 
   if (!rawUser) return "Voyageur";
-
-  // Si c'est une adresse IP (ex: "66.203.207.70" ou "127.0.0.1"), ne PAS utiliser le premier octet !
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(rawUser)) {
-    return "Voyageur";
-  }
 
   // Retirer le domaine de courriel si présent
   const localPart = rawUser.split("@")[0];
