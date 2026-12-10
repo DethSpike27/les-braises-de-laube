@@ -4,6 +4,7 @@ import type { Language } from "../game/i18n";
 interface IntroModalProps {
   isOpen: boolean;
   lang?: Language;
+  onLanguageChange?: (lang: Language) => void;
   onClose: () => void;
   defaultTab?: "prologue" | "rules" | "resources";
 }
@@ -11,6 +12,7 @@ interface IntroModalProps {
 export const IntroModal: React.FC<IntroModalProps> = ({
   isOpen,
   lang = "fr",
+  onLanguageChange,
   onClose,
   defaultTab = "prologue",
 }) => {
@@ -73,55 +75,94 @@ export const IntroModal: React.FC<IntroModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "0.35rem" }}>
-            <button
-              onClick={() => setTab("prologue")}
-              style={{
-                padding: "0.4rem 0.75rem",
-                borderRadius: "0.375rem",
-                fontSize: "0.78rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                border: "1px solid",
-                borderColor: tab === "prologue" ? "#f59e0b" : "#334155",
-                backgroundColor: tab === "prologue" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
-                color: tab === "prologue" ? "#fef08a" : "#cbd5e1",
-              }}
-            >
-              📖 {isEn ? "Prologue" : "Prologue"}
-            </button>
-            <button
-              onClick={() => setTab("rules")}
-              style={{
-                padding: "0.4rem 0.75rem",
-                borderRadius: "0.375rem",
-                fontSize: "0.78rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                border: "1px solid",
-                borderColor: tab === "rules" ? "#f59e0b" : "#334155",
-                backgroundColor: tab === "rules" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
-                color: tab === "rules" ? "#fef08a" : "#cbd5e1",
-              }}
-            >
-              🎮 {isEn ? "Instructions & Mechanics" : "Instructions & Règles"}
-            </button>
-            <button
-              onClick={() => setTab("resources")}
-              style={{
-                padding: "0.4rem 0.75rem",
-                borderRadius: "0.375rem",
-                fontSize: "0.78rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                border: "1px solid",
-                borderColor: tab === "resources" ? "#f59e0b" : "#334155",
-                backgroundColor: tab === "resources" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
-                color: tab === "resources" ? "#fef08a" : "#cbd5e1",
-              }}
-            >
-              🪵 {isEn ? "Resource Compendium" : "Encyclopédie des Ressources"}
-            </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            {/* Sélecteur de langue */}
+            {onLanguageChange && (
+              <div style={{ display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "1px" }}>
+                <button
+                  onClick={() => onLanguageChange("fr")}
+                  style={{
+                    padding: "0.25rem 0.55rem",
+                    fontSize: "0.75rem",
+                    fontWeight: "bold",
+                    border: "none",
+                    background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                    color: lang === "fr" ? "#0f172a" : "#cbd5e1",
+                    cursor: "pointer",
+                    borderRadius: "0.25rem",
+                  }}
+                >
+                  Français
+                </button>
+                <button
+                  onClick={() => onLanguageChange("en")}
+                  style={{
+                    padding: "0.25rem 0.55rem",
+                    fontSize: "0.75rem",
+                    fontWeight: "bold",
+                    border: "none",
+                    background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                    color: lang === "en" ? "#0f172a" : "#cbd5e1",
+                    cursor: "pointer",
+                    borderRadius: "0.25rem",
+                  }}
+                >
+                  English
+                </button>
+              </div>
+            )}
+
+            {/* Onglets de navigation */}
+            <div style={{ display: "flex", gap: "0.35rem" }}>
+              <button
+                onClick={() => setTab("prologue")}
+                style={{
+                  padding: "0.4rem 0.75rem",
+                  borderRadius: "0.375rem",
+                  fontSize: "0.78rem",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  border: "1px solid",
+                  borderColor: tab === "prologue" ? "#f59e0b" : "#334155",
+                  backgroundColor: tab === "prologue" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                  color: tab === "prologue" ? "#fef08a" : "#cbd5e1",
+                }}
+              >
+                📖 {isEn ? "Prologue" : "Prologue"}
+              </button>
+              <button
+                onClick={() => setTab("rules")}
+                style={{
+                  padding: "0.4rem 0.75rem",
+                  borderRadius: "0.375rem",
+                  fontSize: "0.78rem",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  border: "1px solid",
+                  borderColor: tab === "rules" ? "#f59e0b" : "#334155",
+                  backgroundColor: tab === "rules" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                  color: tab === "rules" ? "#fef08a" : "#cbd5e1",
+                }}
+              >
+                🎮 {isEn ? "Instructions & Mechanics" : "Instructions & Règles"}
+              </button>
+              <button
+                onClick={() => setTab("resources")}
+                style={{
+                  padding: "0.4rem 0.75rem",
+                  borderRadius: "0.375rem",
+                  fontSize: "0.78rem",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  border: "1px solid",
+                  borderColor: tab === "resources" ? "#f59e0b" : "#334155",
+                  backgroundColor: tab === "resources" ? "rgba(120, 53, 15, 0.5)" : "#1e293b",
+                  color: tab === "resources" ? "#fef08a" : "#cbd5e1",
+                }}
+              >
+                🪵 {isEn ? "Resource Compendium" : "Encyclopédie des Ressources"}
+              </button>
+            </div>
           </div>
         </div>
 

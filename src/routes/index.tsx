@@ -824,6 +824,7 @@ function GameScreen() {
       <IntroModal
         isOpen={introOpen}
         lang={lang}
+        onLanguageChange={switchLanguage}
         onClose={closeIntro}
       />
 
