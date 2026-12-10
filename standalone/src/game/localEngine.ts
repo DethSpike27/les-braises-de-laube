@@ -412,10 +412,12 @@ export function processGameActionLocally(
   return { success: true, state };
 }
 
+const LEADERBOARD_KEY = "braises_leaderboard_v2";
+
 export function loadLocalLeaderboard() {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem("braises_leaderboard_v1");
+    const raw = localStorage.getItem(LEADERBOARD_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) {
     console.error(e);
@@ -442,7 +444,7 @@ export function saveLocalScore(name: string, moves: number) {
   }
   current.sort((a: any, b: any) => a.moves - b.moves);
   if (typeof window !== "undefined") {
-    localStorage.setItem("braises_leaderboard_v1", JSON.stringify(current.slice(0, 50)));
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(current.slice(0, 50)));
   }
   return current.slice(0, 50);
 }
