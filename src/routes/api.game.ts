@@ -266,15 +266,18 @@ export const Route = createFileRoute("/api/game")({
               // Trouver la tuile du journal
               for (const [posKey, t] of Object.entries(state.tiles)) {
                 if (t.biome === "journal" && t.journalId === jid) {
-                  const dist = Math.abs(t.x - nx) + Math.abs(t.y - ny);
-                  if (dist > 0 && dist <= 3) {
-                    if (!state.heardNotesNearby.includes(jid)) {
-                      state.heardNotesNearby.push(jid);
-                      const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
-                      const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
-                      const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
-                      // Afficher un indice sonore / visuel discret une seule fois
-                      appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                  const isNoteTileRevealed = state.exploredTiles.includes(`${t.x},${t.y}`);
+                  if (!isNoteTileRevealed) {
+                    const dist = Math.abs(t.x - nx) + Math.abs(t.y - ny);
+                    if (dist > 0 && dist <= 4) {
+                      if (!state.heardNotesNearby.includes(jid)) {
+                        state.heardNotesNearby.push(jid);
+                        const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
+                        const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
+                        const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
+                        // Afficher un indice sonore / visuel discret une seule fois
+                        appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                      }
                     }
                   }
                   break;
