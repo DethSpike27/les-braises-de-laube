@@ -11,7 +11,8 @@ export const Route = createFileRoute("/api/leaderboard")({
             headers: { "Content-Type": "application/json" },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ success: false, error: err.message }), {
+          console.error("GET leaderboard error:", err);
+          return new Response(JSON.stringify({ success: false, error: "Impossible de récupérer le classement." }), {
             headers: { "Content-Type": "application/json" },
             status: 500,
           });
@@ -42,7 +43,8 @@ export const Route = createFileRoute("/api/leaderboard")({
             headers: { "Content-Type": "application/json" },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ success: false, error: err.message }), {
+          console.error("POST leaderboard error:", err);
+          return new Response(JSON.stringify({ success: false, error: "Impossible d'enregistrer le score." }), {
             headers: { "Content-Type": "application/json" },
             status: 500,
           });

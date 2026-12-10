@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface LeaderboardEntry {
   id: number;
-  user_id: string;
+  user_id?: string;
   player_name: string;
   moves: number;
   created_at: number;
@@ -16,15 +18,18 @@ interface ScoreTier {
 
 interface LeaderboardModalProps {
   isOpen: boolean;
+  lang?: Language;
   onClose: () => void;
   currentMoves?: number;
 }
 
 export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
   isOpen,
+  lang = "fr",
   onClose,
   currentMoves,
 }) => {
+  const t = translations[lang];
   const [scores, setScores] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -113,14 +118,14 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "2.4rem", filter: "drop-shadow(0 0 10px #f59e0b)" }}>🏆</div>
           <h2 style={{ fontSize: "1.4rem", fontWeight: "bold", color: "#fef08a", marginTop: "0.25rem" }}>
-            Panthéon d'Aube-Céleste
+            {t.podiumTitle}
           </h2>
           <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "#f59e0b", fontWeight: "bold" }}>
-            Podium & Classement des Veilleurs (Ex-aequo regroupés)
+            {t.podiumSubtitle}
           </div>
           {currentMoves !== undefined && (
             <div style={{ marginTop: "0.5rem", fontSize: "0.8rem", color: "#94a3b8" }}>
-              Votre expédition actuelle : <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{currentMoves} pas</strong>
+              {t.podiumCurrentExpedition} : <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{currentMoves} {t.stepsCount}</strong>
             </div>
           )}
         </div>
@@ -146,7 +151,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     {tier2.names.join(", ")}
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "#cbd5e1", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
-                    {tier2.moves} pas
+                    {tier2.moves} {t.stepsCount}
                   </div>
                   <div
                     style={{
@@ -181,7 +186,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     {tier1.names.join(", ")}
                   </div>
                   <div style={{ fontSize: "0.85rem", color: "#fbbf24", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
-                    {tier1.moves} pas
+                    {tier1.moves} {t.stepsCount}
                   </div>
                   <div
                     style={{
@@ -218,7 +223,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     {tier3.names.join(", ")}
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "#fed7aa", fontFamily: "monospace", fontWeight: "bold", marginTop: "0.15rem" }}>
-                    {tier3.moves} pas
+                    {tier3.moves} {t.stepsCount}
                   </div>
                   <div
                     style={{
@@ -249,17 +254,17 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         {/* Tableau Complet des Rangs avec regroupement ex-aequo */}
         <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.75rem", padding: "0.75rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#94a3b8", fontWeight: "bold", paddingBottom: "0.4rem", borderBottom: "1px solid #334155" }}>
-            <span>RANG & JOUEURS EX-AEQUO</span>
-            <span>DÉPLACEMENTS</span>
+            <span>{t.podiumRankHeader}</span>
+            <span>{t.podiumMovesHeader}</span>
           </div>
 
           {loading ? (
             <div style={{ textAlign: "center", padding: "1.5rem", color: "#94a3b8", fontSize: "0.85rem" }}>
-              Chargement des registres...
+              {t.loadingScores}
             </div>
           ) : tiers.length === 0 ? (
             <div style={{ textAlign: "center", padding: "1.5rem", color: "#64748b", fontSize: "0.85rem" }}>
-              Aucun score pour le moment. Terminez l'aventure en allumant le Phare pour entrer dans la légende !
+              {t.noScoresYet}
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "200px", overflowY: "auto", marginTop: "0.4rem" }}>
@@ -310,7 +315,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     </div>
 
                     <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#94a3b8", fontSize: "0.85rem", whiteSpace: "nowrap", marginLeft: "0.5rem" }}>
-                      {tier.moves} pas
+                      {tier.moves} {t.stepsCount}
                     </span>
                   </div>
                 );
@@ -334,7 +339,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
               cursor: "pointer",
             }}
           >
-            Fermer le Panthéon
+            {t.podiumClose}
           </button>
         </div>
       </div>

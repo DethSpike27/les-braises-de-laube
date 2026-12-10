@@ -1,5 +1,7 @@
 import React from "react";
 import type { Inventory } from "../game/gameState";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface StatusPanelProps {
   energy: number;
@@ -11,6 +13,7 @@ interface StatusPanelProps {
   collectedCount: number;
   playerX: number;
   playerY: number;
+  lang?: Language;
   onOpenStory: () => void;
   onGather: () => void;
   canGather: boolean;
@@ -29,6 +32,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   collectedCount,
   playerX,
   playerY,
+  lang = "fr",
   onOpenStory,
   onGather,
   canGather,
@@ -36,6 +40,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   canLightLighthouse,
   isGathering,
 }) => {
+  const t = translations[lang];
   const energyPercent = Math.round((energy / maxEnergy) * 100);
 
   return (
@@ -56,7 +61,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         {/* Énergie */}
         <div style={{ padding: "0.5rem 0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: "600", marginBottom: "0.35rem" }}>
-            <span style={{ color: "#fbbf24" }}>⚡ Énergie</span>
+            <span style={{ color: "#fbbf24" }}>⚡ {t.energy}</span>
             <span style={{ color: "#cbd5e1", fontFamily: "monospace" }}>{energy}/{maxEnergy}</span>
           </div>
           <div style={{ width: "100%", height: "7px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
@@ -74,7 +79,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         {/* Chaleur */}
         <div style={{ padding: "0.5rem 0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: "600", marginBottom: "0.35rem" }}>
-            <span style={{ color: "#f97316" }}>🔥 Chaleur</span>
+            <span style={{ color: "#f97316" }}>🔥 {t.warmth}</span>
             <span style={{ color: "#cbd5e1", fontFamily: "monospace" }}>{warmth}%</span>
           </div>
           <div style={{ width: "100%", height: "7px", background: "#1e293b", borderRadius: "999px", overflow: "hidden" }}>
@@ -104,8 +109,8 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         }}
       >
         <div style={{ display: "flex", gap: "1.25rem", alignItems: "center" }}>
-          <div>Position: <strong style={{ color: "#fef08a" }}>({playerX}, {playerY})</strong></div>
-          <div>Déplacements: <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{moveCount} pas</strong></div>
+          <div>{t.position}: <strong style={{ color: "#fef08a" }}>({playerX}, {playerY})</strong></div>
+          <div>{t.moves}: <strong style={{ color: "#fbbf24", fontFamily: "monospace" }}>{moveCount} {t.stepsCount}</strong></div>
         </div>
 
         <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
@@ -122,7 +127,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               fontSize: "0.78rem",
             }}
           >
-            📜 Fragments : {collectedCount} / 4
+            📜 {t.notesCounter} : {collectedCount} / 4
           </button>
 
           {canLightLighthouse ? (
@@ -140,17 +145,13 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                 cursor: "pointer",
               }}
             >
-              🌟 Embraser le Phare !
+              {t.lightLighthouseBtn}
             </button>
           ) : (
             <button
               onClick={onGather}
               disabled={!canGather || isGathering}
-              title={
-                canGather
-                  ? "Récolter les ressources de cette case (raccourci : E ou Espace)"
-                  : "Aucune ressource à récolter sur cette case (ou énergie insuffisante)"
-              }
+              title={canGather ? t.gatherReadyTooltip : t.gatherEmptyTooltip}
               style={{
                 padding: "0.35rem 0.85rem",
                 borderRadius: "0.375rem",
@@ -163,7 +164,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                 transition: "all 0.15s ease",
               }}
             >
-              ⛏️ Récolter (E / Espace)
+              ⛏️ {t.gatherBtn} {t.gatherShortcut}
             </button>
           )}
         </div>
@@ -172,32 +173,32 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
       {/* Sacoche de ressources avec noms clairs et lisibles */}
       <div style={{ padding: "0.75rem", borderRadius: "0.5rem", background: "rgba(10, 14, 23, 0.6)", border: "1px solid #1e293b" }}>
         <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "0.5rem", fontWeight: "bold" }}>
-          Ressources & Matériaux
+          {t.resourcesTitle}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.5rem", textAlign: "center" }}>
           <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
             <div style={{ fontSize: "1.2rem" }}>🪵</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Bois</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.wood}</div>
             <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.wood}</div>
           </div>
           <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
             <div style={{ fontSize: "1.2rem" }}>🪨</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Pierre</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.stone}</div>
             <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.stone}</div>
           </div>
           <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
             <div style={{ fontSize: "1.2rem" }}>⛏️</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Fer</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.iron}</div>
             <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.iron}</div>
           </div>
           <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
             <div style={{ fontSize: "1.2rem" }}>🌾</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Fibres</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.fibers}</div>
             <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.fibers}</div>
           </div>
           <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
             <div style={{ fontSize: "1.2rem" }}>🫐</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>Baies</div>
+            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.berries}</div>
             <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.berries}</div>
           </div>
         </div>
@@ -206,27 +207,27 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.65rem", fontSize: "0.72rem" }}>
           {inventory.hasTorch && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(120, 53, 15, 0.4)", border: "1px solid #b45309", color: "#fde68a" }}>
-              🔦 Torche (Vue +1)
+              {t.torchEquipped}
             </span>
           )}
           {inventory.lantern && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(161, 98, 7, 0.4)", border: "1px solid #eab308", color: "#fef08a" }}>
-              🏮 Lanterne Éternelle (Vue +2 coupe-vent)
+              {t.lanternEquipped}
             </span>
           )}
           {inventory.stoneAxe && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(6, 78, 59, 0.4)", border: "1px solid #059669", color: "#6ee7b7" }}>
-              🪓 Hache en pierre (Bois x2)
+              {t.axeEquipped}
             </span>
           )}
           {inventory.ironPickaxe && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(30, 58, 138, 0.4)", border: "1px solid #3b82f6", color: "#93c5fd" }}>
-              ⛏️ Pioche en fer (Fer & Pierre x2)
+              {t.pickaxeEquipped}
             </span>
           )}
           {inventory.woodenBridges > 0 && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(68, 64, 60, 0.5)", border: "1px solid #78716c", color: "#d6d3d1" }}>
-              🪵 Ponts disponibles : {inventory.woodenBridges}
+              {t.bridgesAvailable} : {inventory.woodenBridges}
             </span>
           )}
         </div>

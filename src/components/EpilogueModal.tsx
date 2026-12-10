@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface LeaderboardEntry {
   id: number;
-  user_id: string;
+  user_id?: string;
   player_name: string;
   moves: number;
   created_at: number;
@@ -10,6 +12,7 @@ interface LeaderboardEntry {
 
 interface EpilogueModalProps {
   isOpen: boolean;
+  lang?: Language;
   onClose: () => void;
   moveCount: number;
   defaultPlayerName?: string;
@@ -17,17 +20,16 @@ interface EpilogueModalProps {
 
 export const EpilogueModal: React.FC<EpilogueModalProps> = ({
   isOpen,
+  lang = "fr",
   onClose,
   moveCount,
   defaultPlayerName = "Voyageur",
 }) => {
+  const t = translations[lang];
   const [name, setName] = useState(defaultPlayerName);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [saving, setSaving] = useState(false);
-  const [savedCount, setSavedCount] = useState(0);
   const [saveSuccess, setSaveSuccess] = useState(false);
-
-  const [savedName, setSavedName] = useState("");
 
   useEffect(() => {
     // Si le joueur a déjà entré un nom personnalisé dans son navigateur, le reprendre en priorité
@@ -61,7 +63,7 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
   }, [isOpen]);
 
   const handleSaveScore = async () => {
-    if (saving) return;
+    if (saving || saveSuccess) return;
     try {
       setSaving(true);
       const res = await fetch("/api/leaderboard", {
@@ -78,7 +80,6 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
           localStorage.setItem("braises_player_name", name.trim());
         }
         setLeaderboard(data.scores);
-        setSavedCount((c) => c + 1);
         setSaveSuccess(true);
       }
     } catch (e) {
@@ -123,10 +124,10 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "2.6rem" }}>🌅</div>
           <h2 style={{ fontSize: "1.35rem", fontWeight: "bold", color: "#fef08a" }}>
-            Le Réveil des Braises
+            {t.epilogueTitle}
           </h2>
           <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "#f59e0b", fontWeight: "bold" }}>
-            Épilogue & Hall des Veilleurs d'Aube-Céleste
+            {t.epilogueSubtitle}
           </div>
         </div>
 
@@ -146,11 +147,10 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
           }}
         >
           <p>
-            Sous vos doigts noircis par le charbon et la roche, la lentille d'obsidienne s'embrase soudain d'un éclat d'or pur.
-            Une colonne de lumière colossale traverse les cieux d'encre, déchirant en lambeaux la brume séculaire qui emprisonnait la vallée.
+            {t.epilogueStory1}
           </p>
           <p style={{ color: "#fef08a", fontStyle: "italic" }}>
-            Au loin, sur les crêtes méridionales, les villageois ont vu votre signal. Mille feux de joie s'illuminent dans l'air glacé pour vous saluer. L'Hiver Noir s'achève !
+            {t.epilogueStory2}
           </p>
         </div>
 
@@ -168,13 +168,13 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
             <div>
-              <span style={{ fontSize: "0.8rem", color: "#cbd5e1" }}>Votre performance : </span>
+              <span style={{ fontSize: "0.8rem", color: "#cbd5e1" }}>{t.epiloguePerformance} </span>
               <strong style={{ fontSize: "1.1rem", color: "#fbbf24", fontFamily: "monospace" }}>
-                {moveCount} déplacements
+                {moveCount} {t.stepsCount}
               </strong>
             </div>
             <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-              (Objectif : le moins de pas possible !)
+              {t.epilogueObjective}
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Votre prénom"
+              placeholder={t.epiloguePlaceholder}
               maxLength={30}
               style={{
                 flex: 1,
@@ -215,14 +215,14 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
                 transition: "all 0.2s ease",
               }}
             >
-              {saving ? "Enregistrement..." : saveSuccess ? "✓ Score enregistré !" : "Enregistrer mon score 🏆"}
+              {saving ? t.epilogueSavingBtn : saveSuccess ? t.epilogueSavedSuccessBtn : t.epilogueSaveBtn}
             </button>
           </div>
 
           {saveSuccess && (
             <div style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.3rem" }}>
               <span>✅</span>
-              <span>Votre score est gravé dans le Panthéon ! Félicitations pour cet exploit.</span>
+              <span>{t.epilogueSuccessNotice}</span>
             </div>
           )}
         </div>
@@ -231,14 +231,14 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
         <div style={{ background: "rgba(15, 23, 42, 0.9)", border: "1px solid #334155", borderRadius: "0.75rem", padding: "0.85rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem", borderBottom: "1px solid #334155", paddingBottom: "0.35rem" }}>
             <span style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-              <span>🏆</span> Top Veilleurs d'Aube-Céleste (Moins de Pas)
+              <span>🏆</span> {t.podiumTitle}
             </span>
-            <span style={{ fontSize: "0.7rem", color: "#94a3b8" }}>Ex-aequo regroupés</span>
+            <span style={{ fontSize: "0.7rem", color: "#94a3b8" }}>{t.podiumMovesHeader}</span>
           </div>
 
           {leaderboard.length === 0 ? (
             <div style={{ textAlign: "center", padding: "1rem", color: "#64748b", fontSize: "0.8rem" }}>
-              Soyez le premier à inscrire votre nom dans le Panthéon !
+              {t.noScoresYet}
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "160px", overflowY: "auto" }}>
@@ -248,9 +248,9 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
                 let rank = 1;
                 for (const entry of leaderboard) {
                   if (!map[entry.moves]) {
-                    const t = { rank, moves: entry.moves, names: [entry.player_name] };
-                    map[entry.moves] = t;
-                    tiers.push(t);
+                    const tier = { rank, moves: entry.moves, names: [entry.player_name] };
+                    map[entry.moves] = tier;
+                    tiers.push(tier);
                     rank++;
                   } else if (!map[entry.moves].names.includes(entry.player_name)) {
                     map[entry.moves].names.push(entry.player_name);
@@ -289,7 +289,7 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
                         </span>
                       </div>
                       <span style={{ fontFamily: "monospace", fontWeight: "bold", color: isTop1 ? "#fbbf24" : "#cbd5e1", whiteSpace: "nowrap", marginLeft: "0.5rem" }}>
-                        {tier.moves} pas
+                        {tier.moves} {t.stepsCount}
                       </span>
                     </div>
                   );
@@ -305,15 +305,15 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
             padding: "0.6rem 1.25rem",
             borderRadius: "0.5rem",
             background: "#1e293b",
-            color: "#cbd5e1",
+            border: "1px solid #475569",
+            color: "#f1f5f9",
             fontWeight: "bold",
             fontSize: "0.85rem",
-            border: "1px solid #475569",
             cursor: "pointer",
             textAlign: "center",
           }}
         >
-          Contempler la Vallée Libérée
+          {t.epilogueCloseBtn}
         </button>
       </div>
     </div>

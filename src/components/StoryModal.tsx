@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { JOURNAL_FRAGMENTS } from "../game/gameState";
 import type { JournalFragment } from "../game/gameState";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface StoryModalProps {
   isOpen: boolean;
+  lang?: Language;
   onClose: () => void;
   collectedJournals: number[];
   lighthouseLit: boolean;
@@ -14,6 +17,7 @@ interface StoryModalProps {
 
 export const StoryModal: React.FC<StoryModalProps> = ({
   isOpen,
+  lang = "fr",
   onClose,
   collectedJournals,
   lighthouseLit,
@@ -21,6 +25,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
   onLightLighthouse,
   canLight,
 }) => {
+  const t = translations[lang];
   const [selectedFragmentId, setSelectedFragmentId] = useState<number>(initialFragmentId || 1);
 
   React.useEffect(() => {
@@ -35,6 +40,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
 
   const currentFrag: JournalFragment = JOURNAL_FRAGMENTS[selectedFragmentId];
   const isFound = collectedJournals.includes(selectedFragmentId);
+  const isEn = lang === "en";
 
   return (
     <div
@@ -80,10 +86,10 @@ export const StoryModal: React.FC<StoryModalProps> = ({
             <span style={{ fontSize: "1.8rem" }}>📜</span>
             <div>
               <h2 style={{ fontSize: "1.2rem", fontWeight: "bold", color: "#fef08a" }}>
-                Chroniques de l'Exode · Les Écrits d'Aube-Céleste
+                {t.storyTitle}
               </h2>
               <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
-                {collectedJournals.length} sur 4 fragments découverts
+                {collectedJournals.length} / 4 {isEn ? "fragments discovered" : "fragments découverts"}
               </p>
             </div>
           </div>
@@ -99,7 +105,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
               cursor: "pointer",
             }}
           >
-            ✕ Fermer
+            ✕ {t.storyCloseBtn}
           </button>
         </div>
 
@@ -133,7 +139,7 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                 <span style={{ fontSize: "1.1rem" }}>{found ? "📜" : "🔒"}</span>
                 <span style={{ fontSize: "0.75rem", fontWeight: "bold" }}>Note #{id}</span>
                 <span style={{ fontSize: "0.65rem", color: found ? "#34d399" : "#64748b" }}>
-                  {found ? "Trouvée" : "Scellée"}
+                  {found ? (isEn ? "Found" : "Trouvée") : (isEn ? "Sealed" : "Scellée")}
                 </span>
               </button>
             );
@@ -165,9 +171,9 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                   </div>
                 </div>
                 <div style={{ textAlign: "right", fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>
-                  <div>Auteur : <strong style={{ color: "#e2e8f0" }}>{currentFrag.author}</strong></div>
+                  <div>{isEn ? "Author" : "Auteur"} : <strong style={{ color: "#e2e8f0" }}>{currentFrag.author}</strong></div>
                   <div>Date : {currentFrag.date}</div>
-                  <div style={{ color: "#fbbf24" }}>Lieu : {currentFrag.locationName}</div>
+                  <div style={{ color: "#fbbf24" }}>{isEn ? "Location" : "Lieu"} : {currentFrag.locationName}</div>
                 </div>
               </div>
 
@@ -196,69 +202,74 @@ export const StoryModal: React.FC<StoryModalProps> = ({
                   color: "#fed7aa",
                 }}
               >
-                <strong>Observation :</strong> {currentFrag.lore}
+                <strong>{isEn ? "Field Note :" : "Observation :"}</strong> {currentFrag.lore}
               </div>
             </>
           ) : (
             <div style={{ textAlign: "center", padding: "2rem 1rem", color: "#64748b" }}>
               <div style={{ fontSize: "2.5rem", marginBottom: "0.5rem", opacity: 0.5 }}>🔒</div>
               <h4 style={{ fontSize: "1rem", color: "#94a3b8", marginBottom: "0.25rem" }}>
-                Fragment #{selectedFragmentId} non encore découvert
+                {isEn ? `Fragment #${selectedFragmentId} not yet discovered` : `Fragment #${selectedFragmentId} non encore découvert`}
               </h4>
               <p style={{ fontSize: "0.8rem", maxWidth: "400px", margin: "0 auto", lineHeight: "1.4" }}>
-                Ce feuillet d'archive a été éparpillé par la tempête de neige.
-                Explorez la carte et dissipez le brouillard de guerre pour retrouver cette page d'histoire.
+                {isEn
+                  ? "This historical sheet was scattered across the frozen wilds. Venture into the fog of war to recover it."
+                  : "Ce feuillet d'archive a été éparpillé par la tempête de neige. Explorez la carte et dissipez le brouillard de guerre pour retrouver cette page d'histoire."}
               </p>
             </div>
           )}
         </div>
 
-        {/* Section Rituel du Phare */}
-        <div
-          style={{
-            padding: "1rem",
-            borderRadius: "0.75rem",
-            background: "linear-gradient(90deg, rgba(120, 53, 15, 0.35), rgba(30, 27, 75, 0.3))",
-            border: "1px solid rgba(217, 119, 6, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "1rem",
-          }}
-        >
-          <div>
-            <h4 style={{ fontSize: "0.9rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-              <span>🏮</span> Le Phare d'Aube-Céleste (x:10, y:1)
-            </h4>
-            <p style={{ fontSize: "0.75rem", color: "#cbd5e1", marginTop: "0.2rem" }}>
-              {lighthouseLit
-                ? "✨ La flamme de l'Aube brille éternellement. Tout le brouillard s'est levé !"
-                : collectedJournals.length >= 4
-                ? "🌟 Les 4 mémoires sont en votre possession ! Montez au Phare au nord pour embraser le faisceau."
-                : `Rassemblez les ${4 - collectedJournals.length} fragment(s) manquant(s) pour déverrouiller la lentille d'obsidienne.`}
-            </p>
+        {/* Pied de dialogue */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(120, 53, 15, 0.6)", paddingTop: "0.75rem" }}>
+          <div style={{ fontSize: "0.8rem" }}>
+            {collectedJournals.length >= 4 ? (
+              <span style={{ color: "#34d399", fontWeight: "bold" }}>
+                ✨ {t.storyAllFound}
+              </span>
+            ) : (
+              <span style={{ color: "#94a3b8" }}>
+                🧭 {4 - collectedJournals.length} {t.storyMissing}
+              </span>
+            )}
           </div>
 
-          {canLight && !lighthouseLit && onLightLighthouse && (
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            {canLight && !lighthouseLit && (
+              <button
+                onClick={onLightLighthouse}
+                className="animate-glow"
+                style={{
+                  padding: "0.5rem 1.25rem",
+                  borderRadius: "0.5rem",
+                  background: "linear-gradient(90deg, #f59e0b, #eab308)",
+                  color: "#0f172a",
+                  fontWeight: "bold",
+                  fontSize: "0.85rem",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                {t.lightLighthouseBtn}
+              </button>
+            )}
+
             <button
-              onClick={onLightLighthouse}
+              onClick={onClose}
               style={{
-                padding: "0.6rem 1.25rem",
+                padding: "0.5rem 1rem",
                 borderRadius: "0.5rem",
-                background: "linear-gradient(90deg, #f59e0b, #eab308)",
-                color: "#0f172a",
-                fontWeight: "bold",
-                fontSize: "0.8rem",
-                textTransform: "uppercase",
-                border: "none",
+                background: "#1e293b",
+                border: "1px solid #475569",
+                color: "#f1f5f9",
+                fontWeight: "600",
+                fontSize: "0.85rem",
                 cursor: "pointer",
-                whiteSpace: "nowrap",
-                boxShadow: "0 0 15px rgba(245, 158, 11, 0.8)",
               }}
             >
-              🔥 Allumer le Phare !
+              {t.storyCloseBtn}
             </button>
-          )}
+          </div>
         </div>
       </div>
     </div>

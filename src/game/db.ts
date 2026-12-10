@@ -4,13 +4,16 @@ import { createInitialGameState } from "./gameState";
 
 export interface LeaderboardEntry {
   id: number;
-  user_id: string;
+  user_id?: string;
   player_name: string;
   moves: number;
   created_at: number;
 }
 
+let dbInitialized = false;
+
 export async function initDb(): Promise<void> {
+  if (dbInitialized) return;
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS game_saves (
       user_id TEXT PRIMARY KEY,
@@ -28,6 +31,8 @@ export async function initDb(): Promise<void> {
       created_at INTEGER NOT NULL
     )
   `).run();
+
+  dbInitialized = true;
 }
 
 export async function getGameSave(userId: string): Promise<GameState> {
@@ -67,16 +72,19 @@ export async function saveGameSave(userId: string, state: GameState): Promise<vo
 
 export async function addLeaderboardScore(userId: string, playerName: string, moves: number): Promise<void> {
   await initDb();
+  // Nettoyer le nom pour sécurité
+  const cleanName = (playerName || "Voyageur").trim().slice(0, 30);
   await env.DB.prepare(`
     INSERT INTO leaderboard (user_id, player_name, moves, created_at)
     VALUES (?, ?, ?, ?)
-  `).bind(userId, playerName, moves, Date.now()).run();
+  `).bind(userId, cleanName, moves, Date.now()).run();
 }
 
-export async function getTopScores(limit: number = 10): Promise<LeaderboardEntry[]> {
+export async function getTopScores(limit: number = 20): Promise<LeaderboardEntry[]> {
   await initDb();
+  // Sécurité PII : On ne sélectionne PAS la colonne user_id (qui peut être un courriel)
   const { results } = await env.DB.prepare(`
-    SELECT id, user_id, player_name, moves, created_at
+    SELECT id, player_name, moves, created_at
     FROM leaderboard
     ORDER BY moves ASC, created_at ASC
     LIMIT ?
@@ -85,9 +93,10 @@ export async function getTopScores(limit: number = 10): Promise<LeaderboardEntry
 }
 
 export function getUserIdFromRequest(request: Request): string {
-  const user = request.headers.get("x-gizmos-user") ||
+  // Préférer l'identifiant sub stable platforme, puis le courriel ou le nom
+  const user = request.headers.get("x-gizmos-sub") ||
+               request.headers.get("x-gizmos-user") ||
                request.headers.get("x-gizmos-name") ||
-               request.headers.get("x-gizmos-sub") ||
                request.headers.get("cf-connecting-ip") ||
                "voyageur_anonyme";
   return user;
@@ -95,7 +104,6 @@ export function getUserIdFromRequest(request: Request): string {
 
 // Extrait le prénom à partir des en-têtes Gizmos (ex: "jean-pierre.dupont@telus.com" => "Jean-Pierre")
 export function extractFirstName(rawUser: string, request?: Request): string {
-  // 1. Si un nom explicite est transmis via l'en-tête de session Gizmos
   if (request) {
     const explicitName = request.headers.get("x-gizmos-name");
     if (explicitName && explicitName.trim() && explicitName.toLowerCase() !== "visitor") {
@@ -117,15 +125,12 @@ export function extractFirstName(rawUser: string, request?: Request): string {
   // Retirer le domaine de courriel si présent
   const localPart = rawUser.split("@")[0];
 
-  // Si le résultat est purement numérique ou ressemble à un identifiant hexadécimal
-  if (/^\d+$/.test(localPart) || localPart.startsWith("ephemeral:")) {
-    return "Voyageur";
-  }
-
-  // Si format "prenom.nom", "prenom_nom" ou "prenom-nom"
+  // Séparer par point ou tiret bas
   const parts = localPart.split(/[._]/);
-  const first = parts[0] || localPart;
+  const first = parts[0];
 
-  // Capitaliser la première lettre
+  if (!first || first.length < 2) return "Voyageur";
+
+  // Mettre la première lettre en majuscule
   return first.charAt(0).toUpperCase() + first.slice(1);
 }

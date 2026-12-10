@@ -12,6 +12,8 @@ import { IntroModal } from "../components/IntroModal";
 import { LeaderboardModal } from "../components/LeaderboardModal";
 import { LighthouseModal } from "../components/LighthouseModal";
 import { sounds } from "../game/sounds";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 export const Route = createFileRoute("/")({
   component: GameScreen,
@@ -22,6 +24,7 @@ function GameScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userFirstName, setUserFirstName] = useState("Voyageur");
+  const [lang, setLang] = useState<Language>("fr");
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
   const [epilogueOpen, setEpilogueOpen] = useState(false);
@@ -30,6 +33,21 @@ function GameScreen() {
   const [lighthouseModalOpen, setLighthouseModalOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+
+  // Charger la langue sauvegardée
+  useEffect(() => {
+    const savedLang = localStorage.getItem("braises_lang") as Language;
+    if (savedLang === "fr" || savedLang === "en") {
+      setLang(savedLang);
+    }
+  }, []);
+
+  const switchLanguage = (newLang: Language) => {
+    setLang(newLang);
+    localStorage.setItem("braises_lang", newLang);
+  };
+
+  const t = translations[lang];
 
   // Charger la sauvegarde
   const loadGame = async () => {
@@ -68,9 +86,63 @@ function GameScreen() {
     localStorage.setItem("braises_intro_seen", "true");
   };
 
-  // Action générique vers l'API
+  // Action générique vers l'API avec Optimistic UI pour le déplacement
   const sendAction = async (action: string, payload?: any) => {
-    if (isActing) return;
+    // Si c'est un déplacement, appliquer la mise à jour optimiste immédiatement (0 ms de lag)
+    if (action === "move" && gameState && !gameState.lighthouseLit) {
+      sounds.playFootstep();
+      let targetX = gameState.playerX;
+      let targetY = gameState.playerY;
+
+      if (payload?.targetX !== undefined && payload?.targetY !== undefined) {
+        targetX = payload.targetX;
+        targetY = payload.targetY;
+      } else if (payload?.dx !== undefined && payload?.dy !== undefined) {
+        targetX = Math.max(0, Math.min(19, gameState.playerX + payload.dx));
+        targetY = Math.max(0, Math.min(19, gameState.playerY + payload.dy));
+      }
+
+      const targetKey = `${targetX},${targetY}`;
+      const targetTile = gameState.tiles[targetKey];
+
+      // Si pas d'obstacle rivière non franchi
+      if (!targetTile || targetTile.biome !== "river") {
+        const newExplored = new Set(gameState.exploredTiles);
+        const sight = gameState.inventory.lantern || gameState.inventory.hasTorch ? 2 : 1;
+
+        for (let dy = -sight; dy <= sight; dy++) {
+          for (let dx = -sight; dx <= sight; dx++) {
+            const nx = targetX + dx;
+            const ny = targetY + dy;
+            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
+              newExplored.add(`${nx},${ny}`);
+            }
+          }
+        }
+
+        // Déplacement optimiste instantané
+        setGameState((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            playerX: targetX,
+            playerY: targetY,
+            moveCount: (prev.moveCount || 0) + 1,
+            exploredTiles: Array.from(newExplored),
+          };
+        });
+      }
+    } else if (action === "gather") {
+      const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
+      sounds.playGather(currentTile?.biome || "forest");
+    } else if (action === "craft") {
+      if (payload?.recipeId === "campfire") {
+        sounds.playCampfire();
+      } else {
+        sounds.playGather("rock");
+      }
+    }
+
     try {
       setIsActing(true);
       const res = await fetch("/api/game", {
@@ -86,20 +158,6 @@ function GameScreen() {
         const newLogs = data.state.logs || [];
 
         setGameState(data.state);
-
-        // Effets sonores
-        if (action === "move") {
-          sounds.playFootstep();
-        } else if (action === "gather") {
-          const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
-          sounds.playGather(currentTile?.biome || "forest");
-        } else if (action === "craft") {
-          if (payload?.recipeId === "campfire") {
-            sounds.playCampfire();
-          } else {
-            sounds.playGather("rock");
-          }
-        }
 
         // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
@@ -154,10 +212,10 @@ function GameScreen() {
       sounds.startAmbientWind();
       sendAction("move", { dx, dy });
     },
-    [gameState, isActing]
+    [gameState]
   );
 
-  const handleTileClick = (x: number, y: number) => {
+  const handleTileClick = useCallback((x: number, y: number) => {
     if (!gameState) return;
     if (gameState.lighthouseLit) return;
     sounds.startAmbientWind();
@@ -166,12 +224,12 @@ function GameScreen() {
       return;
     }
     sendAction("move", { targetX: x, targetY: y });
-  };
+  }, [gameState]);
 
   // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen) return;
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen) return;
       if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
       sounds.startAmbientWind();
       const key = e.key.toLowerCase();
@@ -196,15 +254,19 @@ function GameScreen() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleMove, storyOpen, epilogueOpen, introOpen]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
 
   if (loading && !gameState) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center", color: "#fbbf24", display: "flex", flexDirection: "column", gap: "1rem", alignItems: "center" }}>
           <div style={{ fontSize: "3rem" }}>🔥</div>
-          <h2 style={{ fontSize: "1.25rem", fontWeight: "bold" }}>Éveil des braises en cours...</h2>
-          <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Connexion à la terre d'Aube-Céleste...</p>
+          <h2 style={{ fontSize: "1.25rem", fontWeight: "bold" }}>
+            {lang === "en" ? "Kindling the embers..." : "Éveil des braises en cours..."}
+          </h2>
+          <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>
+            {lang === "en" ? "Connecting to Dawn-Celeste..." : "Connexion à la terre d'Aube-Céleste..."}
+          </p>
         </div>
       </div>
     );
@@ -238,14 +300,46 @@ function GameScreen() {
       <header className="header-banner">
         <div>
           <h1 style={{ fontSize: "1.1rem", fontWeight: "bold", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-            <span>🔥</span> Les Braises de l'Aube
+            <span>🔥</span> {t.gameTitle}
           </h1>
           <p style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
-            RPG d'exploration et de survie en vue de dessus · Sauvegarde Cloud SQL
+            {t.gameSubtitle}
           </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+          {/* Sélecteur de Langue FR / EN */}
+          <div style={{ display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "1px" }}>
+            <button
+              onClick={() => switchLanguage("fr")}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: lang === "fr" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
+            >
+              FR
+            </button>
+            <button
+              onClick={() => switchLanguage("en")}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: lang === "en" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
+            >
+              EN
+            </button>
+          </div>
+
           <button
             onClick={() => {
               const muted = sounds.toggleMute();
@@ -254,7 +348,7 @@ function GameScreen() {
                 sounds.startAmbientWind();
               }
             }}
-            title={isMuted ? "Activer l'ambiance sonore" : "Couper le son"}
+            title={isMuted ? t.unmuteSound : t.muteSound}
             style={{
               padding: "0.3rem 0.55rem",
               borderRadius: "0.375rem",
@@ -286,7 +380,7 @@ function GameScreen() {
             }}
           >
             <span>📖</span>
-            <span>Aide</span>
+            <span>{t.helpBtn}</span>
           </button>
 
           <button
@@ -307,7 +401,7 @@ function GameScreen() {
             }}
           >
             <span>🏆</span>
-            <span>Podium</span>
+            <span>{t.podiumBtn}</span>
           </button>
 
           <button
@@ -327,7 +421,7 @@ function GameScreen() {
             }}
           >
             <span>📜</span>
-            <span>Journal ({gameState.collectedJournals.length}/4)</span>
+            <span>{t.journalBtn} ({gameState.collectedJournals.length}/4)</span>
           </button>
 
           {gameState.lighthouseLit && (
@@ -345,18 +439,18 @@ function GameScreen() {
                 boxShadow: "0 0 10px rgba(245, 158, 11, 0.6)",
               }}
             >
-              🌅 Épilogue
+              🌅 {t.epilogueBtn}
             </button>
           )}
 
           <button
             onClick={() => {
-              if (window.confirm("Êtes-vous sûr de vouloir recommencer l'aventure au début ? Toute la progression sera réinitialisée.")) {
+              if (window.confirm(t.restartConfirm)) {
                 sendAction("reset");
                 setIntroOpen(true);
               }
             }}
-            title="Réinitialiser la carte et recommencer l'aventure"
+            title={t.restartBtn}
             style={{
               padding: "0.3rem 0.6rem",
               borderRadius: "0.375rem",
@@ -371,17 +465,9 @@ function GameScreen() {
               gap: "0.25rem",
               transition: "all 0.15s ease",
             }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.25)";
-              e.currentTarget.style.borderColor = "#ef4444";
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.backgroundColor = "rgba(239, 68, 68, 0.15)";
-              e.currentTarget.style.borderColor = "rgba(239, 68, 68, 0.4)";
-            }}
           >
             <span>🔄</span>
-            <span>Recommencer</span>
+            <span>{t.restartBtn}</span>
           </button>
         </div>
       </header>
@@ -390,7 +476,7 @@ function GameScreen() {
       <main className="game-layout">
         {/* Left: Journal de Bord + Map */}
         <div>
-          <GameLog logs={gameState.logs} />
+          <GameLog logs={gameState.logs} lang={lang} />
 
           <GameMap
             tiles={gameState.tiles}
@@ -432,7 +518,7 @@ function GameScreen() {
             </div>
           ) : (
             <div style={{ textAlign: "center", padding: "0.35rem", marginTop: "0.35rem", background: "rgba(245, 158, 11, 0.15)", border: "1px solid #f59e0b", borderRadius: "0.35rem", color: "#fef08a", fontSize: "0.75rem", fontWeight: "bold" }}>
-              ✨ L'embrasement du Phare a sauvé la contrée. Votre quête est achevée !
+              {t.questFinished}
             </div>
           )}
         </div>
@@ -449,6 +535,7 @@ function GameScreen() {
             collectedCount={gameState.collectedJournals.length}
             playerX={gameState.playerX}
             playerY={gameState.playerY}
+            lang={lang}
             onOpenStory={() => setStoryOpen(true)}
             onGather={() => sendAction("gather")}
             canGather={canGather}
@@ -459,6 +546,7 @@ function GameScreen() {
 
           <CraftingPanel
             inventory={gameState.inventory}
+            lang={lang}
             onCraft={(recipeId) => sendAction("craft", { recipeId })}
             disabled={isActing}
           />
@@ -468,12 +556,14 @@ function GameScreen() {
       {/* Intro Modal (Instructions & But du jeu) */}
       <IntroModal
         isOpen={introOpen}
+        lang={lang}
         onClose={closeIntro}
       />
 
       {/* Story Modal */}
       <StoryModal
         isOpen={storyOpen}
+        lang={lang}
         onClose={() => setStoryOpen(false)}
         collectedJournals={gameState.collectedJournals}
         lighthouseLit={gameState.lighthouseLit}
@@ -488,6 +578,7 @@ function GameScreen() {
       {/* Epilogue Modal */}
       <EpilogueModal
         isOpen={epilogueOpen}
+        lang={lang}
         onClose={() => setEpilogueOpen(false)}
         moveCount={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
         defaultPlayerName={userFirstName}
@@ -496,6 +587,7 @@ function GameScreen() {
       {/* Leaderboard / Podium Modal */}
       <LeaderboardModal
         isOpen={leaderboardOpen}
+        lang={lang}
         onClose={() => setLeaderboardOpen(false)}
         currentMoves={gameState.moveCount || (gameState.dayTurn ? gameState.dayTurn - 1 : 0)}
       />
@@ -503,6 +595,7 @@ function GameScreen() {
       {/* Popup dédié pour l'Embrasement du Phare */}
       <LighthouseModal
         isOpen={lighthouseModalOpen}
+        lang={lang}
         onClose={() => setLighthouseModalOpen(false)}
         onLight={() => sendAction("light_lighthouse")}
         isLighting={isActing}

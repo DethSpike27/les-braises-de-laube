@@ -2,18 +2,24 @@ import React from "react";
 import { CRAFTING_RECIPES } from "../game/crafting";
 import type { Recipe } from "../game/crafting";
 import type { Inventory } from "../game/gameState";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface CraftingPanelProps {
   inventory: Inventory;
+  lang?: Language;
   onCraft: (recipeId: string) => void;
   disabled?: boolean;
 }
 
 export const CraftingPanel: React.FC<CraftingPanelProps> = ({
   inventory,
+  lang = "fr",
   onCraft,
   disabled,
 }) => {
+  const t = translations[lang];
+
   const canCraft = (recipe: Recipe) => {
     const cost = recipe.cost;
     if (cost.wood && inventory.wood < cost.wood) return false;
@@ -58,15 +64,17 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
       >
         <h3 style={{ fontSize: "0.95rem", fontWeight: "600", color: "#fef08a", display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <span>🔨</span>
-          <span>Atelier de Survie & Artisanat</span>
+          <span>{t.craftingTitle}</span>
         </h3>
-        <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>Outils & Structures</span>
+        <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>{t.craftingSubtitle}</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "0.75rem" }}>
         {CRAFTING_RECIPES.map((recipe) => {
           const owned = isAlreadyOwned(recipe.id);
           const craftable = canCraft(recipe);
+          const name = lang === "en" ? recipe.nameEn : recipe.name;
+          const description = lang === "en" ? recipe.descriptionEn : recipe.description;
 
           return (
             <div
@@ -88,16 +96,16 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
                   <span style={{ fontWeight: "600", fontSize: "0.85rem", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "0.35rem" }}>
                     <span>{recipe.icon}</span>
-                    {recipe.name}
+                    {name}
                   </span>
                   {owned && (
                     <span style={{ fontSize: "0.65rem", textTransform: "uppercase", fontWeight: "bold", color: "#34d399", background: "rgba(6, 78, 59, 0.8)", padding: "0.1rem 0.35rem", borderRadius: "0.25rem" }}>
-                      Possédé
+                      {t.craftOwned}
                     </span>
                   )}
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "#94a3b8", lineHeight: "1.35" }}>
-                  {recipe.description}
+                  {description}
                 </p>
               </div>
 
@@ -148,7 +156,7 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                     cursor: craftable && !owned && !disabled ? "pointer" : "not-allowed",
                   }}
                 >
-                  {owned ? "Possédé" : "Fabriquer"}
+                  {owned ? t.craftOwned : t.craftAction}
                 </button>
               </div>
             </div>

@@ -1,7 +1,10 @@
 import React from "react";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface LighthouseModalProps {
   isOpen: boolean;
+  lang?: Language;
   onClose: () => void;
   onLight: () => void;
   isLighting?: boolean;
@@ -9,11 +12,13 @@ interface LighthouseModalProps {
 
 export const LighthouseModal: React.FC<LighthouseModalProps> = ({
   isOpen,
+  lang = "fr",
   onClose,
   onLight,
   isLighting = false,
 }) => {
   if (!isOpen) return null;
+  const t = translations[lang];
 
   return (
     <div
@@ -48,10 +53,10 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
         <div>
           <div style={{ fontSize: "3rem", marginBottom: "0.25rem" }}>🗼✨</div>
           <h2 style={{ fontSize: "1.35rem", fontWeight: "bold", color: "#fef08a" }}>
-            Au Sommet du Phare d'Aube-Céleste
+            {t.lighthouseModalTitle}
           </h2>
           <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "#f59e0b", fontWeight: "bold" }}>
-            Le Rituel de la Flamme Ancienne
+            {t.lighthouseModalSubtitle}
           </div>
         </div>
 
@@ -68,10 +73,10 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
           }}
         >
           <p style={{ marginBottom: "0.5rem" }}>
-            Vous avez gravi les marches usées du Phare. Les <strong>4 fragments de parchemin</strong> s'assemblent sous vos yeux, révélant la formule ancestrale qui réveillera le brasier éteint depuis des décennies.
+            {t.lighthouseModalDesc1}
           </p>
           <p style={{ color: "#fef08a", fontStyle: "italic" }}>
-            Le foyer n'attend plus que votre étincelle pour disperser définitivement l'Hiver Noir et sauver toute la contrée.
+            {t.lighthouseModalDesc2}
           </p>
         </div>
 
@@ -90,7 +95,7 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
               cursor: isLighting ? "not-allowed" : "pointer",
             }}
           >
-            Attendre un instant
+            {t.lighthouseModalWaitBtn}
           </button>
 
           <button
@@ -112,7 +117,7 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
             }}
           >
             <span>🔥</span>
-            <span>{isLighting ? "Embrasement en cours..." : "Embraser le Phare de l'Aube !"}</span>
+            <span>{isLighting ? t.lighthouseModalLighting : t.lighthouseModalLightBtn}</span>
           </button>
         </div>
       </div>

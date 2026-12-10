@@ -1,12 +1,14 @@
 import React, { useState } from "react";
+import type { Language } from "../game/i18n";
 
 interface IntroModalProps {
   isOpen: boolean;
+  lang?: Language;
   onClose: () => void;
   defaultTab?: "prologue" | "rules" | "resources";
 }
 
-export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, defaultTab = "prologue" }) => {
+export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, lang = "fr", onClose, defaultTab = "prologue" }) => {
   const [tab, setTab] = useState<"prologue" | "rules" | "resources">(defaultTab);
 
   React.useEffect(() => {
@@ -16,6 +18,8 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
   }, [isOpen, defaultTab]);
 
   if (!isOpen) return null;
+
+  const isEn = lang === "en";
 
   return (
     <div
@@ -54,10 +58,10 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
             <div style={{ fontSize: "2.2rem" }}>🔥</div>
             <div>
               <h2 style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#fef08a" }}>
-                Les Braises de l'Aube
+                {isEn ? "The Embers of Dawn" : "Les Braises de l'Aube"}
               </h2>
               <p style={{ fontSize: "0.75rem", color: "#f59e0b" }}>
-                Prologue narratif, guide & encyclopédie des ressources
+                {isEn ? "Narrative prologue, manual & survival guide" : "Prologue narratif, guide & encyclopédie des ressources"}
               </p>
             </div>
           </div>
@@ -77,7 +81,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
                 color: tab === "prologue" ? "#fef08a" : "#cbd5e1",
               }}
             >
-              📖 Prologue
+              📖 {isEn ? "Prologue" : "Prologue"}
             </button>
             <button
               onClick={() => setTab("rules")}
@@ -93,7 +97,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
                 color: tab === "rules" ? "#fef08a" : "#cbd5e1",
               }}
             >
-              🎮 Instructions
+              🎮 {isEn ? "Instructions" : "Instructions"}
             </button>
             <button
               onClick={() => setTab("resources")}
@@ -109,7 +113,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
                 color: tab === "resources" ? "#fef08a" : "#cbd5e1",
               }}
             >
-              🪵 Ressources
+              🪵 {isEn ? "Resources" : "Ressources"}
             </button>
           </div>
         </div>
@@ -130,145 +134,90 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
                 boxShadow: "inset 0 0 20px rgba(0,0,0,0.7)",
               }}
             >
-              <p style={{ marginBottom: "0.65rem" }}>
-                « Il fut un temps où la vallée d'Aube-Céleste résonnait du martèlement des forges
-                et du rire des enfants auprès des moulins. Puis survint l'Hiver Noir.
-              </p>
-              <p style={{ marginBottom: "0.65rem" }}>
-                Un blizzard sans âge s'est engouffré par les goulets du nord, étouffant un à un
-                les âtres des maisons et pétrifiant les eaux vives. Face au froid qui dévorait
-                la pierre, les villageois n'ont eu d'autre choix que l'exode, fuyant vers les
-                collines lointaines où nul givre ne peut les atteindre.
-              </p>
-              <p style={{ color: "#fbbf24", fontStyle: "italic", marginBottom: "#0.65rem" }}>
-                Mais avant de partir, ils ont laissé un serment : ils veilleront chaque nuit
-                sur les crêtes. Si le grand Phare au nord venait à se rallumer, ils sauraient
-                que la terre s'est réchauffée.
-              </p>
-              <p>
-                Vous êtes le dernier Veilleur. Vêtu d'un épais manteau et armé d'une torche
-                vacillante, vous pénétrez dans la vallée endormie. Retrouvez les 4 fragments
-                du journal d'exode égarés dans le blizzard, et ravivez le Phare de l'Aube. »
-              </p>
-            </div>
-
-            <div
-              style={{
-                padding: "0.75rem 1rem",
-                borderRadius: "0.5rem",
-                background: "rgba(120, 53, 15, 0.25)",
-                border: "1px solid rgba(245, 158, 11, 0.3)",
-                fontSize: "0.8rem",
-                color: "#cbd5e1",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.6rem",
-              }}
-            >
-              <span style={{ fontSize: "1.2rem" }}>🎯</span>
-              <div>
-                <strong style={{ color: "#fef08a" }}>Votre Mission :</strong> Parcourez la grille 20x20,
-                explorez le brouillard, récoltez des ressources pour survivre, assemblez les 4 fragments
-                et montez au Phare (x:10, y:1).
-              </div>
+              {isEn ? (
+                <>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    "There was a time when the valley of Dawn-Celeste echoed with the ringing of smithies
+                    and the laughter of children beside the millponds. Then came the Black Winter.
+                  </p>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    An ageless blizzard swept through the northern gorges, suffocating hearth after hearth
+                    and petrifying rivers into solid ice. Fleeing the cold that bit into solid stone, the settlers
+                    retreated south into the hills.
+                  </p>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    At the northernmost tip of the valley stands the <strong>Beacon of Dawn</strong>: a colossal obsidian tower.
+                    It is said that whoever rekindles its hearth with the 4 sacred liturgy fragments will banish the mist forever."
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    « Il fut un temps où la vallée d'Aube-Céleste résonnait du martèlement des forges
+                    et du rire des enfants auprès des moulins. Puis survint l'Hiver Noir.
+                  </p>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    Un blizzard sans âge s'est engouffré par les goulets du nord, étouffant un à un
+                    les âtres des maisons et pétrifiant les eaux vives. Face au froid qui dévorait
+                    la pierre, les villageois n'ont eu d'autre choix que l'exode, fuyant vers les
+                    crêtes rocheuses du sud.
+                  </p>
+                  <p style={{ marginBottom: "0.65rem" }}>
+                    Au point le plus septentrional de la vallée s'élève encore le <strong>Phare de l'Aube</strong> :
+                    un antique édifice d'obsidienne. Les légendes content que celui qui saura rassembler
+                    les 4 fragments du parchemin liturgique et embraser son foyer dispersera à jamais la brume mortelle. »
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}
 
         {/* Onglet 2 : Instructions */}
         {tab === "rules" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", fontSize: "0.8rem" }}>
-              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-                <div style={{ color: "#38bdf8", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  🎮 Déplacements
-                </div>
-                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>Clavier : <strong>Flèches</strong> ou <strong>ZQSD / WASD</strong></li>
-                  <li>Souris : <strong>Clic</strong> sur case adjacente</li>
-                  <li>Chaque déplacement consomme 1 Énergie</li>
-                </ul>
-              </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.85rem" }}>
+            <div style={{ background: "rgba(15, 23, 42, 0.7)", border: "1px solid #1e293b", borderRadius: "0.5rem", padding: "0.75rem" }}>
+              <strong style={{ color: "#fbbf24" }}>🎯 {isEn ? "Main Quest :" : "Votre But Ultime :"}</strong>
+              <p style={{ color: "#cbd5e1", marginTop: "0.25rem", lineHeight: "1.4" }}>
+                {isEn
+                  ? "Explore the 20x20 valley, retrieve the 4 missing fragments (📜), cross the river with wooden bridges, and ignite the Lighthouse (🗼) in as few moves as possible!"
+                  : "Explorez la vallée 20x20, retrouvez les 4 fragments (📜), traversez la rivière avec des ponts et embrasez le grand Phare (🗼) en un minimum de déplacements !"}
+              </p>
+            </div>
 
-              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-                <div style={{ color: "#34d399", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  ⛏️ Récolte & Terres Gelées
-                </div>
-                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>Touche <strong>E</strong>, <strong>Espace</strong> ou clic sur soi (-2 Énergie)</li>
-                  <li><strong>~30% des cases sont stériles</strong> (dévastées par le gel)</li>
-                  <li>Les cases fertiles portent un éclat ou des fruits</li>
-                  <li>Créez des outils pour doubler le rendement</li>
-                </ul>
-              </div>
-
-              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-                <div style={{ color: "#fbbf24", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  🌫️ Torche & Bourrasques
-                </div>
-                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>La torche offre +2 cases de vision mais <strong>peut s'éteindre sous le vent</strong></li>
-                  <li>Rallumez-la sur un <strong>Feu de camp</strong> ou fabriquez-en une</li>
-                  <li>La <strong>Lanterne Éternelle</strong> en fer résiste à tout blizzard</li>
-                  <li>Plantez des <strong>Balises (🚩)</strong> visibles à travers la brume</li>
-                </ul>
-              </div>
-
-              <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid #334155", borderRadius: "0.5rem", padding: "0.75rem" }}>
-                <div style={{ color: "#f43f5e", fontWeight: "bold", marginBottom: "0.35rem" }}>
-                  ❄️ Chaleur & Hypothermie
-                </div>
-                <ul style={{ paddingLeft: "1.1rem", display: "flex", flexDirection: "column", gap: "0.25rem", color: "#cbd5e1" }}>
-                  <li>Le froid ronge votre chaleur (-3 Chaleur sur cases arides/ponts)</li>
-                  <li><strong>Hypothermie (0% Chaleur)</strong> : coût en énergie doublé + dégâts de froid !</li>
-                  <li>Les ruines abritent des <strong>Caches de vivres</strong> secrètes</li>
-                  <li>Les feux restaurent 100% de Chaleur et +40 Énergie</li>
-                </ul>
-              </div>
+            <div style={{ background: "rgba(15, 23, 42, 0.7)", border: "1px solid #1e293b", borderRadius: "0.5rem", padding: "0.75rem" }}>
+              <strong style={{ color: "#f97316" }}>🔥 {isEn ? "Survival & Warmth :" : "Survie & Gestion du Froid :"}</strong>
+              <p style={{ color: "#cbd5e1", marginTop: "0.25rem", lineHeight: "1.4" }}>
+                {isEn
+                  ? "Your flaming torch shields you from the cold and grants sight. If a gust blows it out, craft a new one or pitch a campfire (+40 Energy, 100% Warmth). Severe hypothermia costs 3 energy per step!"
+                  : "Votre torche vous protège du froid et éclaire à 2 cases. Si le vent l'éteint, allumez un feu de camp (+40 Énergie, 100% Chaleur). L'hypothermie sévère vous coûte 3 énergie par pas !"}
+              </p>
             </div>
           </div>
         )}
 
-        {/* Onglet 3 : Guide des Ressources & Usages */}
+        {/* Onglet 3 : Ressources */}
         {tab === "resources" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", fontSize: "0.8rem" }}>
-            <div style={{ padding: "0.5rem 0.75rem", background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.4)", borderRadius: "0.5rem", color: "#fca5a5" }}>
-              ❄️ <strong>Attention au Gel :</strong> Environ 30% des cases sont des friches mortes (sans ressources exploitables). Observez bien le visuel des cases : les gisements fertiles brillent d'un point doré, blanc, bleu ou de baies rouges.
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(6, 78, 59, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#34d399", fontWeight: "bold", marginBottom: "0.25rem" }}>
-                <span>🪵 Bois (Forêts)</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", fontSize: "0.82rem" }}>
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(16, 185, 129, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ color: "#34d399", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                🪵 {isEn ? "Wood (Forests)" : "Bois (Forêts)"}
               </div>
               <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
-                Essentiel pour ériger des <strong>Feux de camp</strong> (+40 Énergie), fabriquer des <strong>Ponts en bois</strong> pour franchir la rivière, et façonner les manches d'outils (Hache, Pioche, Torche).
+                {isEn
+                  ? "Used to build Campfires, Bridges across the river, and tool handles."
+                  : "Sert à dresser des Feux de camp, construire des Ponts pour traverser la rivière et fabriquer vos manches d'outils."}
               </p>
             </div>
 
-            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(71, 85, 105, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#94a3b8", fontWeight: "bold", marginBottom: "0.25rem" }}>
-                <span>🪨 Pierre (Roches & Ruines)</span>
+            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(148, 163, 184, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
+              <div style={{ color: "#cbd5e1", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                🪨 {isEn ? "Stone & Iron (Rocks & Ruins)" : "Pierre & Fer (Roches & Ruines)"}
               </div>
               <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
-                Sert à confectionner la <strong>Hache en pierre</strong> (qui double la récolte de bois !) et à consolider le cercle de protection des feux de camp.
-              </p>
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(59, 130, 246, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#60a5fa", fontWeight: "bold", marginBottom: "0.25rem" }}>
-                <span>⛏️ Fer (Ruines & Veines de Roche)</span>
-              </div>
-              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
-                Permet de forger la <strong>Pioche en fer</strong> (double la pierre et extrait du fer pur) ainsi que la <strong>Lanterne Éternelle</strong> (vision 2 cases permanente).
-              </p>
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.8)", border: "1px solid rgba(217, 119, 6, 0.6)", borderRadius: "0.5rem", padding: "0.65rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#fbbf24", fontWeight: "bold", marginBottom: "0.25rem" }}>
-                <span>🌾 Fibres & 🫐 Baies (Clairières)</span>
-              </div>
-              <p style={{ color: "#cbd5e1", lineHeight: "1.4" }}>
-                Les <strong>Fibres</strong> servent de cordage pour tous les outils, ponts et mèches. Les <strong>Baies</strong> se dégustent en collation pour récupérer instantanément <strong>+15 Énergie</strong> sans feu.
+                {isEn
+                  ? "Craft the Stone Axe (wood x2), Iron Pickaxe, and the windproof Eternal Lantern."
+                  : "Permet de fabriquer la Hache en pierre (bois x2), la Pioche en fer et la Lanterne Éternelle coupe-vent."}
               </p>
             </div>
           </div>
@@ -291,7 +240,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({ isOpen, onClose, default
             textAlign: "center",
           }}
         >
-          Entrer dans la Vallée
+          {isEn ? "Enter the Valley" : "Entrer dans la Vallée"}
         </button>
       </div>
     </div>

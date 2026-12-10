@@ -1,10 +1,15 @@
 import React from "react";
+import type { Language } from "../game/i18n";
+import { translations } from "../game/i18n";
 
 interface GameLogProps {
   logs: string[];
+  lang?: Language;
 }
 
-export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
+export const GameLog: React.FC<GameLogProps> = ({ logs, lang = "fr" }) => {
+  const t = translations[lang];
+
   return (
     <div
       style={{
@@ -28,9 +33,9 @@ export const GameLog: React.FC<GameLogProps> = ({ logs }) => {
       >
         <span style={{ fontSize: "0.8rem", fontWeight: "bold", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fbbf24", display: "flex", alignItems: "center", gap: "0.4rem" }}>
           <span>📜</span>
-          <span>Journal de Bord de l'Expédition</span>
+          <span>{t.logTitle}</span>
         </span>
-        <span style={{ fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>Dernières observations</span>
+        <span style={{ fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>{t.logSubtitle}</span>
       </div>
 
       <div
