@@ -420,10 +420,7 @@ export function loadLocalLeaderboard() {
   } catch (e) {
     console.error(e);
   }
-  return [
-    { id: 1, player_name: "Marc", moves: 42, created_at: Date.now() - 3600000 },
-    { id: 2, player_name: "Gardienne de l'Aube", moves: 54, created_at: Date.now() - 86400000 },
-  ];
+  return [];
 }
 
 export function saveLocalScore(name: string, moves: number) {
