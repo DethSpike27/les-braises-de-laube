@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
-import { loadLocalLeaderboard, saveLocalScore, fetchGlobalOrLocalLeaderboard } from "../game/localEngine";
+import { loadLocalLeaderboard, saveLocalScore, fetchGlobalOrLocalLeaderboard, saveGlobalScore } from "../game/localEngine";
 
 interface LeaderboardEntry {
   id: number;
@@ -91,8 +91,8 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
       }
       throw new Error("API non disponible");
     } catch (e) {
-      // Sauvegarde locale
-      const updatedScores = saveLocalScore(name, moveCount);
+      // Sauvegarde Firebase en 1 clic + fallback local
+      const updatedScores = await saveGlobalScore(name, moveCount);
       if (name.trim()) {
         localStorage.setItem("braises_player_name", name.trim());
       }
@@ -234,35 +234,9 @@ export const EpilogueModal: React.FC<EpilogueModalProps> = ({
           </div>
 
           {saveSuccess && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-              <div style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.3rem" }}>
-                <span>✅</span>
-                <span>{t.epilogueSuccessNotice}</span>
-              </div>
-              <a
-                href={`https://github.com/DethSpike27/les-braises-de-laube/issues/new?title=${encodeURIComponent("Score: " + (name.trim() || "Voyageur") + " - " + moveCount + " pas")}&body=${encodeURIComponent("PLAYER: " + (name.trim() || "Voyageur") + "\nMOVES: " + moveCount)}&labels=score`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.4rem",
-                  padding: "0.45rem 0.75rem",
-                  borderRadius: "0.375rem",
-                  background: "rgba(245, 158, 11, 0.2)",
-                  border: "1px solid #f59e0b",
-                  color: "#fef08a",
-                  fontSize: "0.75rem",
-                  fontWeight: "bold",
-                  textDecoration: "none",
-                  cursor: "pointer",
-                }}
-              >
-                <span>🌍</span>
-                <span>{lang === "fr" ? "Publier au Panthéon Mondial (GitHub)" : "Submit to Global Leaderboard"}</span>
-                <span>↗</span>
-              </a>
+            <div style={{ fontSize: "0.75rem", color: "#34d399", fontWeight: "600", display: "flex", alignItems: "center", gap: "0.3rem" }}>
+              <span>✅</span>
+              <span>{t.epilogueSuccessNotice}</span>
             </div>
           )}
         </div>

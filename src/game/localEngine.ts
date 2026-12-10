@@ -413,23 +413,57 @@ export function processGameActionLocally(
 }
 
 const LEADERBOARD_KEY = "braises_leaderboard_v2";
+const FIREBASE_DB_URL = "https://les-braises-de-laube-default-rtdb.firebaseio.com/scores.json";
 
 export async function fetchGlobalOrLocalLeaderboard(): Promise<any[]> {
-  // 1. Essayer d'abord l'API Gizmos ou le fichier scores.json de GitHub Pages
+  // 1. Essayer Firebase Realtime Database
   try {
-    const res = await fetch("./scores.json?t=" + Date.now());
+    const res = await fetch(FIREBASE_DB_URL);
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        return data;
+      if (data && typeof data === "object") {
+        const list = Object.entries(data).map(([key, val]: [string, any]) => ({
+          id: key,
+          player_name: val.player_name || "Voyageur",
+          moves: Number(val.moves) || 999,
+          created_at: val.created_at || Date.now(),
+        }));
+        list.sort((a, b) => a.moves - b.moves);
+        return list.slice(0, 25);
       }
     }
   } catch (e) {
-    // Continuer vers fallback
+    // Si hors-ligne ou erreur, passer au stockage local
   }
 
-  // 2. Si pas de scores mondiaux encore ou échec réseau, charger le stockage local
+  // 2. Fallback stockage local si échec réseau
   return loadLocalLeaderboard();
+}
+
+export async function saveGlobalScore(name: string, moves: number): Promise<any[]> {
+  const cleanName = (name || "Voyageur").trim().slice(0, 30);
+  
+  // Toujours sauvegarder en local d'abord
+  const localList = saveLocalScore(cleanName, moves);
+
+  // Puis pousser vers Firebase Realtime Database
+  try {
+    await fetch(FIREBASE_DB_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        player_name: cleanName,
+        moves,
+        created_at: Date.now(),
+      }),
+    });
+    // Rafraîchir les scores mondiaux
+    return await fetchGlobalOrLocalLeaderboard();
+  } catch (e) {
+    console.warn("Échec de la publication Firebase, score gardé en local:", e);
+  }
+
+  return localList;
 }
 
 export function loadLocalLeaderboard() {
