@@ -46,7 +46,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish, lang = "fr
     >
       {/* Image de splash en haute résolution adaptée à l'écran */}
       <img
-        src="/splash.jpeg"
+        src="./splash.jpeg"
         alt="Les Braises de l'Aube - The Embers of Dawn"
         style={{
           width: "100%",
