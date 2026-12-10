@@ -253,8 +253,13 @@ export const Route = createFileRoute("/api/game")({
             // Révéler le brouillard
             revealTiles(nx, ny);
 
+            if (!state.heardNotesNearby) {
+              state.heardNotesNearby = [];
+            }
+
             // Indice sensoriel de proximité des fragments de journal :
             // Si le joueur est à 3 cases ou moins (Manhattan) d'un fragment non encore collecté
+            // et qu'il ne l'a pas déjà entendu
             for (let jid = 1; jid <= 4; jid++) {
               if (state.collectedJournals.includes(jid)) continue;
               // Trouver la tuile du journal
@@ -262,11 +267,14 @@ export const Route = createFileRoute("/api/game")({
                 if (t.biome === "journal" && t.journalId === jid) {
                   const dist = Math.abs(t.x - nx) + Math.abs(t.y - ny);
                   if (dist > 0 && dist <= 3) {
-                    const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
-                    const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
-                    const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
-                    // Afficher un indice sonore / visuel discret
-                    appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                    if (!state.heardNotesNearby.includes(jid)) {
+                      state.heardNotesNearby.push(jid);
+                      const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
+                      const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
+                      const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
+                      // Afficher un indice sonore / visuel discret une seule fois
+                      appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                    }
                   }
                   break;
                 }
