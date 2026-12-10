@@ -36,60 +36,89 @@ export const TileIcon: React.FC<TileIconProps> = ({
     >
       {/* Base Biome Graphic */}
       {biome === "forest" && (
-        <svg viewBox="0 0 32 32" style={{ width: "80%", height: "80%", color: "#059669" }}>
+        <svg viewBox="0 0 32 32" style={{ width: "85%", height: "85%", color: remaining > 0 ? "#10b981" : "#475569" }}>
+          {/* Arbre : vert éclatant si ressources, gris/terne dénudé si stérile/épuisé */}
           <path
             d="M16 3 L10 12 L13 12 L8 19 L12 19 L6 26 L14 26 L14 30 L18 30 L18 26 L26 26 L20 19 L24 19 L19 12 L22 12 Z"
             fill="currentColor"
-            opacity={remaining > 0 ? 0.95 : 0.3}
+            opacity={remaining > 0 ? 0.95 : 0.25}
           />
-          {remaining > 0 && <circle cx="16" cy="14" r="1.5" fill="#fef08a" opacity="0.6" />}
+          {remaining > 0 ? (
+            <>
+              {/* Éclat d'or / bois ressource visible */}
+              <circle cx="16" cy="14" r="2.2" fill="#fde047" />
+              <circle cx="12" cy="21" r="1.6" fill="#f59e0b" />
+              <circle cx="20" cy="21" r="1.6" fill="#f59e0b" />
+            </>
+          ) : (
+            /* Croix / givre sur arbre mort/dépouillé */
+            <path d="M12 15 L20 23 M20 15 L12 23" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
+          )}
         </svg>
       )}
 
       {biome === "rock" && (
-        <svg viewBox="0 0 32 32" style={{ width: "80%", height: "80%", color: "#94a3b8" }}>
+        <svg viewBox="0 0 32 32" style={{ width: "85%", height: "85%", color: remaining > 0 ? "#cbd5e1" : "#475569" }}>
           <polygon
             points="6,27 12,11 20,8 27,27"
             fill="currentColor"
-            opacity={remaining > 0 ? 0.95 : 0.35}
+            opacity={remaining > 0 ? 0.95 : 0.25}
           />
           <polygon
             points="12,11 20,8 18,27 11,27"
-            fill="#64748b"
-            opacity={remaining > 0 ? 0.8 : 0.2}
+            fill={remaining > 0 ? "#94a3b8" : "#334155"}
+            opacity={remaining > 0 ? 0.85 : 0.2}
           />
-          {remaining > 0 && <polygon points="17,14 22,17 19,21" fill="#f1f5f9" opacity="0.7" />}
+          {remaining > 0 ? (
+            <>
+              {/* Éclat scintillant de minerai blanc / fer argenté */}
+              <polygon points="16,13 22,17 19,22" fill="#38bdf8" opacity="0.9" />
+              <circle cx="14" cy="18" r="1.5" fill="#f8fafc" />
+            </>
+          ) : (
+            <line x1="12" y1="18" x2="20" y2="24" stroke="#64748b" strokeWidth="1.5" opacity="0.4" />
+          )}
         </svg>
       )}
 
       {biome === "clearing" && (
-        <svg viewBox="0 0 32 32" style={{ width: "80%", height: "80%", color: "#f59e0b" }}>
+        <svg viewBox="0 0 32 32" style={{ width: "85%", height: "85%", color: remaining > 0 ? "#f59e0b" : "#475569" }}>
           <path
             d="M7 26 C7 20, 11 15, 16 14 C21 15, 25 20, 25 26"
             stroke="currentColor"
             strokeWidth="2.5"
             strokeLinecap="round"
             fill="none"
-            opacity="0.8"
+            opacity={remaining > 0 ? 0.9 : 0.25}
           />
-          {remaining > 0 && (
+          {remaining > 0 ? (
             <>
-              <circle cx="11" cy="18" r="2.2" fill="#ef4444" />
-              <circle cx="16" cy="12" r="2.2" fill="#ef4444" />
-              <circle cx="21" cy="17" r="2.2" fill="#ef4444" />
+              {/* Baies rouges juteuses bien visibles */}
+              <circle cx="11" cy="17" r="2.5" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.5" />
+              <circle cx="16" cy="11" r="2.5" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.5" />
+              <circle cx="21" cy="16" r="2.5" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.5" />
             </>
+          ) : (
+            /* Herbe desséchée/blanchie */
+            <line x1="11" y1="22" x2="21" y2="22" stroke="#64748b" strokeWidth="1.5" strokeDasharray="2 2" opacity="0.4" />
           )}
         </svg>
       )}
 
       {biome === "ruins" && (
-        <svg viewBox="0 0 32 32" style={{ width: "80%", height: "80%", color: "#a8a29e" }}>
-          <rect x="7" y="24" width="18" height="4" fill="#a8a29e" />
-          <rect x="9" y="12" width="4" height="12" fill="#78716c" />
-          <rect x="19" y="17" width="4" height="7" fill="#78716c" />
-          <polygon points="7,10 15,10 11,6" fill="#a8a29e" />
-          {remaining > 0 && (
-            <circle cx="21" cy="14" r="1.8" fill="#38bdf8" />
+        <svg viewBox="0 0 32 32" style={{ width: "85%", height: "85%", color: remaining > 0 ? "#e2e8f0" : "#475569" }}>
+          <rect x="7" y="24" width="18" height="4" fill={remaining > 0 ? "#a8a29e" : "#44403c"} opacity={remaining > 0 ? 0.95 : 0.3} />
+          <rect x="9" y="12" width="4" height="12" fill={remaining > 0 ? "#78716c" : "#292524"} opacity={remaining > 0 ? 0.95 : 0.3} />
+          <rect x="19" y="17" width="4" height="7" fill={remaining > 0 ? "#78716c" : "#292524"} opacity={remaining > 0 ? 0.95 : 0.3} />
+          <polygon points="7,10 15,10 11,6" fill={remaining > 0 ? "#a8a29e" : "#44403c"} opacity={remaining > 0 ? 0.95 : 0.3} />
+          {remaining > 0 ? (
+            /* Éclat d'artefact ou coffre scintillant */
+            <>
+              <circle cx="21" cy="14" r="2.2" fill="#c084fc" />
+              <circle cx="11" cy="8" r="1.5" fill="#38bdf8" />
+            </>
+          ) : (
+            <line x1="11" y1="16" x2="21" y2="20" stroke="#64748b" strokeWidth="1.5" opacity="0.4" />
           )}
         </svg>
       )}

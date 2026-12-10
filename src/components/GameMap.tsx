@@ -27,8 +27,14 @@ const MemoizedTile = React.memo<TileItemProps>(({
   onClick,
 }) => {
   let biomeClass = "tile-rock";
+  const hasResources = (tile?.resourceRemaining ?? 0) > 0;
   if (isVisible && tile) {
     biomeClass = `tile-${tile.biome}`;
+    if (!hasResources && ["forest", "rock", "clearing", "ruins"].includes(tile.biome)) {
+      biomeClass += " tile-depleted";
+    } else if (hasResources && ["forest", "rock", "clearing", "ruins"].includes(tile.biome)) {
+      biomeClass += " tile-rich";
+    }
     if (tile.biome === "lighthouse" && lighthouseLit) {
       biomeClass += " lit";
     }
@@ -50,6 +56,7 @@ const MemoizedTile = React.memo<TileItemProps>(({
       {isVisible && tile ? (
         <TileIcon
           biome={tile.biome}
+          remaining={tile.resourceRemaining}
           isLitLighthouse={x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && lighthouseLit}
           hasCampfire={tile.hasCampfire}
           hasBeacon={tile.hasBeacon}

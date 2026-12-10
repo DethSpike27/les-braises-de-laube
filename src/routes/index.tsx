@@ -392,48 +392,154 @@ function GameScreen() {
             </div>
           </div>
 
-          {/* Bouton pour entrer dans l'expédition */}
-          <button
-            onClick={handleStartGame}
-            disabled={loading && !gameState}
-            style={{
-              width: "100%",
-              maxWidth: "340px",
-              padding: "0.85rem 1.5rem",
-              borderRadius: "0.6rem",
-              fontSize: "1rem",
-              fontWeight: "bold",
-              border: "none",
-              background: "linear-gradient(90deg, #f59e0b, #eab308)",
-              color: "#0f172a",
-              cursor: loading && !gameState ? "wait" : "pointer",
-              boxShadow: "0 0 25px rgba(245, 158, 11, 0.5)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "0.5rem",
-              transition: "transform 0.15s ease",
-            }}
-          >
-            <span>🧭</span>
-            <span>
-              {loading && !gameState
-                ? (isEn ? "Kindling the embers..." : "Éveil des braises...")
-                : (isEn ? "Start Expedition" : "Lancer l'Expédition")}
-            </span>
-          </button>
+          {/* Bouton pour entrer dans l'expédition ou message d'erreur si la connexion a échoué */}
+          {error ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "center", width: "100%", maxWidth: "340px" }}>
+              <span style={{ color: "#f87171", fontSize: "0.85rem" }}>
+                {isEn ? "Failed to connect to the valley:" : "Impossible de joindre la vallée :"} {error}
+              </span>
+              <button
+                onClick={loadGame}
+                style={{
+                  width: "100%",
+                  padding: "0.75rem 1.25rem",
+                  borderRadius: "0.5rem",
+                  background: "#334155",
+                  border: "1px solid #64748b",
+                  color: "#f8fafc",
+                  fontSize: "0.9rem",
+                  fontWeight: "bold",
+                  cursor: "pointer",
+                }}
+              >
+                🔄 {isEn ? "Retry Connection" : "Réessayer la connexion"}
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={handleStartGame}
+              disabled={loading && !gameState}
+              style={{
+                width: "100%",
+                maxWidth: "340px",
+                padding: "0.85rem 1.5rem",
+                borderRadius: "0.6rem",
+                fontSize: "1rem",
+                fontWeight: "bold",
+                border: "none",
+                background: "linear-gradient(90deg, #f59e0b, #eab308)",
+                color: "#0f172a",
+                cursor: loading && !gameState ? "wait" : "pointer",
+                boxShadow: "0 0 25px rgba(245, 158, 11, 0.5)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.5rem",
+                transition: "transform 0.15s ease",
+                opacity: loading && !gameState ? 0.75 : 1,
+              }}
+            >
+              <span>🧭</span>
+              <span>
+                {loading && !gameState
+                  ? (isEn ? "Kindling the embers..." : "Éveil des braises...")
+                  : (isEn ? "Start Expedition" : "Lancer l'Expédition")}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
   if (error || !gameState) {
+    const isEn = lang === "en";
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center", color: "#f87171" }}>
-          <p>Erreur: {error}</p>
-          <button onClick={loadGame} style={{ marginTop: "1rem", padding: "0.5rem 1rem", background: "#334155", color: "#fff", border: "none", borderRadius: "0.375rem" }}>
-            Réessayer
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "1.5rem",
+          background: "radial-gradient(ellipse at center, #171d2b 0%, #070a10 75%)",
+          color: "#f1f5f9",
+          position: "relative",
+        }}
+      >
+        {/* Sélecteur de langue toujours disponible même en cas d'erreur de réseau */}
+        <div style={{ position: "absolute", top: "1.5rem", right: "1.5rem", display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "2px" }}>
+          <button
+            onClick={() => switchLanguage("fr")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "fr" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "fr" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            Français
+          </button>
+          <button
+            onClick={() => switchLanguage("en")}
+            style={{
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.8rem",
+              fontWeight: "bold",
+              border: "none",
+              background: lang === "en" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+              color: lang === "en" ? "#0f172a" : "#94a3b8",
+              cursor: "pointer",
+              borderRadius: "0.25rem",
+            }}
+          >
+            English
+          </button>
+        </div>
+
+        <div
+          style={{
+            maxWidth: "460px",
+            width: "100%",
+            backgroundColor: "rgba(15, 23, 42, 0.95)",
+            border: "1px solid rgba(239, 68, 68, 0.5)",
+            borderRadius: "1rem",
+            padding: "2rem",
+            boxShadow: "0 0 30px rgba(0, 0, 0, 0.7)",
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "1rem",
+          }}
+        >
+          <div style={{ fontSize: "2.5rem" }}>❄️</div>
+          <h2 style={{ fontSize: "1.2rem", color: "#fca5a5", fontWeight: "bold" }}>
+            {isEn ? "Connection to the valley interrupted" : "Connexion à la vallée interrompue"}
+          </h2>
+          <p style={{ fontSize: "0.85rem", color: "#94a3b8", lineHeight: "1.5" }}>
+            {error || (isEn ? "The game data is taking longer than expected to load." : "Les données de jeu mettent plus de temps que prévu à charger.")}
+          </p>
+          <button
+            onClick={loadGame}
+            style={{
+              marginTop: "0.5rem",
+              padding: "0.75rem 1.5rem",
+              background: "linear-gradient(90deg, #f59e0b, #d97706)",
+              color: "#0f172a",
+              fontWeight: "bold",
+              border: "none",
+              borderRadius: "0.5rem",
+              cursor: "pointer",
+              boxShadow: "0 0 15px rgba(245, 158, 11, 0.4)",
+            }}
+          >
+            🔄 {isEn ? "Retry" : "Réessayer"}
           </button>
         </div>
       </div>
