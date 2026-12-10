@@ -37,21 +37,11 @@ function GameScreen() {
     return "fr";
   });
 
-  // Écran d'ouverture cinématique avec l'image (minimum 5 secondes puis bouton ✕)
-  const [showSplash, setShowSplash] = useState(() => {
-    if (typeof window !== "undefined") {
-      return sessionStorage.getItem("braises_splash_shown") !== "true";
-    }
-    return true;
-  });
+  // Écran d'ouverture cinématique avec l'image : toujours affiché au chargement/rechargement (5 secondes min. puis bouton ✕)
+  const [showSplash, setShowSplash] = useState(true);
 
   // Par défaut au lancement : ouvrir la grande page narrative d'introduction / règles
-  const [introOpen, setIntroOpen] = useState(() => {
-    if (typeof window !== "undefined") {
-      return sessionStorage.getItem("braises_intro_dismissed") !== "true";
-    }
-    return true;
-  });
+  const [introOpen, setIntroOpen] = useState(true);
 
   const [storyOpen, setStoryOpen] = useState(false);
   const [selectedStoryFragmentId, setSelectedStoryFragmentId] = useState<number | undefined>(undefined);
@@ -97,9 +87,6 @@ function GameScreen() {
 
   const handleFinishSplash = () => {
     setShowSplash(false);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("braises_splash_shown", "true");
-    }
     sounds.startAmbientWind();
     setIntroOpen(true);
   };
@@ -107,9 +94,6 @@ function GameScreen() {
   const closeIntro = () => {
     sounds.startAmbientWind();
     setIntroOpen(false);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("braises_intro_dismissed", "true");
-    }
   };
 
   // Action générique vers l'API avec Optimistic UI pour le déplacement
