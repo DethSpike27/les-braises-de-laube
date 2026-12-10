@@ -79,7 +79,6 @@ interface GameMapProps {
   collectedJournals: number[];
   onTileClick: (x: number, y: number) => void;
   isBlizzard?: boolean;
-  hasTorchOrCampfire?: boolean;
 }
 
 export const GameMap: React.FC<GameMapProps> = ({
@@ -91,7 +90,6 @@ export const GameMap: React.FC<GameMapProps> = ({
   collectedJournals,
   onTileClick,
   isBlizzard = false,
-  hasTorchOrCampfire = true,
 }) => {
   const elements = [];
 
@@ -125,10 +123,7 @@ export const GameMap: React.FC<GameMapProps> = ({
 
   return (
     <div className="map-card" style={{ position: "relative" }}>
-      <WeatherOverlay
-        isBlizzard={isBlizzard}
-        hasTorchOrCampfire={hasTorchOrCampfire}
-      />
+      <WeatherOverlay isBlizzard={isBlizzard} />
       <div className="map-grid">
         {elements}
       </div>

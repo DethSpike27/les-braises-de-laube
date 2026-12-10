@@ -616,7 +616,6 @@ function GameScreen() {
             collectedJournals={gameState.collectedJournals}
             onTileClick={handleTileClick}
             isBlizzard={gameState.isBlizzard}
-            hasTorchOrCampfire={Boolean(gameState.inventory.hasTorch || gameState.inventory.lantern || gameState.inventory.emberTorch || currentTile?.hasCampfire)}
           />
 
           {/* Direct Controls for mobile / touch (avec support des 8 directions) */}
