@@ -202,31 +202,41 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "0.5rem", fontWeight: "bold" }}>
           {t.resourcesTitle}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.5rem", textAlign: "center" }}>
-          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
-            <div style={{ fontSize: "1.2rem" }}>🪵</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.wood}</div>
-            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.wood}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: "0.5rem" }}>
+          <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>🪵</span>
+              <span style={{ fontSize: "0.78rem", color: "#cbd5e1", fontWeight: "500" }}>{t.wood}</span>
+            </div>
+            <span style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#fef08a", fontFamily: "monospace" }}>{inventory.wood}</span>
           </div>
-          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
-            <div style={{ fontSize: "1.2rem" }}>🪨</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.stone}</div>
-            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.stone}</div>
+          <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>🪨</span>
+              <span style={{ fontSize: "0.78rem", color: "#cbd5e1", fontWeight: "500" }}>{t.stone}</span>
+            </div>
+            <span style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#fef08a", fontFamily: "monospace" }}>{inventory.stone}</span>
           </div>
-          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
-            <div style={{ fontSize: "1.2rem" }}>⛏️</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.iron}</div>
-            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.iron}</div>
+          <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>⛏️</span>
+              <span style={{ fontSize: "0.78rem", color: "#cbd5e1", fontWeight: "500" }}>{t.iron}</span>
+            </div>
+            <span style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#fef08a", fontFamily: "monospace" }}>{inventory.iron}</span>
           </div>
-          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
-            <div style={{ fontSize: "1.2rem" }}>🌾</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.fibers}</div>
-            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.fibers}</div>
+          <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>🌾</span>
+              <span style={{ fontSize: "0.78rem", color: "#cbd5e1", fontWeight: "500" }}>{t.fibers}</span>
+            </div>
+            <span style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#fef08a", fontFamily: "monospace" }}>{inventory.fibers}</span>
           </div>
-          <div style={{ padding: "0.45rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b" }}>
-            <div style={{ fontSize: "1.2rem" }}>🫐</div>
-            <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.15rem" }}>{t.berries}</div>
-            <div style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#f1f5f9" }}>{inventory.berries}</div>
+          <div style={{ padding: "0.35rem 0.5rem", borderRadius: "0.375rem", background: "#0f172a", border: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.35rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span style={{ fontSize: "1.1rem" }}>🫐</span>
+              <span style={{ fontSize: "0.78rem", color: "#cbd5e1", fontWeight: "500" }}>{t.berries}</span>
+            </div>
+            <span style={{ fontWeight: "bold", fontSize: "0.95rem", color: "#fef08a", fontFamily: "monospace" }}>{inventory.berries}</span>
           </div>
         </div>
 

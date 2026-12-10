@@ -33,7 +33,8 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
     if (recipe.id === "lantern" && inventory.lantern) return false;
     if (recipe.id === "snowshoes" && inventory.snowshoes) return false;
     if (recipe.id === "winter_cloak" && inventory.winterCloak) return false;
-    if (recipe.id === "ember_torch" && inventory.emberTorch) return false;
+    if (recipe.id === "ember_torch" && (inventory.emberTorch || inventory.lantern)) return false;
+    if (recipe.id === "torch" && (inventory.emberTorch || inventory.lantern)) return false;
 
     return true;
   };
@@ -45,6 +46,12 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
     if (id === "snowshoes") return inventory.snowshoes;
     if (id === "winter_cloak") return inventory.winterCloak;
     if (id === "ember_torch") return inventory.emberTorch;
+    return false;
+  };
+
+  const isObsolete = (id: string) => {
+    if (id === "ember_torch" && inventory.lantern) return true;
+    if (id === "torch" && (inventory.emberTorch || inventory.lantern)) return true;
     return false;
   };
 
@@ -78,7 +85,8 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "0.75rem" }}>
         {CRAFTING_RECIPES.map((recipe) => {
           const owned = isAlreadyOwned(recipe.id);
-          const craftable = canCraft(recipe);
+          const obsolete = isObsolete(recipe.id);
+          const craftable = canCraft(recipe) && !obsolete;
           const name = lang === "en" ? recipe.nameEn : recipe.name;
           const description = lang === "en" ? recipe.descriptionEn : recipe.description;
 
@@ -89,9 +97,9 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                 padding: "0.75rem",
                 borderRadius: "0.5rem",
                 border: "1px solid",
-                borderColor: owned ? "rgba(6, 78, 59, 0.5)" : craftable ? "rgba(217, 119, 6, 0.4)" : "#1e293b",
-                backgroundColor: owned ? "rgba(2, 44, 34, 0.3)" : craftable ? "rgba(30, 41, 59, 0.6)" : "rgba(10, 14, 23, 0.6)",
-                opacity: owned ? 0.75 : craftable ? 1 : 0.65,
+                borderColor: owned ? "rgba(6, 78, 59, 0.5)" : obsolete ? "rgba(71, 85, 105, 0.3)" : craftable ? "rgba(217, 119, 6, 0.4)" : "#1e293b",
+                backgroundColor: owned ? "rgba(2, 44, 34, 0.3)" : obsolete ? "rgba(15, 23, 42, 0.4)" : craftable ? "rgba(30, 41, 59, 0.6)" : "rgba(10, 14, 23, 0.6)",
+                opacity: owned ? 0.75 : obsolete ? 0.4 : craftable ? 1 : 0.65,
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -100,17 +108,21 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                  <span style={{ fontWeight: "600", fontSize: "0.85rem", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                  <span style={{ fontWeight: "600", fontSize: "0.85rem", color: obsolete ? "#64748b" : "#f1f5f9", display: "flex", alignItems: "center", gap: "0.35rem" }}>
                     <span>{recipe.icon}</span>
                     {name}
                   </span>
-                  {owned && (
+                  {owned ? (
                     <span style={{ fontSize: "0.65rem", textTransform: "uppercase", fontWeight: "bold", color: "#34d399", background: "rgba(6, 78, 59, 0.8)", padding: "0.1rem 0.35rem", borderRadius: "0.25rem" }}>
                       {t.craftOwned}
                     </span>
-                  )}
+                  ) : obsolete ? (
+                    <span style={{ fontSize: "0.62rem", textTransform: "uppercase", fontWeight: "bold", color: "#94a3b8", background: "rgba(30, 41, 59, 0.9)", border: "1px solid #475569", padding: "0.1rem 0.35rem", borderRadius: "0.25rem" }}>
+                      {lang === "fr" ? "Surclassé" : "Outranked"}
+                    </span>
+                  ) : null}
                 </div>
-                <p style={{ fontSize: "0.75rem", color: "#94a3b8", lineHeight: "1.35" }}>
+                <p style={{ fontSize: "0.75rem", color: obsolete ? "#475569" : "#94a3b8", lineHeight: "1.35" }}>
                   {description}
                 </p>
               </div>
@@ -146,7 +158,7 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
 
                 <button
                   onClick={() => onCraft(recipe.id)}
-                  disabled={!craftable || owned || disabled}
+                  disabled={!craftable || owned || obsolete || disabled}
                   style={{
                     padding: "0.3rem 0.75rem",
                     borderRadius: "0.375rem",
@@ -155,14 +167,16 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                     border: "none",
                     background: owned
                       ? "#334155"
+                      : obsolete
+                      ? "#1e293b"
                       : craftable
                       ? "linear-gradient(90deg, #f59e0b, #d97706)"
                       : "#1e293b",
-                    color: craftable ? "#0f172a" : "#64748b",
-                    cursor: craftable && !owned && !disabled ? "pointer" : "not-allowed",
+                    color: obsolete ? "#475569" : craftable ? "#0f172a" : "#64748b",
+                    cursor: craftable && !owned && !obsolete && !disabled ? "pointer" : "not-allowed",
                   }}
                 >
-                  {owned ? t.craftOwned : t.craftAction}
+                  {owned ? t.craftOwned : obsolete ? (lang === "fr" ? "Inutile" : "Obsolete") : t.craftAction}
                 </button>
               </div>
             </div>
