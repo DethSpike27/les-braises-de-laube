@@ -1,10 +1,14 @@
 import React from "react";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
+import type { TileData } from "../game/gameState";
 
 interface GameLogProps {
   logs?: string[];
   lang?: Language;
+  currentTile?: TileData;
+  playerX?: number;
+  playerY?: number;
 }
 
 // Dictionnaire de traduction automatique pour les messages du journal d'expédition
@@ -176,9 +180,49 @@ function translateLogMessage(log: string, lang: Language): string {
   return translated;
 }
 
-export const GameLog: React.FC<GameLogProps> = ({ logs = [], lang = "fr" }) => {
+export const GameLog: React.FC<GameLogProps> = ({
+  logs = [],
+  lang = "fr",
+  currentTile,
+  playerX,
+  playerY,
+}) => {
   const t = translations[lang];
   const safeLogs = Array.isArray(logs) ? logs : [];
+  const isEn = lang === "en";
+
+  // Description immersive de la case courante
+  let tileDesc = "";
+  if (currentTile) {
+    const remaining = currentTile.resourceRemaining ?? 0;
+    if (currentTile.hasCampfire) {
+      tileDesc = isEn ? "🔥 Campfire Refuge · Heat radiates warmly" : "🔥 Refuge au feu de camp · La chaleur vous revigore";
+    } else if (currentTile.biome === "lighthouse") {
+      tileDesc = isEn ? "✨ Beacon of Dawn · Ancient stone titan" : "✨ Le Phare de l'Aube · Titan de pierre séculaire";
+    } else if (currentTile.biome === "journal") {
+      tileDesc = isEn ? "📜 Ancient Chronicle Sanctuary · Parchment under snow" : "📜 Sanctuaire d'archives · Parchemin sous le givre";
+    } else if (currentTile.biome === "forest") {
+      tileDesc = remaining > 0
+        ? (isEn ? `🌲 Pine Forest · Rich timber available (${remaining})` : `🌲 Forêt de pins · Bois exploitable (${remaining})`)
+        : (isEn ? "🌲 Stripped Forest · Barren frozen trees" : "🌲 Forêt dépouillée · Arbres nus et gelés");
+    } else if (currentTile.biome === "rock") {
+      tileDesc = remaining > 0
+        ? (isEn ? `⛏️ Rocky Crag · Ore-rich stone & iron (${remaining})` : `⛏️ Éperon rocheux · Pierre et filons de fer (${remaining})`)
+        : (isEn ? "🪨 Shattered Stone · Barren frozen bedrock" : "🪨 Roche stérile · Sol de pierre usé par le gel");
+    } else if (currentTile.biome === "clearing") {
+      tileDesc = remaining > 0
+        ? (isEn ? `🫐 Clearing · Wildberries & tough fibers (${remaining})` : `🫐 Clairière · Baies sauvages et fibres (${remaining})`)
+        : (isEn ? "🌾 Wintry Meadow · Withered frostbitten stalks" : "🌾 Friche d'hiver · Herbes sèches brûlées par le froid");
+    } else if (currentTile.biome === "ruins") {
+      tileDesc = remaining > 0
+        ? (isEn ? `🏛️ Ancestral Ruins · Salvageable rubble (${remaining})` : `🏛️ Ruines ancestrales · Décombres fouillables (${remaining})`)
+        : (isEn ? "🏛️ Desolate Ruins · Only wind whispers here" : "🏛️ Ruines désolées · Seul le vent y souffle");
+    } else if (currentTile.biome === "bridge") {
+      tileDesc = isEn ? "🪵 Wooden Bridge · River crossing" : "🪵 Pont en bois · Passage au-dessus des flots";
+    } else if (currentTile.biome === "river") {
+      tileDesc = isEn ? "🌊 Raging River · Icy torrential waters" : "🌊 Rivière tumultueuse · Courant d'eau glaciale";
+    }
+  }
 
   return (
     <div
@@ -208,9 +252,38 @@ export const GameLog: React.FC<GameLogProps> = ({ logs = [], lang = "fr" }) => {
         <span style={{ fontSize: "0.7rem", color: "#94a3b8", fontFamily: "monospace" }}>{t.logSubtitle}</span>
       </div>
 
+      {/* Description de la case actuelle où se tient le joueur */}
+      {tileDesc && (
+        <div
+          style={{
+            padding: "0.3rem 0.6rem",
+            marginBottom: "0.45rem",
+            borderRadius: "0.375rem",
+            background: "rgba(30, 41, 59, 0.65)",
+            border: "1px solid rgba(71, 85, 105, 0.5)",
+            fontSize: "0.76rem",
+            color: "#e2e8f0",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            lineHeight: "1.3",
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+            <span style={{ color: "#38bdf8", fontWeight: "bold" }}>📍 {isEn ? "Position" : "Lieu"} :</span>
+            <span>{tileDesc}</span>
+          </span>
+          {playerX !== undefined && playerY !== undefined && (
+            <span style={{ color: "#94a3b8", fontFamily: "monospace", fontSize: "0.72rem" }}>
+              ({playerX}, {playerY})
+            </span>
+          )}
+        </div>
+      )}
+
       <div
         style={{
-          maxHeight: "110px",
+          maxHeight: "100px",
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",

@@ -737,7 +737,13 @@ function GameScreen() {
       <main className="game-layout">
         {/* Left: Journal de Bord + Map */}
         <div>
-          <GameLog logs={gameState.logs} lang={lang} />
+          <GameLog
+            logs={gameState.logs}
+            lang={lang}
+            currentTile={currentTile}
+            playerX={gameState.playerX}
+            playerY={gameState.playerY}
+          />
 
           <GameMap
             tiles={gameState.tiles}

@@ -157,13 +157,15 @@ export function generateInitialMap(): Record<string, TileData> {
   };
 
   // 2. Sélection aléatoire des 4 fragments de journal :
-  // Minimum 6 Manhattan distance du camp de base (10, 18)
+  // Les notes peuvent apparaître n'importe où sur la carte (y compris dans le même secteur),
+  // mais une distance minimale stricte de 6 cases (Manhattan) est imposée entre chaque note pour ne jamais les avoir l'une à côté de l'autre !
   const journalPositions: Record<number, { x: number; y: number }> = {};
   const chosenPosKeys = new Set<string>();
 
   for (let id = 1; id <= 4; id++) {
     let placed = false;
-    for (let attempts = 0; attempts < 200; attempts++) {
+
+    for (let attempts = 0; attempts < 400; attempts++) {
       const rx = Math.floor(Math.random() * 18) + 1; // 1..18
       const ry = Math.floor(Math.random() * 18) + 1; // 1..18
       const key = `${rx},${ry}`;
@@ -173,8 +175,20 @@ export function generateInitialMap(): Record<string, TileData> {
       if (isRiver(rx, ry)) continue;
       if (chosenPosKeys.has(key)) continue;
 
+      // Éviter d'être collé au camp de départ
       const distFromStart = Math.abs(rx - 10) + Math.abs(ry - 18);
-      if (distFromStart < 6) continue;
+      if (distFromStart < 4) continue;
+
+      // Distance minimale stricte de 6 cases entre TOUTES les notes (jamais côte à côte)
+      let tooClose = false;
+      for (const existingPos of Object.values(journalPositions)) {
+        const dist = Math.abs(rx - existingPos.x) + Math.abs(ry - existingPos.y);
+        if (dist < 6) {
+          tooClose = true;
+          break;
+        }
+      }
+      if (tooClose) continue;
 
       journalPositions[id] = { x: rx, y: ry };
       chosenPosKeys.add(key);
@@ -183,10 +197,15 @@ export function generateInitialMap(): Record<string, TileData> {
     }
 
     if (!placed) {
-      const fallbackX = 2 + (id * 4);
-      const fallbackY = id < 3 ? 4 : 10;
-      journalPositions[id] = { x: fallbackX, y: fallbackY };
-      chosenPosKeys.add(`${fallbackX},${fallbackY}`);
+      const fallbacks = [
+        { x: 15, y: 14 },
+        { x: 5, y: 13 },
+        { x: 15, y: 4 },
+        { x: 5, y: 5 },
+      ];
+      const pos = fallbacks[id - 1];
+      journalPositions[id] = pos;
+      chosenPosKeys.add(`${pos.x},${pos.y}`);
     }
   }
 
@@ -234,39 +253,40 @@ export function generateInitialMap(): Record<string, TileData> {
         continue;
       }
 
-      // D. Biomes variés
+      // D. Biomes variés (Équilibrage survie : 42% de friches gelées stériles, ressources précieuses)
       const r = pseudoRandom(x, y);
       const fertilityRoll = pseudoRandom(x + 7, y + 13);
-      const isBarren = fertilityRoll < 0.30;
+      // Augmentation du taux de friches stériles de 30% à 42%
+      const isBarren = fertilityRoll < 0.42;
 
       if (r < 0.40) {
         tiles[key] = {
           x,
           y,
           biome: "forest",
-          resourceRemaining: isBarren ? 0 : 3,
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes par forêt (au lieu de 3)
         };
       } else if (r < 0.68) {
         tiles[key] = {
           x,
           y,
           biome: "clearing",
-          resourceRemaining: isBarren ? 0 : 3,
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de baies/fibres (au lieu de 3)
         };
       } else if (r < 0.90) {
         tiles[key] = {
           x,
           y,
           biome: "rock",
-          resourceRemaining: isBarren ? 0 : 3,
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de pierre/fer (au lieu de 3)
         };
       } else {
-        const hasCache = pseudoRandom(x + 23, y + 31) < 0.50;
+        const hasCache = pseudoRandom(x + 23, y + 31) < 0.40; // 40% de caches au lieu de 50%
         tiles[key] = {
           x,
           y,
           biome: "ruins",
-          resourceRemaining: isBarren ? 0 : 2,
+          resourceRemaining: isBarren ? 0 : 1,
           hasCache,
         };
       }
