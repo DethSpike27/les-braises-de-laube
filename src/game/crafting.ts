@@ -84,10 +84,10 @@ export const CRAFTING_RECIPES: Recipe[] = [
     id: "ember_torch",
     name: "Torche de Braises",
     nameEn: "Ember Torch",
-    description: "Torche alchimique à braises pérennes. Vision étendue à 2 cases, résistante aux bourrasques et réconfortante.",
-    descriptionEn: "Alchemical torch with glowing embers. Grants 2-tile sight, resists gusts and warms the carrier.",
+    description: "Torche alchimique forgée à braises pérennes. Vision étendue à 2 cases, résistante aux bourrasques et réconfortante.",
+    descriptionEn: "Alchemical torch forged with glowing embers. Grants 2-tile sight, resists gusts and warms the carrier.",
     icon: "🔥",
-    cost: { wood: 3, stone: 2, fibers: 2 },
+    cost: { wood: 5, stone: 3, fibers: 4, iron: 1 },
     type: "item",
   },
   {
