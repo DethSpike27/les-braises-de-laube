@@ -11,6 +11,7 @@ import { IntroModal } from "./components/IntroModal";
 import { SplashScreen } from "./components/SplashScreen";
 import { LeaderboardModal } from "./components/LeaderboardModal";
 import { LighthouseModal } from "./components/LighthouseModal";
+import { RescueModal } from "./components/RescueModal";
 import { sounds } from "./game/sounds";
 import type { Language } from "./game/i18n";
 import { translations } from "./game/i18n";
@@ -294,7 +295,7 @@ export function App() {
   // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen) return;
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen || gameState?.isFainted) return;
       if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
       sounds.startAmbientWind();
       const key = e.key.toLowerCase();
@@ -337,7 +338,7 @@ export function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit, gameState?.isFainted]);
 
   // Si l'écran cinématique de démarrage est actif (5 secondes min. avec bouton ✕)
   if (showSplash) {
@@ -841,6 +842,19 @@ export function App() {
         onClose={() => setLighthouseModalOpen(false)}
         onLight={() => sendAction("light_lighthouse")}
         isLighting={isActing}
+      />
+
+      {/* Popup d'Evanouissement et Rapatriement de Secours */}
+      <RescueModal
+        isOpen={Boolean(gameState.isFainted)}
+        lang={lang}
+        penaltySteps={gameState.faintPenaltySteps || (Math.abs(gameState.playerX - 10) + Math.abs(gameState.playerY - 18))}
+        onRecover={() => sendAction("rescue_recover")}
+        onRestart={() => {
+          if (confirm(translations[lang].restartConfirm)) {
+            sendAction("reset");
+          }
+        }}
       />
     </div>
   );

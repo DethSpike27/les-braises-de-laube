@@ -69,6 +69,8 @@ export interface GameState {
   isBlizzard?: boolean; // Événement météorologique blizzard actif
   blizzardTurnsLeft?: number; // Durée restante du blizzard en tours
   heardNotesNearby?: number[]; // IDs des fragments (1..4) dont le murmure a déjà été entendu pour ne pas répéter le son à chaque pas
+  isFainted?: boolean; // Le joueur s'est évanoui (hypothermie + énergie à 0)
+  faintPenaltySteps?: number; // Nombre de pas de pénalité de Manhattan calculés
 }
 
 export const MAP_SIZE = 20;

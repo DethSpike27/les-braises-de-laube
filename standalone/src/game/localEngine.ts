@@ -147,16 +147,24 @@ export function processGameActionLocally(
       }
     }
 
+    let isDesperationStep = false;
     if (state.energy < energyCost) {
-      appendLog("Vous êtes gelé(e) et épuisé(e) ! Allumez un feu de camp ou mangez des baies pour reprendre des forces.");
-      return { success: false, error: "Énergie épuisée ! Restaurez-vous auprès d'un feu." };
+      // Marche de la dernière chance : l'énergie est épuisée, on puise directement dans la chaleur corporelle (-15%)
+      isDesperationStep = true;
+      state.energy = 0;
+    } else {
+      state.energy = Math.max(0, state.energy - energyCost);
     }
 
     state.playerX = nx;
     state.playerY = ny;
-    state.energy = Math.max(0, state.energy - energyCost);
     state.dayTurn += 1;
     state.moveCount = (state.moveCount || 0) + 1;
+
+    if (isDesperationStep) {
+      state.warmth = Math.max(0, state.warmth - 15);
+      appendLog("⚠️ ÉNERGIE ÉPUISÉE ! Vous avancez à bout de forces dans la neige (-15% Chaleur corporelle) !");
+    }
 
     if (!state.isBlizzard && state.dayTurn > 4 && state.dayTurn % 11 === 0) {
       state.isBlizzard = true;
@@ -202,7 +210,13 @@ export function processGameActionLocally(
       state.warmth = Math.max(0, state.warmth - coldDrain);
     }
 
-    if (state.warmth <= 0) {
+    if (state.warmth <= 0 && state.energy <= 0 && !isBaseCamp && !targetTile?.hasCampfire) {
+      // Déclenchement de l'évanouissement : le joueur est terrassé
+      const manhattanDist = Math.abs(nx - 10) + Math.abs(ny - 18);
+      state.isFainted = true;
+      state.faintPenaltySteps = Math.max(1, manhattanDist);
+      appendLog(`❄️💀 ÉVANOUISSEMENT ! Le froid polaire et l'épuisement vous terrassent au sol en (${nx}, ${ny}) !`);
+    } else if (state.warmth <= 0) {
       appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
     } else if (state.warmth < 25 && state.warmth + (targetTile?.hasCampfire || isBaseCamp ? 0 : 3) >= 25) {
       appendLog("🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.");
@@ -422,6 +436,17 @@ export function processGameActionLocally(
     }
     state.exploredTiles = allTiles;
     appendLog("🔥✨ LE PHARE DE L'AUBE EST EMBRASÉ ! Une colonne de flamme s'élance vers les nuages ! La brume s'évanouit et le givre cède la place au printemps !");
+  } else if (action === "rescue_recover") {
+    // Rapatriement au camp de base
+    const penalty = state.faintPenaltySteps || (Math.abs(state.playerX - 10) + Math.abs(state.playerY - 18));
+    state.playerX = 10;
+    state.playerY = 18;
+    state.moveCount = (state.moveCount || 0) + penalty;
+    state.energy = Math.min(state.maxEnergy, 30);
+    state.warmth = 100;
+    state.isFainted = false;
+    state.faintPenaltySteps = undefined;
+    appendLog(`⛺ REVEIL AU CAMPEMENT ! Vous avez été rapatrié(e) d'urgence auprès du feu (+${penalty} pas de pénalité). Vos forces reviennent (+30 Énergie, 100% Chaleur).`);
   }
 
   saveLocalGameState(state);
