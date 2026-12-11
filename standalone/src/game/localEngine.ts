@@ -1,6 +1,7 @@
 import type { GameState } from "./gameState";
 import { createInitialGameState, MAP_SIZE, LIGHTHOUSE_POS, JOURNAL_FRAGMENTS } from "./gameState";
 import { CRAFTING_RECIPES } from "./crafting";
+import { FAINT_MYTHS } from "./i18n";
 
 const LOCAL_STORAGE_KEY = "braises_game_save_v1";
 
@@ -215,6 +216,7 @@ export function processGameActionLocally(
       const manhattanDist = Math.abs(nx - 10) + Math.abs(ny - 18);
       state.isFainted = true;
       state.faintPenaltySteps = Math.max(1, manhattanDist);
+      state.faintLoreIndex = Math.floor(Math.random() * 4);
       appendLog(`❄️💀 ÉVANOUISSEMENT ! Le froid polaire et l'épuisement vous terrassent au sol en (${nx}, ${ny}) !`);
     } else if (state.warmth <= 0) {
       appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
@@ -439,6 +441,7 @@ export function processGameActionLocally(
   } else if (action === "rescue_recover") {
     // Rapatriement au camp de base
     const penalty = state.faintPenaltySteps || (Math.abs(state.playerX - 10) + Math.abs(state.playerY - 18));
+    const myth = FAINT_MYTHS.fr[(state.faintLoreIndex ?? 0) % FAINT_MYTHS.fr.length] || FAINT_MYTHS.fr[0];
     state.playerX = 10;
     state.playerY = 18;
     state.moveCount = (state.moveCount || 0) + penalty;
@@ -446,7 +449,8 @@ export function processGameActionLocally(
     state.warmth = 100;
     state.isFainted = false;
     state.faintPenaltySteps = undefined;
-    appendLog(`🦌✨ LE SOUFFLE DU GRAND CERF ! La bête mystique vous dépose au campement (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
+    state.faintLoreIndex = undefined;
+    appendLog(`${myth.logText} (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
   }
 
   saveLocalGameState(state);

@@ -1,11 +1,12 @@
 import React from "react";
 import type { Language } from "../game/i18n";
-import { translations } from "../game/i18n";
+import { translations, FAINT_MYTHS } from "../game/i18n";
 
 interface RescueModalProps {
   isOpen: boolean;
   lang?: Language;
   penaltySteps: number;
+  loreIndex?: number;
   onRecover: () => void;
   onRestart: () => void;
 }
@@ -14,12 +15,15 @@ export const RescueModal: React.FC<RescueModalProps> = ({
   isOpen,
   lang = "fr",
   penaltySteps,
+  loreIndex = 0,
   onRecover,
   onRestart,
 }) => {
   if (!isOpen) return null;
 
   const t = translations[lang];
+  const mythList = FAINT_MYTHS[lang] || FAINT_MYTHS.fr;
+  const myth = mythList[loreIndex % mythList.length] || mythList[0];
 
   return (
     <div
@@ -51,7 +55,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
           textAlign: "center",
         }}
       >
-        <div style={{ fontSize: "3rem", lineHeight: 1 }}>🦌✨</div>
+        <div style={{ fontSize: "3rem", lineHeight: 1 }}>{myth.icon}</div>
 
         <div>
           <h2
@@ -62,7 +66,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
               marginBottom: "0.25rem",
             }}
           >
-            {t.faintTitle}
+            {myth.title}
           </h2>
           <div
             style={{
@@ -71,7 +75,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
               fontStyle: "italic",
             }}
           >
-            {t.faintSubtitle}
+            {myth.subtitle}
           </div>
         </div>
 
@@ -91,7 +95,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
           }}
         >
           <p>{t.faintDesc1}</p>
-          <p>{t.faintDesc2}</p>
+          <p style={{ color: "#fef08a" }}>{myth.desc}</p>
 
           <div
             style={{

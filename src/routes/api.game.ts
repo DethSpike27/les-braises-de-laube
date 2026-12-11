@@ -3,6 +3,7 @@ import { getGameSave, saveGameSave, getUserIdFromRequest, extractFirstName } fro
 import { createInitialGameState, MAP_SIZE, LIGHTHOUSE_POS, JOURNAL_FRAGMENTS } from "../game/gameState";
 import type { GameState } from "../game/gameState";
 import { CRAFTING_RECIPES } from "../game/crafting";
+import { FAINT_MYTHS } from "../game/i18n";
 
 export const Route = createFileRoute("/api/game")({
   server: {
@@ -242,6 +243,7 @@ export const Route = createFileRoute("/api/game")({
               const manhattanDist = Math.abs(nx - 10) + Math.abs(ny - 18);
               state.isFainted = true;
               state.faintPenaltySteps = Math.max(1, manhattanDist);
+              state.faintLoreIndex = Math.floor(Math.random() * 4);
               appendLog(`❄️💀 ÉVANOUISSEMENT ! Le froid polaire et l'épuisement vous terrassent au sol en (${nx}, ${ny}) !`);
             } else if (state.warmth <= 0) {
               appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
@@ -513,6 +515,7 @@ export const Route = createFileRoute("/api/game")({
             appendLog("🕊️ Au loin, sur les crêtes et les vallons, mille feux frères s'illuminent en réponse.");
           } else if (action === "rescue_recover") {
             const penalty = state.faintPenaltySteps || (Math.abs(state.playerX - 10) + Math.abs(state.playerY - 18));
+            const myth = FAINT_MYTHS.fr[(state.faintLoreIndex ?? 0) % FAINT_MYTHS.fr.length] || FAINT_MYTHS.fr[0];
             state.playerX = 10;
             state.playerY = 18;
             state.moveCount = (state.moveCount || 0) + penalty;
@@ -520,7 +523,8 @@ export const Route = createFileRoute("/api/game")({
             state.warmth = 100;
             state.isFainted = false;
             state.faintPenaltySteps = undefined;
-            appendLog(`🦌✨ LE SOUFFLE DU GRAND CERF ! La bête mystique vous dépose au campement (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
+            state.faintLoreIndex = undefined;
+            appendLog(`${myth.logText} (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
           }
 
           await saveGameSave(userId, state);

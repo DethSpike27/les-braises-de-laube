@@ -854,6 +854,7 @@ function GameScreen() {
         isOpen={Boolean(gameState.isFainted)}
         lang={lang}
         penaltySteps={gameState.faintPenaltySteps || (Math.abs(gameState.playerX - 10) + Math.abs(gameState.playerY - 18))}
+        loreIndex={gameState.faintLoreIndex ?? 0}
         onRecover={() => sendAction("rescue_recover")}
         onRestart={() => {
           if (confirm(translations[lang].restartConfirm)) {

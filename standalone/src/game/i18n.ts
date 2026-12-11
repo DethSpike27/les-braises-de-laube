@@ -1,5 +1,76 @@
 export type Language = "fr" | "en";
 
+export interface FaintMyth {
+  icon: string;
+  title: string;
+  subtitle: string;
+  desc: string;
+  logText: string;
+}
+
+export const FAINT_MYTHS: { fr: FaintMyth[]; en: FaintMyth[] } = {
+  fr: [
+    {
+      icon: "🦌✨",
+      title: "L'Apparition du Grand Cerf de Givre",
+      subtitle: "Le Guide Silencieux des Forêts",
+      desc: "Dans la brume opaline, une silhouette aux bois lumineux se penche sur vous. Le souffle tiède du Grand Cerf de givre, messager des anciens dieux des bois, vous enveloppe et vous arrache au sommeil éternel, guidant votre corps transi jusqu'aux braises protectrices du Campement.",
+      logText: "🦌✨ LE SOUFFLE DU GRAND CERF ! La bête mystique aux bois lumineux vous dépose au campement",
+    },
+    {
+      icon: "🕯️📜",
+      title: "L'Écho de l'Ancien Veilleur",
+      subtitle: "Le Pacte des Parchemins Perdus",
+      desc: "Une main spectrale, tiède comme de la cendre encore rougeoyante, se pose sur votre épaule. L'esprit de Maelen, l'ancien veilleur dont vous cherchez les fragments, murmure : « Ton heure n'est pas encore venue, porteur de flamme... » Un tourbillon d'étincelles dorées soulève votre corps et vous redépose auprès du feu.",
+      logText: "🕯️✨ L'ESPRIT DE L'ANCIEN VEILLEUR ! L'ombre protectrice de Maelen vous ramène au feu de camp",
+    },
+    {
+      icon: "🔥🌋",
+      title: "L'Appel de la Flamme Primordiale",
+      subtitle: "L'Ultime Braise Intérieure",
+      desc: "Alors que le froid fige vos pensées, l'Ultime Braise scellée au fond de votre poitrine pulse d'un éclat aveuglant. Refusant de s'éteindre dans la glace, sa chaleur tellurique consume la gangue de givre et projette votre être en arrière, vous ramenant comme un aimant vers le foyer du campement de départ.",
+      logText: "🔥✨ L'ULTIME BRAISE DU CŒUR ! L'énergie vitale primordiale vous propulse hors du givre jusqu'au camp",
+    },
+    {
+      icon: "🦊❄️",
+      title: "Le Renard aux Neuf Étincelles",
+      subtitle: "Le Félis des Neiges Boréales",
+      desc: "Une lueur rousse bondit à travers la tourmente. C'est le Renard aux Neuf Étincelles, créature légendaire dont la queue brosse le sol en laissant une traînée de flammèches chaleureuses. Fasciné par cette lueur vitale, votre corps rampe instinctivement à sa suite dans la neige jusqu'au refuge.",
+      logText: "🦊✨ LE RENARD AUX NEUF ÉTINCELLES ! La créature boréale vous trace un sillage de braises jusqu'au refuge",
+    },
+  ],
+  en: [
+    {
+      icon: "🦌✨",
+      title: "Apparition of the Great Frost Stag",
+      subtitle: "The Silent Forest Guide",
+      desc: "Through the opaline mist, a colossal silhouette with luminous antlers bends over you. The warm breath of the Great Frost Stag, messenger of the ancient wood gods, dispels eternal slumber, guiding your shivering body back to the protective embers of the Base Camp.",
+      logText: "🦌✨ BREATH OF THE FROST STAG! The mystical antlered guardian carries you to camp",
+    },
+    {
+      icon: "🕯️📜",
+      title: "Echo of the Ancient Watcher",
+      subtitle: "The Covenant of the Lost Parchments",
+      desc: "A spectral hand, warm as glowing ash, rests on your shoulder. The spirit of Maelen, the ancient watcher whose fragments you seek, whispers: 'Your time is not yet come, flamebearer...' A swirl of golden sparks lifts you and lays you down beside the hearth.",
+      logText: "🕯️✨ ECHO OF THE ANCIENT WATCHER! Maelen's guardian spirit whisks you back to the hearth",
+    },
+    {
+      icon: "🔥🌋",
+      title: "The Primordial Ember Surge",
+      subtitle: "The Deep Core Awakening",
+      desc: "As deep frost numbs your very soul, the Primordial Ember sealed within your chest pulses with blinding radiance. Refusing to die in the ice, its telluric warmth melts the encroaching frost and pulls you backward like a beacon, directly into the comforting hearth of the Base Camp.",
+      logText: "🔥✨ THE PRIMORDIAL EMBER! Inner magical heat thrusts you out of the snowdrifts to safety",
+    },
+    {
+      icon: "🦊❄️",
+      title: "The Nine-Spark Snow Fox",
+      subtitle: "Boreal Legend of the Embers",
+      desc: "A glowing russet figure darts through the howling gale. It is the mythical Nine-Spark Fox, whose bushy tail sweeps the drifts, leaving a trail of crackling embers. Entranced by this guiding glow, your body instinctively crawls in its wake all the way back to the shelter.",
+      logText: "🦊✨ THE NINE-SPARK FOX! The boreal creature blazes a glowing trail straight to camp",
+    },
+  ],
+};
+
 export interface Translations {
   gameTitle: string;
   gameSubtitle: string;
