@@ -260,10 +260,17 @@ export function processGameActionLocally(
               // Ne jouer le son et n'afficher le murmure que la première fois pour chaque note !
               if (!state.heardNotesNearby.includes(jid)) {
                 state.heardNotesNearby.push(jid);
-                const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
-                const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
-                const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
-                appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                if (lang === "en") {
+                  const dirX = t.x > nx ? "East" : t.x < nx ? "West" : "";
+                  const dirY = t.y > ny ? "South" : t.y < ny ? "North" : "";
+                  const dir = [dirY, dirX].filter(Boolean).join("-") || "nearby";
+                  appendLog(`📜✨ The wind carries a parchment whisper toward the ${dir} (~${dist} tiles away)...`);
+                } else {
+                  const dirX = t.x > nx ? "l'Est" : t.x < nx ? "l'Ouest" : "";
+                  const dirY = t.y > ny ? "le Sud" : t.y < ny ? "le Nord" : "";
+                  const dir = [dirY, dirX].filter(Boolean).join("-") || "tout près";
+                  appendLog(`📜✨ Le vent apporte un murmure de parchemin vers ${dir} (à ~${dist} cases)...`);
+                }
               }
             }
           }

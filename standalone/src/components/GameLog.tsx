@@ -21,12 +21,24 @@ const LOG_TRANSLATIONS_EN: Record<string, string> = {
     "Pitch campfires and forage sweet berries to survive until you reach the Beacon of Dawn.",
   "Une nouvelle expédition commence dans les brumes...":
     "A new expedition sets out into the frozen mist...",
+  "Vous n'avez pas de torche : votre vision est limitée à 1 case. Trouvez vite du bois et des fibres pour en fabriquer une !":
+    "You carry no torch: your vision is confined to 1 tile. Gather wood and fibers quickly to craft one!",
+  "Posez des feux de camp et confectionnez raquettes et équipement pour survivre jusqu'au Phare de l'Aube.":
+    "Pitch campfires and craft snowshoes and gear to survive until you reach the Beacon of Dawn.",
   "❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !":
     "❄️ SEVERE HYPOTHERMIA! Shivering violently, each step drains 3 Energy! Find a fire immediately!",
   "🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.":
     "🥶 Biting frost seeps through... Your movements now cost 2 Energy.",
   "💨 Une violente bourrasque souffle et ÉTEINT votre torche ! Le froid pénètre et la brume se referme !":
     "💨 A howling gale blows out your torch! The cold cuts deep and the fog draws close!",
+  "❄️🌪️ ALERTE BLIZZARD ! Une tempête glaciale féroce balaye la vallée ! Abritez-vous en forêt ou près d'un feu !":
+    "❄️🌪️ BLIZZARD WARNING! A fierce polar tempest sweeps across the valley! Seek shelter in the pines or near a fire!",
+  "🌤️ Le blizzard faiblit enfin... La tempête laisse place au calme givré de l'Aube.":
+    "🌤️ The blizzard relents at last... The gale yields to the quiet frost of Dawn.",
+  "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !":
+    "⛺ You regain strength at the Base Camp (+5 Energy, 100% Warmth)!",
+  "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !":
+    "🔥 You relight your torch by the campfire (+5 Energy, 100% Warmth)!",
   "Cette zone a déjà été dépouillée de ses richesses naturelles.":
     "This area has already been stripped of its natural resources.",
   "Trop fatigué(e) pour récolter. Reposez-vous auprès d'un feu.":
@@ -37,10 +49,36 @@ const LOG_TRANSLATIONS_EN: Record<string, string> = {
     "Nothing of particular interest to harvest here.",
   "🪵 Vous posez un pont de madriers au-dessus du courant impétueux. La voie est ouverte !":
     "🪵 You build a sturdy wooden bridge across the raging waters. The path is clear!",
+  "L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois.":
+    "The freezing water is too torrential to cross! Craft a Wooden Bridge.",
   "🌟 L'EMBRASEMENT DU PHARE ! Un faisceau d'or incandescent perce la nuit polaire !":
     "🌟 THE BEACON IS IGNITED! A radiant golden beam pierces the polar night!",
   "🕊️ Au loin, sur les crêtes et les vallons, mille feux frères s'illuminent en réponse.":
     "🕊️ Far across the ridges, a thousand beacon fires ignite in joyous salute.",
+  "🔥 Vous dressez un feu de camp (+40 Énergie, chaleur 100%) et rallumez votre torche !":
+    "🔥 You pitch a roaring campfire (+40 Energy, 100% Warmth) and relight your torch!",
+  "🚩 Vous plantez une balise de signalisation ! Elle reste visible à travers le brouillard.":
+    "🚩 You plant a signaling beacon! It remains visible through all fog.",
+  "🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !":
+    "🪓 You forge a sturdy Stone Axe. Timber yields are doubled!",
+  "⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !":
+    "⛏️ You assemble a sharp Iron Pickaxe. You can now unearth pure iron and double stone yields!",
+  "🎿 Vous assemblez des Raquettes à neige. Vos pas dans la poudreuse vous coûtent bien moins d'efforts !":
+    "🎿 You craft Snowshoes. Trudging through deep drifts takes much less effort!",
+  "🧥 Vous revêtez le Manteau Polaire renforcé. La morsure du froid est atténuée de moitié !":
+    "🧥 You don the reinforced Winter Cloak. Cold drain is cut in half!",
+  "🔥 Vous embrasez la Torche de Braises alchimique. Le vent ne pourra plus jamais l'éteindre !":
+    "🔥 You light the alchemical Ember Torch. Howling winds will never extinguish it!",
+  "🪵 Vous charpentez un Pont en bois démontable, prêt pour la rivière.":
+    "🪵 You frame a portable Wooden Bridge, ready for the river.",
+  "🏮 Vous allumez la Lanterne Éternelle. Son éclat doré disperse les ombres !":
+    "🏮 You kindle the Eternal Lantern. Its golden radiance banishes all shadows!",
+  "🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !":
+    "🔦 You craft a torch. Your vision range expands!",
+  "🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).":
+    "🔥 You rest by the glowing embers (+15 Energy, 100% Warmth).",
+  "🔥✨ LE PHARE DE L'AUBE EST EMBRASÉ ! Une colonne de flamme s'élance vers les nuages ! La brume s'évanouit et le givre cède la place au printemps !":
+    "🔥✨ THE BEACON OF DAWN IS IGNITED! A column of fire leaps into the clouds! The mist vanishes and winter yields to spring!",
 };
 
 function translateLogMessage(log: string, lang: Language): string {
@@ -53,6 +91,19 @@ function translateLogMessage(log: string, lang: Language): string {
 
   // Traductions des patterns dynamiques
   let translated = log;
+
+  // Murmure de parchemin
+  if (translated.includes("Le vent apporte un murmure de parchemin")) {
+    translated = translated
+      .replace("📜✨ Le vent apporte un murmure de parchemin vers", "📜✨ The wind carries a parchment whisper toward")
+      .replace("l'Est", "the East")
+      .replace("l'Ouest", "the West")
+      .replace("le Nord", "the North")
+      .replace("le Sud", "the South")
+      .replace("tout près", "nearby")
+      .replace("à ~", "around ")
+      .replace("cases)...", "tiles away)...");
+  }
 
   // Fragment de journal
   if (translated.includes("Fragment découvert :")) {
