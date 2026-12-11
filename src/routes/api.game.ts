@@ -160,6 +160,10 @@ export const Route = createFileRoute("/api/game")({
             const isChilly = state.warmth < 25;
             let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
 
+            if (state.isBlizzard && targetTile?.biome !== "forest" && !targetTile?.hasCampfire && !isBaseCamp) {
+              energyCost += 1;
+            }
+
             // Raquettes à neige : 1 pas sur deux ne coûte rien en temps normal (ou réduit les coûts sévères de 1)
             if (state.inventory.snowshoes) {
               if (energyCost > 1) {
@@ -228,6 +232,11 @@ export const Route = createFileRoute("/api/game")({
               // Effet du blizzard : +3 froid supplémentaire sauf si en forêt (qui protège du vent)
               if (state.isBlizzard && targetTile?.biome !== "forest") {
                 coldDrain += 3;
+              }
+
+              // Toundra du Grand Froid (Approche du Phare au Nord, y <= 5)
+              if (ny <= 5 && !targetTile?.hasCampfire) {
+                coldDrain += 2;
               }
 
               // Manteau polaire renforcé : divise la perte de chaleur par deux !
@@ -467,9 +476,15 @@ export const Route = createFileRoute("/api/game")({
               revealTiles(state.playerX, state.playerY);
               appendLog("🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !");
             } else if (recipe.id === "berry_snack") {
-              state.energy = Math.min(state.maxEnergy, state.energy + 25);
-              state.warmth = Math.min(100, state.warmth + 15);
-              appendLog("🫐 Vous savourez les baies sauvages revigorantes (+25 Énergie, +15% Chaleur).");
+              if (state.isBlizzard) {
+                state.energy = Math.min(state.maxEnergy, state.energy + 8);
+                state.warmth = Math.max(0, state.warmth - 10);
+                appendLog("❄️🫐 Baies gelées par le blizzard ! Mâcher des glaçons amers vous nourrit peu (+8 Énergie) et vous glace le sang (-10% Chaleur) !");
+              } else {
+                state.energy = Math.min(state.maxEnergy, state.energy + 15);
+                state.warmth = Math.min(100, state.warmth + 5);
+                appendLog("🫐 Vous savourez une poignée de baies sauvages (+15 Énergie, +5% Chaleur).");
+              }
             }
           } else if (action === "rest") {
             // Se reposer auprès d'un feu de camp ou au camp de base
@@ -524,6 +539,21 @@ export const Route = createFileRoute("/api/game")({
             state.isFainted = false;
             state.faintPenaltySteps = undefined;
             state.faintLoreIndex = undefined;
+
+            state.inventory.wood = Math.max(state.inventory.wood, 3);
+            state.inventory.stone = Math.max(state.inventory.stone, 2);
+            state.inventory.fibers = Math.max(state.inventory.fibers, 2);
+
+            for (let dy = -3; dy <= 3; dy++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                const key = `${10 + dx},${18 + dy}`;
+                const t = state.tiles[key];
+                if (t && (t.biome === "forest" || t.biome === "clearing")) {
+                  t.resourceRemaining = Math.max(t.resourceRemaining, 1);
+                }
+              }
+            }
+
             appendLog(`${myth.logText} (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
           }
 

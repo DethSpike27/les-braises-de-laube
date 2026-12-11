@@ -141,6 +141,11 @@ export function processGameActionLocally(
     const isChilly = state.warmth < 25;
     let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
 
+    // Pénalité Blizzard : avancer à découvert dans le vent hurleur coûte +1 énergie
+    if (state.isBlizzard && targetTile?.biome !== "forest" && !targetTile?.hasCampfire && !isBaseCamp) {
+      energyCost += 1;
+    }
+
     if (state.inventory.snowshoes) {
       if (energyCost > 1) {
         energyCost = Math.max(1, energyCost - 1);
@@ -207,6 +212,11 @@ export function processGameActionLocally(
         if (!state.inventory.lantern) {
           coldDrain += 3;
         }
+      }
+
+      // Toundra du Grand Froid (Approche du Phare au Nord, y <= 5)
+      if (ny <= 5 && !targetTile?.hasCampfire) {
+        coldDrain += 2;
       }
 
       if (state.inventory.winterCloak) {
@@ -331,29 +341,56 @@ export function processGameActionLocally(
     tile.resourceRemaining -= 1;
 
     if (tile.biome === "forest") {
-      const gain = state.inventory.stoneAxe ? 4 : 2;
+      const hasAxe = state.inventory.stoneAxe;
+      const gain = hasAxe ? 4 : 2;
       state.inventory.wood += gain;
-      appendLog(`🌲 Vous abattez du bois sec (+${gain} Bois).`);
+      if (hasAxe) {
+        state.inventory.axeDurability = (state.inventory.axeDurability ?? 8) - 1;
+        if (state.inventory.axeDurability <= 0) {
+          state.inventory.stoneAxe = false;
+          state.inventory.axeDurability = undefined;
+          appendLog(lang === "en" ? "🪓 CRACK! Your Stone Axe shattered from wear!" : "🪓 CRAC ! Votre Hache en pierre s'est brisée d'usure !");
+        }
+      }
+      appendLog(lang === "en" ? `🌲 You chop dry timber (+${gain} Wood).` : `🌲 Vous abattez du bois sec (+${gain} Bois).`);
     } else if (tile.biome === "rock") {
-      const stoneGain = state.inventory.ironPickaxe ? 4 : 2;
+      const hasPickaxe = state.inventory.ironPickaxe;
+      const stoneGain = hasPickaxe ? 4 : 2;
       state.inventory.stone += stoneGain;
-      if (Math.random() > 0.4 || state.inventory.ironPickaxe) {
+      if (Math.random() > 0.4 || hasPickaxe) {
         state.inventory.iron += 1;
-        appendLog(`⛏️ Vous brisez la roche (+${stoneGain} Pierre, +1 Fer).`);
+        appendLog(lang === "en" ? `⛏️ You break apart the ore-rich rock (+${stoneGain} Stone, +1 Iron).` : `⛏️ Vous brisez la roche (+${stoneGain} Pierre, +1 Fer).`);
       } else {
-        appendLog(`🪨 Vous ramassez de la pierre solide (+${stoneGain} Pierre).`);
+        appendLog(lang === "en" ? `🪨 You gather solid stone (+${stoneGain} Stone).` : `🪨 Vous ramassez de la pierre solide (+${stoneGain} Pierre).`);
+      }
+      if (hasPickaxe) {
+        state.inventory.pickaxeDurability = (state.inventory.pickaxeDurability ?? 8) - 1;
+        if (state.inventory.pickaxeDurability <= 0) {
+          state.inventory.ironPickaxe = false;
+          state.inventory.pickaxeDurability = undefined;
+          appendLog(lang === "en" ? "⛏️ SNAP! Your Iron Pickaxe broke after heavy mining!" : "⛏️ CRAC ! Votre Pioche en fer s'est rompue sous l'effort !");
+        }
       }
     } else if (tile.biome === "clearing") {
       state.inventory.berries += 2;
       state.inventory.fibers += 2;
-      appendLog("🌿 Vous cueillez des fruits et fibres d'herbes (+2 Baies, +2 Fibres).");
+      appendLog(lang === "en" ? "🌿 You forage berries and wild plant fibers (+2 Berries, +2 Fibers)." : "🌿 Vous cueillez des fruits et fibres d'herbes (+2 Baies, +2 Fibres).");
     } else if (tile.biome === "ruins") {
-      const ironGain = state.inventory.ironPickaxe ? 3 : 2;
+      const hasPickaxe = state.inventory.ironPickaxe;
+      const ironGain = hasPickaxe ? 3 : 2;
       state.inventory.iron += ironGain;
       state.inventory.stone += 1;
-      appendLog(`🏛️ Vous fouillez les décombres anciens (+${ironGain} Fer, +1 Pierre).`);
+      if (hasPickaxe) {
+        state.inventory.pickaxeDurability = (state.inventory.pickaxeDurability ?? 8) - 1;
+        if (state.inventory.pickaxeDurability <= 0) {
+          state.inventory.ironPickaxe = false;
+          state.inventory.pickaxeDurability = undefined;
+          appendLog(lang === "en" ? "⛏️ SNAP! Your Iron Pickaxe broke in the ruins!" : "⛏️ CRAC ! Votre Pioche en fer s'est rompue dans les décombres !");
+        }
+      }
+      appendLog(lang === "en" ? `🏛️ You excavate ancient masonry (+${ironGain} Iron, +1 Stone).` : `🏛️ Vous fouillez les décombres anciens (+${ironGain} Fer, +1 Pierre).`);
     } else {
-      appendLog("Rien de particulier à récolter ici.");
+      appendLog(lang === "en" ? "Nothing of particular interest to harvest here." : "Rien de particulier à récolter ici.");
     }
   } else if (action === "craft") {
     const { recipeId } = payload || {};
@@ -394,10 +431,12 @@ export function processGameActionLocally(
       appendLog("🚩 Vous plantez une balise de signalisation ! Elle reste visible à travers le brouillard.");
     } else if (recipe.id === "stone_axe") {
       inv.stoneAxe = true;
-      appendLog("🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !");
+      inv.axeDurability = 8;
+      appendLog(lang === "en" ? "🪓 You forge a sturdy Stone Axe (8 uses). Timber yields are doubled!" : "🪓 Vous forgez une Hache en pierre (8 usages). Le bois cède deux fois plus vite !");
     } else if (recipe.id === "iron_pickaxe") {
       inv.ironPickaxe = true;
-      appendLog("⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !");
+      inv.pickaxeDurability = 8;
+      appendLog(lang === "en" ? "⛏️ You craft a sharp Iron Pickaxe (8 uses). Ore and stone yields are increased!" : "⛏️ Vous assemblez une Pioche en fer acérée (8 usages). La roche et le fer n'ont plus de secret !");
     } else if (recipe.id === "snowshoes") {
       inv.snowshoes = true;
       appendLog("🎿 Vous assemblez des Raquettes à neige. Vos pas dans la poudreuse vous coûtent bien moins d'efforts !");
@@ -421,9 +460,23 @@ export function processGameActionLocally(
       revealTiles(state.playerX, state.playerY);
       appendLog("🔦 Vous fabriquez une torche. Votre champ de vision s'élargit !");
     } else if (recipe.id === "berry_snack") {
-      state.energy = Math.min(state.maxEnergy, state.energy + 25);
-      state.warmth = Math.min(100, state.warmth + 15);
-      appendLog("🫐 Vous savourez les baies sauvages revigorantes (+25 Énergie, +15% Chaleur).");
+      if (state.isBlizzard) {
+        state.energy = Math.min(state.maxEnergy, state.energy + 8);
+        state.warmth = Math.max(0, state.warmth - 10);
+        appendLog(
+          lang === "en"
+            ? "❄️🫐 Frozen berries! Chewing bitter ice crystals gives little stamina (+8 Energy) and chills your core (-10% Warmth)!"
+            : "❄️🫐 Baies gelées par le blizzard ! Mâcher des glaçons amers vous nourrit peu (+8 Énergie) et vous glace le sang (-10% Chaleur) !"
+        );
+      } else {
+        state.energy = Math.min(state.maxEnergy, state.energy + 15);
+        state.warmth = Math.min(100, state.warmth + 5);
+        appendLog(
+          lang === "en"
+            ? "🫐 You chew a handful of wild berries (+15 Energy, +5% Warmth)."
+            : "🫐 Vous savourez une poignée de baies sauvages (+15 Énergie, +5% Chaleur)."
+        );
+      }
     }
   } else if (action === "rest") {
     const currentTileKey = `${state.playerX},${state.playerY}`;
@@ -467,6 +520,22 @@ export function processGameActionLocally(
     state.isFainted = false;
     state.faintPenaltySteps = undefined;
     state.faintLoreIndex = undefined;
+    // Kit d'urgence de secours : s'assurer que le joueur a au moins de quoi se chauffer/survivre
+    state.inventory.wood = Math.max(state.inventory.wood, 3);
+    state.inventory.stone = Math.max(state.inventory.stone, 2);
+    state.inventory.fibers = Math.max(state.inventory.fibers, 2);
+
+    // Régénération partielle de la nature autour du campement de départ
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const key = `${10 + dx},${18 + dy}`;
+        const t = state.tiles[key];
+        if (t && (t.biome === "forest" || t.biome === "clearing")) {
+          t.resourceRemaining = Math.max(t.resourceRemaining, 1);
+        }
+      }
+    }
+
     if (lang === "en") {
       appendLog(`${myth.logText} (+${penalty} moves penalty). The hearth embers restore your vigor (+30 Energy, 100% Warmth).`);
     } else {

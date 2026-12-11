@@ -26,7 +26,9 @@ export interface Inventory {
   berries: number;
   fibers: number;
   stoneAxe: boolean;
+  axeDurability?: number;  // Utilisations restantes de la hache en pierre (max 8)
   ironPickaxe: boolean;
+  pickaxeDurability?: number; // Utilisations restantes de la pioche en fer (max 8)
   woodenBridges: number;
   lantern: boolean;
   hasTorch: boolean;

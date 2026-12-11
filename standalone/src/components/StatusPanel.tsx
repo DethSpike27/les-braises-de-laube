@@ -365,12 +365,12 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
           )}
           {inventory.stoneAxe && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(6, 78, 59, 0.4)", border: "1px solid #059669", color: "#6ee7b7" }}>
-              {t.axeEquipped}
+              {t.axeEquipped} ({inventory.axeDurability ?? 8}/8)
             </span>
           )}
           {inventory.ironPickaxe && (
             <span style={{ padding: "0.2rem 0.55rem", borderRadius: "999px", background: "rgba(30, 58, 138, 0.4)", border: "1px solid #3b82f6", color: "#93c5fd" }}>
-              {t.pickaxeEquipped}
+              {t.pickaxeEquipped} ({inventory.pickaxeDurability ?? 8}/8)
             </span>
           )}
           {inventory.woodenBridges > 0 && (
