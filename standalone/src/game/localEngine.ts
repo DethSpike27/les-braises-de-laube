@@ -558,7 +558,7 @@ export function processGameActionLocally(
   return { success: true, state };
 }
 
-const LEADERBOARD_KEY = "braises_leaderboard_v2";
+const LEADERBOARD_KEY = "braises_leaderboard_v3";
 const FIREBASE_DB_URL = "https://les-braises-de-laube-default-rtdb.firebaseio.com/scores.json";
 
 export async function fetchGlobalOrLocalLeaderboard(): Promise<any[]> {
