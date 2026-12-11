@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { GameState } from "../game/gameState";
 import { LIGHTHOUSE_POS } from "../game/gameState";
 import { GameMap } from "../components/GameMap";
@@ -24,6 +24,9 @@ export const Route = createFileRoute("/")({
 
 function GameScreen() {
   const [gameState, setGameState] = useState<GameState | null>(null);
+  const gameStateRef = useRef<GameState | null>(null);
+  gameStateRef.current = gameState;
+  const isActingRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userFirstName, setUserFirstName] = useState("Voyageur");
@@ -128,8 +131,11 @@ function GameScreen() {
     setIntroOpen(false);
   };
 
-  // Action générique vers l'API avec Optimistic UI pour le déplacement
+  // Action générique vers l'API avec Optimistic UI et verrou de concurrence pour le déplacement
   const sendAction = async (action: string, payload?: any) => {
+    // Si une action réseau ou un déplacement est déjà en cours d'envoi, ne pas télescoper les requêtes
+    if (isActingRef.current) return;
+
     // Si c'est un déplacement, appliquer la mise à jour optimiste immédiatement (0 ms de lag)
     if (action === "move" && gameState && !gameState.lighthouseLit) {
       sounds.playFootstep();
@@ -163,15 +169,26 @@ function GameScreen() {
           }
         }
 
-        // Déplacement optimiste instantané
+        // Déplacement optimiste instantané (avec pose visuelle du pont et décompte immédiat si rivière)
         setGameState((prev) => {
           if (!prev) return prev;
+          const updatedTiles = { ...prev.tiles };
+          const updatedInv = { ...prev.inventory };
+          if (targetTile && targetTile.biome === "river" && updatedInv.woodenBridges > 0) {
+            updatedInv.woodenBridges -= 1;
+            updatedTiles[targetKey] = {
+              ...targetTile,
+              biome: "bridge",
+            };
+          }
           return {
             ...prev,
             playerX: targetX,
             playerY: targetY,
             moveCount: (prev.moveCount || 0) + 1,
             exploredTiles: Array.from(newExplored),
+            inventory: updatedInv,
+            tiles: updatedTiles,
           };
         });
       }
@@ -187,6 +204,7 @@ function GameScreen() {
     }
 
     try {
+      isActingRef.current = true;
       setIsActing(true);
       const res = await fetch("/api/game", {
         method: "POST",
@@ -299,6 +317,7 @@ function GameScreen() {
         }
       }
     } finally {
+      isActingRef.current = false;
       setIsActing(false);
     }
   };
