@@ -446,7 +446,7 @@ export function processGameActionLocally(
     state.warmth = 100;
     state.isFainted = false;
     state.faintPenaltySteps = undefined;
-    appendLog(`⛺ REVEIL AU CAMPEMENT ! Vous avez été rapatrié(e) d'urgence auprès du feu (+${penalty} pas de pénalité). Vos forces reviennent (+30 Énergie, 100% Chaleur).`);
+    appendLog(`🦌✨ LE SOUFFLE DU GRAND CERF ! La bête mystique vous dépose au campement (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
   }
 
   saveLocalGameState(state);

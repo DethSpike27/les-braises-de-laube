@@ -190,9 +190,9 @@ export const translations: Record<Language, Translations> = {
     storyCloseBtn: "Fermer le Journal",
 
     faintTitle: "Terrassé par le Froid & l'Épuisement",
-    faintSubtitle: "Secours dans la tempête",
+    faintSubtitle: "L'Apparition du Grand Cerf de Givre",
     faintDesc1: "Vos jambes fléchissent dans la neige épaisse. Vos doigts gourds lâchent prise, et vos yeux se ferment tandis que la brume polaire se referme sur vous...",
-    faintDesc2: "Votre instinct de survie (ou une veille bienveillante) vous ramène inconscient auprès des braises protectrices du Campement de départ.",
+    faintDesc2: "Dans la brume opaline, une silhouette aux bois lumineux se penche sur vous. Le souffle tiède du Grand Cerf de givre vous enveloppe et vous arrache au sommeil éternel, guidant votre corps transi jusqu'aux braises protectrices du Campement.",
     faintPenalty: "Pénalité de rapatriement :",
     faintPenaltyDesc: "pas ajoutés au compteur (distance exacte parcourue pour vous sauver).",
     faintRecoverPrompt: "Chaleur restaurée à 100% · Énergie restaurée à 30.",
@@ -291,9 +291,9 @@ export const translations: Record<Language, Translations> = {
     storyCloseBtn: "Close Journal",
 
     faintTitle: "Overcome by Cold & Exhaustion",
-    faintSubtitle: "Rescued in the Blizzard",
+    faintSubtitle: "Apparition of the Great Frost Stag",
     faintDesc1: "Your limbs give way in the deep drift. Numb fingers lose their grip, and darkness takes you as the howling frost closes in...",
-    faintDesc2: "Your sheer survival instinct (or a watchful guardian) carries your shivering body back to the comforting embers of the Base Camp.",
+    faintDesc2: "Through the opaline mist, a colossal silhouette with luminous antlers bends over you. The warm breath of the Great Frost Stag dispels eternal slumber, guiding your shivering body back to the protective embers of the Base Camp.",
     faintPenalty: "Rescue penalty:",
     faintPenaltyDesc: "moves added to your tally (exact Manhattan distance back to camp).",
     faintRecoverPrompt: "Warmth restored to 100% · Energy restored to 30.",

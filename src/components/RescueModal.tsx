@@ -51,7 +51,7 @@ export const RescueModal: React.FC<RescueModalProps> = ({
           textAlign: "center",
         }}
       >
-        <div style={{ fontSize: "3rem", lineHeight: 1 }}>❄️💀</div>
+        <div style={{ fontSize: "3rem", lineHeight: 1 }}>🦌✨</div>
 
         <div>
           <h2
