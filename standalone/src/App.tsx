@@ -220,7 +220,7 @@ export function App() {
     } catch (err: any) {
       // Fallback local instantané si API absente ou erreur réseau
       if (gameState) {
-        const localResult = processGameActionLocally(gameState, action, payload);
+        const localResult = processGameActionLocally(gameState, action, payload, lang);
         if (localResult.success && localResult.state) {
           const wasLit = gameState.lighthouseLit;
           const prevJournals = gameState.collectedJournals?.length || 0;

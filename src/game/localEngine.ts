@@ -36,7 +36,8 @@ export function saveLocalGameState(state: GameState): void {
 export function processGameActionLocally(
   prevState: GameState,
   action: string,
-  payload?: any
+  payload?: any,
+  lang: "fr" | "en" = "fr"
 ): { success: boolean; state?: GameState; error?: string } {
   let state = JSON.parse(JSON.stringify(prevState)) as GameState;
 
@@ -164,7 +165,11 @@ export function processGameActionLocally(
 
     if (isDesperationStep) {
       state.warmth = Math.max(0, state.warmth - 15);
-      appendLog("⚠️ ÉNERGIE ÉPUISÉE ! Vous avancez à bout de forces dans la neige (-15% Chaleur corporelle) !");
+      appendLog(
+        lang === "en"
+          ? "⚠️ EXHAUSTION! You push forward with zero energy through the deep drifts (-15% Body Warmth)!"
+          : "⚠️ ÉNERGIE ÉPUISÉE ! Vous avancez à bout de forces dans la neige (-15% Chaleur corporelle) !"
+      );
     }
 
     if (!state.isBlizzard && state.dayTurn > 4 && state.dayTurn % 11 === 0) {
@@ -217,7 +222,11 @@ export function processGameActionLocally(
       state.isFainted = true;
       state.faintPenaltySteps = Math.max(1, manhattanDist);
       state.faintLoreIndex = Math.floor(Math.random() * 4);
-      appendLog(`❄️💀 ÉVANOUISSEMENT ! Le froid polaire et l'épuisement vous terrassent au sol en (${nx}, ${ny}) !`);
+      appendLog(
+        lang === "en"
+          ? `❄️💀 BLACKOUT! Piercing frost and total fatigue strike you down at (${nx}, ${ny})!`
+          : `❄️💀 ÉVANOUISSEMENT ! Le froid polaire et l'épuisement vous terrassent au sol en (${nx}, ${ny}) !`
+      );
     } else if (state.warmth <= 0) {
       appendLog("❄️ HYPOTHERMIE SÉVÈRE ! Vous grelottez, chaque pas coûte 3 Énergie ! Trouvez un feu vite !");
     } else if (state.warmth < 25 && state.warmth + (targetTile?.hasCampfire || isBaseCamp ? 0 : 3) >= 25) {
@@ -441,7 +450,8 @@ export function processGameActionLocally(
   } else if (action === "rescue_recover") {
     // Rapatriement au camp de base
     const penalty = state.faintPenaltySteps || (Math.abs(state.playerX - 10) + Math.abs(state.playerY - 18));
-    const myth = FAINT_MYTHS.fr[(state.faintLoreIndex ?? 0) % FAINT_MYTHS.fr.length] || FAINT_MYTHS.fr[0];
+    const mythList = FAINT_MYTHS[lang] || FAINT_MYTHS.fr;
+    const myth = mythList[(state.faintLoreIndex ?? 0) % mythList.length] || mythList[0];
     state.playerX = 10;
     state.playerY = 18;
     state.moveCount = (state.moveCount || 0) + penalty;
@@ -450,7 +460,11 @@ export function processGameActionLocally(
     state.isFainted = false;
     state.faintPenaltySteps = undefined;
     state.faintLoreIndex = undefined;
-    appendLog(`${myth.logText} (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
+    if (lang === "en") {
+      appendLog(`${myth.logText} (+${penalty} moves penalty). The hearth embers restore your vigor (+30 Energy, 100% Warmth).`);
+    } else {
+      appendLog(`${myth.logText} (+${penalty} pas de pénalité). Les braises raniment votre être (+30 Énergie, 100% Chaleur).`);
+    }
   }
 
   saveLocalGameState(state);
