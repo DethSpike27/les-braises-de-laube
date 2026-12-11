@@ -86,6 +86,32 @@ export function App() {
     loadGame();
   }, []);
 
+  // Détection automatique de l'arrivée au Phare avec les 4 notes
+  useEffect(() => {
+    if (
+      gameState &&
+      gameState.playerX === LIGHTHOUSE_POS.x &&
+      gameState.playerY === LIGHTHOUSE_POS.y &&
+      gameState.collectedJournals.length >= 4 &&
+      !gameState.lighthouseLit &&
+      !storyOpen &&
+      !epilogueOpen &&
+      !introOpen &&
+      !gameState.isFainted
+    ) {
+      setLighthouseModalOpen(true);
+    }
+  }, [
+    gameState?.playerX,
+    gameState?.playerY,
+    gameState?.collectedJournals.length,
+    gameState?.lighthouseLit,
+    gameState?.isFainted,
+    storyOpen,
+    epilogueOpen,
+    introOpen,
+  ]);
+
   const handleFinishSplash = () => {
     setShowSplash(false);
     sounds.startAmbientWind();
@@ -116,10 +142,11 @@ export function App() {
       const targetKey = `${targetX},${targetY}`;
       const targetTile = gameState.tiles[targetKey];
 
-      // Si pas d'obstacle rivière non franchi
-      if (!targetTile || targetTile.biome !== "river") {
+      // Si pas d'obstacle rivière infranchissable (traversable si déjà un pont ou si on possède un pont dans l'inventaire)
+      const canCrossRiver = !targetTile || targetTile.biome !== "river" || gameState.inventory.woodenBridges > 0;
+      if (canCrossRiver) {
         const newExplored = new Set(gameState.exploredTiles);
-        const sight = gameState.inventory.lantern || gameState.inventory.hasTorch ? 2 : 1;
+        const sight = gameState.inventory.lantern ? 3 : (gameState.inventory.hasTorch || gameState.inventory.emberTorch ? 2 : 1);
 
         for (let dy = -sight; dy <= sight; dy++) {
           for (let dx = -sight; dx <= sight; dx++) {
@@ -286,6 +313,11 @@ export function App() {
     if (gameState.lighthouseLit) return;
     sounds.startAmbientWind();
     if (x === gameState.playerX && y === gameState.playerY) {
+      // Si on clique sur la case où se trouve le joueur au Phare avec les 4 notes, ouvrir le dialogue d'embrasement
+      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && gameState.collectedJournals.length >= 4) {
+        setLighthouseModalOpen(true);
+        return;
+      }
       sendAction("gather");
       return;
     }
@@ -707,11 +739,27 @@ export function App() {
                   ◀
                 </button>
                 <button
-                  onClick={() => sendAction("gather")}
-                  title="Récolter (5 / E)"
-                  style={{ padding: "0.3rem 0.65rem", background: canGather ? "#059669" : "#334155", color: "#fff", border: "1px solid #475569", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer", fontWeight: "bold" }}
+                  onClick={() => {
+                    if (canLightLighthouse) {
+                      setLighthouseModalOpen(true);
+                    } else {
+                      sendAction("gather");
+                    }
+                  }}
+                  title={canLightLighthouse ? t.lightLighthouseBtn : "Récolter (5 / E)"}
+                  style={{
+                    padding: "0.3rem 0.65rem",
+                    background: canLightLighthouse ? "linear-gradient(90deg, #f59e0b, #eab308)" : (canGather ? "#059669" : "#334155"),
+                    color: canLightLighthouse ? "#0f172a" : "#fff",
+                    border: canLightLighthouse ? "1px solid #fde047" : "1px solid #475569",
+                    borderRadius: "0.3rem",
+                    fontSize: "0.8rem",
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                    boxShadow: canLightLighthouse ? "0 0 10px rgba(245, 158, 11, 0.7)" : "none",
+                  }}
                 >
-                  ⛏️
+                  {canLightLighthouse ? "🔥" : "⛏️"}
                 </button>
                 <button
                   onClick={() => handleMove(1, 0)}
@@ -807,7 +855,19 @@ export function App() {
       <StoryModal
         isOpen={storyOpen}
         lang={lang}
-        onClose={() => setStoryOpen(false)}
+        onClose={() => {
+          setStoryOpen(false);
+          // Si on est déjà au Phare avec les 4 notes en fermant le journal, ouvrir le popup du phare
+          if (
+            gameState &&
+            gameState.playerX === LIGHTHOUSE_POS.x &&
+            gameState.playerY === LIGHTHOUSE_POS.y &&
+            gameState.collectedJournals.length >= 4 &&
+            !gameState.lighthouseLit
+          ) {
+            setLighthouseModalOpen(true);
+          }
+        }}
         collectedJournals={gameState.collectedJournals}
         lighthouseLit={gameState.lighthouseLit}
         initialFragmentId={selectedStoryFragmentId}

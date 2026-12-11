@@ -374,27 +374,54 @@ export const Route = createFileRoute("/api/game")({
             tile.resourceRemaining -= 1;
 
             if (tile.biome === "forest") {
-              const gain = state.inventory.stoneAxe ? 4 : 2;
+              const hasAxe = state.inventory.stoneAxe;
+              const gain = hasAxe ? 4 : 2;
               state.inventory.wood += gain;
+              if (hasAxe) {
+                state.inventory.axeDurability = (state.inventory.axeDurability ?? 8) - 1;
+                if (state.inventory.axeDurability <= 0) {
+                  state.inventory.stoneAxe = false;
+                  state.inventory.axeDurability = undefined;
+                  appendLog("🪓 CRAC ! Votre Hache en pierre s'est brisée d'usure !");
+                }
+              }
               appendLog(`🌲 Vous abattez du bois sec (+${gain} Bois).`);
             } else if (tile.biome === "rock") {
-              const stoneGain = state.inventory.ironPickaxe ? 4 : 2;
+              const hasPickaxe = state.inventory.ironPickaxe;
+              const stoneGain = hasPickaxe ? 4 : 2;
               state.inventory.stone += stoneGain;
               // Petite chance de fer
-              if (Math.random() > 0.4 || state.inventory.ironPickaxe) {
+              if (Math.random() > 0.4 || hasPickaxe) {
                 state.inventory.iron += 1;
                 appendLog(`⛏️ Vous brisez la roche (+${stoneGain} Pierre, +1 Fer).`);
               } else {
                 appendLog(`🪨 Vous ramassez de la pierre solide (+${stoneGain} Pierre).`);
+              }
+              if (hasPickaxe) {
+                state.inventory.pickaxeDurability = (state.inventory.pickaxeDurability ?? 8) - 1;
+                if (state.inventory.pickaxeDurability <= 0) {
+                  state.inventory.ironPickaxe = false;
+                  state.inventory.pickaxeDurability = undefined;
+                  appendLog("⛏️ CRAC ! Votre Pioche en fer s'est rompue sous l'effort !");
+                }
               }
             } else if (tile.biome === "clearing") {
               state.inventory.berries += 2;
               state.inventory.fibers += 2;
               appendLog("🌿 Vous cueillez des fruits et fibres d'herbes (+2 Baies, +2 Fibres).");
             } else if (tile.biome === "ruins") {
-              const ironGain = state.inventory.ironPickaxe ? 3 : 2;
+              const hasPickaxe = state.inventory.ironPickaxe;
+              const ironGain = hasPickaxe ? 3 : 2;
               state.inventory.iron += ironGain;
               state.inventory.stone += 1;
+              if (hasPickaxe) {
+                state.inventory.pickaxeDurability = (state.inventory.pickaxeDurability ?? 8) - 1;
+                if (state.inventory.pickaxeDurability <= 0) {
+                  state.inventory.ironPickaxe = false;
+                  state.inventory.pickaxeDurability = undefined;
+                  appendLog("⛏️ CRAC ! Votre Pioche en fer s'est rompue dans les décombres !");
+                }
+              }
               appendLog(`🏛️ Vous fouillez les décombres anciens (+${ironGain} Fer, +1 Pierre).`);
             } else {
               appendLog("Rien de particulier à récolter ici.");
@@ -437,22 +464,34 @@ export const Route = createFileRoute("/api/game")({
             // Application
             if (recipe.id === "campfire") {
               const currentKey = `${state.playerX},${state.playerY}`;
-              state.tiles[currentKey].hasCampfire = true;
+              const currentTile = state.tiles[currentKey];
+              currentTile.hasCampfire = true;
               state.energy = Math.min(state.maxEnergy, state.energy + 40);
               state.warmth = 100;
               inv.hasTorch = true;
               revealTiles(state.playerX, state.playerY);
               appendLog("🔥 Vous dressez un feu de camp (+40 Énergie, chaleur 100%) et rallumez votre torche !");
+
+              if (currentTile && currentTile.biome === "journal" && currentTile.journalId) {
+                const jid = currentTile.journalId;
+                if (!state.collectedJournals.includes(jid)) {
+                  state.collectedJournals.push(jid);
+                  const frag = JOURNAL_FRAGMENTS[jid];
+                  appendLog(`📜 La chaleur du feu fait fondre la neige ! Fragment récupéré : "${frag.title}" (${state.collectedJournals.length}/4)`);
+                }
+              }
             } else if (recipe.id === "beacon") {
               const currentKey = `${state.playerX},${state.playerY}`;
               state.tiles[currentKey].hasBeacon = true;
               appendLog("🚩 Vous plantez une balise de signalisation ! Elle reste visible à travers le brouillard.");
             } else if (recipe.id === "stone_axe") {
               inv.stoneAxe = true;
-              appendLog("🪓 Vous forgez une Hache en pierre robuste. Le bois cède plus vite !");
+              inv.axeDurability = 8;
+              appendLog("🪓 Vous forgez une Hache en pierre (8 usages). Le bois cède deux fois plus vite !");
             } else if (recipe.id === "iron_pickaxe") {
               inv.ironPickaxe = true;
-              appendLog("⛏️ Vous assemblez une Pioche en fer acérée. La roche et le fer n'ont plus de secret !");
+              inv.pickaxeDurability = 8;
+              appendLog("⛏️ Vous assemblez une Pioche en fer acérée (8 usages). La roche et le fer n'ont plus de secret !");
             } else if (recipe.id === "snowshoes") {
               inv.snowshoes = true;
               appendLog("🎿 Vous assemblez des Raquettes à neige. Vos pas dans la poudreuse vous coûtent bien moins d'efforts !");

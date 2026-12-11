@@ -419,12 +419,23 @@ export function processGameActionLocally(
 
     if (recipe.id === "campfire") {
       const currentKey = `${state.playerX},${state.playerY}`;
-      state.tiles[currentKey].hasCampfire = true;
+      const currentTile = state.tiles[currentKey];
+      currentTile.hasCampfire = true;
       state.energy = Math.min(state.maxEnergy, state.energy + 40);
       state.warmth = 100;
       inv.hasTorch = true;
       revealTiles(state.playerX, state.playerY);
       appendLog("🔥 Vous dressez un feu de camp (+40 Énergie, chaleur 100%) et rallumez votre torche !");
+
+      // Si un fragment de journal se trouve sur cette case et n'est pas encore ramassé, le feu le dégage immédiatement
+      if (currentTile && currentTile.biome === "journal" && currentTile.journalId) {
+        const jid = currentTile.journalId;
+        if (!state.collectedJournals.includes(jid)) {
+          state.collectedJournals.push(jid);
+          const frag = JOURNAL_FRAGMENTS[jid];
+          appendLog(lang === "en" ? `📜 The fire melts the snow! Fragment recovered: "${frag.titleEn || frag.title}" (${state.collectedJournals.length}/4)` : `📜 La chaleur du feu fait fondre la neige ! Fragment récupéré : "${frag.title}" (${state.collectedJournals.length}/4)`);
+        }
+      }
     } else if (recipe.id === "beacon") {
       const currentKey = `${state.playerX},${state.playerY}`;
       state.tiles[currentKey].hasBeacon = true;
