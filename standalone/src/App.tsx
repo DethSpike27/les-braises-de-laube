@@ -68,8 +68,20 @@ export function App() {
       const res = await fetch("/api/game");
       if (!res.ok) throw new Error("Erreur de chargement");
       const data = await res.json();
+      const local = loadLocalGameState();
       if (data.success && data.state) {
-        setGameState(data.state);
+        const serverMoves = data.state.moveCount || 0;
+        const localMoves = local.moveCount || 0;
+        const serverNotes = data.state.collectedJournals?.length || 0;
+        const localNotes = local.collectedJournals?.length || 0;
+
+        if (localNotes > serverNotes || (localNotes === serverNotes && localMoves > serverMoves)) {
+          setGameState(local);
+        } else {
+          setGameState(data.state);
+          saveLocalGameState(data.state);
+        }
+
         if (data.firstName) {
           setUserFirstName(data.firstName);
         }
@@ -220,6 +232,7 @@ export function App() {
         const newLogs = data.state.logs || [];
 
         setGameState(data.state);
+        saveLocalGameState(data.state);
 
         // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {

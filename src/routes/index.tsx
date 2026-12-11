@@ -73,8 +73,22 @@ function GameScreen() {
       const res = await fetch("/api/game");
       if (!res.ok) throw new Error("Erreur de chargement");
       const data = await res.json();
+      const local = loadLocalGameState();
       if (data.success && data.state) {
-        setGameState(data.state);
+        // Si le stockage local du joueur possède une partie plus avancée (plus de pas ou de fragments),
+        // on évite d'écraser avec une sauvegarde serveur stale/anonyme inférieure
+        const serverMoves = data.state.moveCount || 0;
+        const localMoves = local.moveCount || 0;
+        const serverNotes = data.state.collectedJournals?.length || 0;
+        const localNotes = local.collectedJournals?.length || 0;
+
+        if (localNotes > serverNotes || (localNotes === serverNotes && localMoves > serverMoves)) {
+          setGameState(local);
+        } else {
+          setGameState(data.state);
+          saveLocalGameState(data.state);
+        }
+
         if (data.firstName) {
           setUserFirstName(data.firstName);
         }
@@ -225,6 +239,8 @@ function GameScreen() {
         const newLogs = data.state.logs || [];
 
         setGameState(data.state);
+        // Sauvegarde miroir locale persistante (garantit qu'aucun rechargement ne fait régresser la partie)
+        saveLocalGameState(data.state);
 
         // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
