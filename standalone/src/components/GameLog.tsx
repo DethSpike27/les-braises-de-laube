@@ -283,7 +283,6 @@ export const GameLog: React.FC<GameLogProps> = ({
         borderRadius: "0.75rem",
         padding: "0.75rem 1rem",
         boxShadow: "0 4px 15px rgba(0, 0, 0, 0.5)",
-        marginBottom: "0.85rem",
       }}
     >
       <div

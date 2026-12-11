@@ -707,16 +707,8 @@ function GameScreen() {
 
       {/* Main Game Interface */}
       <main className="game-layout">
-        {/* Left: Journal de Bord + Map */}
+        {/* Left: Map + Direct Controls */}
         <div>
-          <GameLog
-            logs={gameState.logs}
-            lang={lang}
-            currentTile={currentTile}
-            playerX={gameState.playerX}
-            playerY={gameState.playerY}
-          />
-
           <GameMap
             tiles={gameState.tiles}
             exploredTiles={exploredSet}
@@ -826,6 +818,14 @@ function GameScreen() {
 
         {/* Right: Panels */}
         <div className="sidebar-panels">
+          <GameLog
+            logs={gameState.logs}
+            lang={lang}
+            currentTile={currentTile}
+            playerX={gameState.playerX}
+            playerY={gameState.playerY}
+          />
+
           <StatusPanel
             energy={gameState.energy}
             maxEnergy={gameState.maxEnergy}
