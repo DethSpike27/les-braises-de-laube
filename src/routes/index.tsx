@@ -553,14 +553,25 @@ function GameScreen() {
 
   const currentTileKey = `${gameState.playerX},${gameState.playerY}`;
   const currentTile = gameState.tiles[currentTileKey];
-  const isScavenge = Boolean(currentTile && currentTile.resourceRemaining <= 0 && currentTile.biome !== "river" && currentTile.biome !== "ice_ford");
+  const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
+  const hasWarmthSecurity = Boolean(currentTile?.hasCampfire || isBaseCamp);
+
+  // Fouille de fortune uniquement en situation de détresse (0 Bois et pas de feu pour se réchauffer)
+  const isEmergency = gameState.inventory.wood === 0 && !hasWarmthSecurity;
+  const isScavenge = Boolean(
+    currentTile &&
+    currentTile.resourceRemaining <= 0 &&
+    currentTile.biome !== "river" &&
+    currentTile.biome !== "ice_ford" &&
+    isEmergency
+  );
+
   const canGather = Boolean(
     currentTile &&
     ((currentTile.resourceRemaining > 0 && gameState.energy >= 2) ||
      (isScavenge && gameState.energy >= 4))
   );
-  const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
-  const canRest = Boolean(currentTile?.hasCampfire || isBaseCamp);
+  const canRest = hasWarmthSecurity;
 
   const isAtLighthouse = gameState.playerX === LIGHTHOUSE_POS.x && gameState.playerY === LIGHTHOUSE_POS.y;
   const canLightLighthouse = isAtLighthouse && gameState.collectedJournals.length >= 4 && !gameState.lighthouseLit;

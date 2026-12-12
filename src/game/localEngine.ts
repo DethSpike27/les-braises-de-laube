@@ -396,13 +396,22 @@ export function processGameActionLocally(
 
     if (!tile) return { success: false, error: "Case inconnue." };
     if (tile.resourceRemaining <= 0) {
+      const isBase = state.playerX === 10 && state.playerY === 18;
+      const hasWarmthSecurity = tile.hasCampfire || isBase;
+      const isEmergency = state.inventory.wood === 0 && !hasWarmthSecurity;
+
       if (tile.biome === "river" || tile.biome === "ice_ford") {
         appendLog(lang === "en" ? "Cannot scavenge in the freezing waters." : "Impossible de fouiller l'eau glaciale.");
         return { success: false, error: "Zone inexploitable." };
       }
 
+      if (!isEmergency) {
+        appendLog(lang === "en" ? "This area has already been stripped of natural resources." : "Cette zone a déjà été dépouillée de ses richesses naturelles.");
+        return { success: false, error: "Zone épuisée." };
+      }
+
       if (state.energy < 4) {
-        appendLog(lang === "en" ? "Too exhausted to scavenge the snow (4 Energy required). Rest first." : "Trop épuisé(e) pour fouiller la neige (4 Énergie requise). Reposez-vous.");
+        appendLog(lang === "en" ? "Too exhausted to scavenge the snow (4 Energy required)." : "Trop épuisé(e) pour fouiller la neige (4 Énergie requise).");
         return { success: false, error: "Pas assez d'énergie (4 requis)." };
       }
 
@@ -411,17 +420,17 @@ export function processGameActionLocally(
       if (scavengeRoll < 0.45) {
         state.inventory.wood += 1;
         appendLog(lang === "en"
-          ? "❄️ Scraping through hardened snow, you uncover a few dead twigs (+1 Wood)."
-          : "❄️ En grattant la neige durcie, vous arrachez quelques brindilles mortes (+1 Bois).");
+          ? "❄️ DISTRESS: Scraping through hardened snow with freezing fingers, you pry loose dead twigs (+1 Wood)."
+          : "❄️ DÉTRESSE : En grattant la neige durcie de vos doigts gelés, vous arrachez quelques brindilles mortes (+1 Bois).");
       } else if (scavengeRoll < 0.85) {
         state.inventory.fibers += 1;
         appendLog(lang === "en"
-          ? "❄️ Beneath the frost layer, you pull free a clump of dried moss (+1 Fiber)."
-          : "❄️ Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+          ? "❄️ DISTRESS: Beneath the frost layer, you pull free a clump of dried moss (+1 Fiber)."
+          : "❄️ DÉTRESSE : Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
       } else {
         appendLog(lang === "en"
-          ? "❄️ You frantically dig through frozen snow... but find only frozen mud."
-          : "❄️ Vous fouillez désespérément la neige glacée... mais ne trouvez que de la boue gelée.");
+          ? "❄️ DISTRESS: You frantically dig through frozen snow... but find only frozen earth."
+          : "❄️ DÉTRESSE : Vous fouillez désespérément la neige glacée... mais ne trouvez que de la terre gelée.");
       }
 
       saveLocalGameState(state);

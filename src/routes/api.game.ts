@@ -421,7 +421,11 @@ export const Route = createFileRoute("/api/game")({
 
             if (tile.resourceRemaining <= 0) {
               // Fouille de fortune (Scavenge) dans la neige sur case vide :
-              // Coûte 4 Énergie, permet de déterrer des brindilles (+1 Bois) ou de la mousse sèche (+1 Fibre)
+              // STRICTEMENT réservée aux situations de détresse (0 Bois et pas de feu réconfortant)
+              const isBase = state.playerX === 10 && state.playerY === 18;
+              const hasWarmthSecurity = tile.hasCampfire || isBase;
+              const isEmergency = state.inventory.wood === 0 && !hasWarmthSecurity;
+
               if (tile.biome === "river" || tile.biome === "ice_ford") {
                 appendLog("Impossible de fouiller l'eau glaciale.");
                 return new Response(JSON.stringify({ success: false, error: "Zone inexploitable." }), {
@@ -430,8 +434,16 @@ export const Route = createFileRoute("/api/game")({
                 });
               }
 
+              if (!isEmergency) {
+                appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
+                return new Response(JSON.stringify({ success: false, error: "Zone épuisée." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+
               if (state.energy < 4) {
-                appendLog("Trop épuisé(e) pour fouiller la neige (4 Énergie requise). Reposez-vous.");
+                appendLog("Trop épuisé(e) pour fouiller la neige (4 Énergie requise).");
                 return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (4 requis)." }), {
                   headers: { "Content-Type": "application/json" },
                   status: 400,
@@ -442,12 +454,12 @@ export const Route = createFileRoute("/api/game")({
               const scavengeRoll = Math.random();
               if (scavengeRoll < 0.45) {
                 state.inventory.wood += 1;
-                appendLog("❄️ En grattant la neige durcie, vous arrachez quelques brindilles mortes (+1 Bois).");
+                appendLog("❄️ DÉTRESSE : En grattant la neige durcie de vos doigts gelés, vous arrachez quelques brindilles mortes (+1 Bois).");
               } else if (scavengeRoll < 0.85) {
                 state.inventory.fibers += 1;
-                appendLog("❄️ Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+                appendLog("❄️ DÉTRESSE : Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
               } else {
-                appendLog("❄️ Vous fouillez désespérément la neige glacée... mais ne trouvez que de la boue gelée.");
+                appendLog("❄️ DÉTRESSE : Vous fouillez désespérément la neige glacée... mais ne trouvez que de la terre gelée.");
               }
 
               saveStateToDb(env, state);
