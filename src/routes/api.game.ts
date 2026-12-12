@@ -235,9 +235,22 @@ export const Route = createFileRoute("/api/game")({
             if (targetTile?.hasCampfire || isBaseCamp) {
               state.warmth = 100;
               state.energy = Math.min(state.maxEnergy, state.energy + 5);
+
+              const isSanctuaryTile = targetTile?.biome === "journal";
+              const isJournalRead = Boolean(targetTile?.journalId && state.collectedJournals.includes(targetTile.journalId));
+
               if (!state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
                 state.inventory.hasTorch = true;
-                appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+                if (isBaseCamp) {
+                  appendLog("⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !");
+                } else if (isSanctuaryTile && isJournalRead) {
+                  appendLog("🔥📜 Vous rallumez votre torche au feu du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !");
+                } else {
+                  appendLog("🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+                }
+              } else if (targetTile?.hasCampfire && isSanctuaryTile && isJournalRead) {
+                // Même si la torche est déjà allumée, notifier le joueur qu'il est au feu du sanctuaire sécurisé
+                appendLog("🔥📜 Vous faites halte au feu de camp du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !");
               }
             } else {
               // Système thermique réaliste :
@@ -660,7 +673,14 @@ export const Route = createFileRoute("/api/game")({
             state.warmth = 100;
             state.dayTurn += 1;
             revealTiles(state.playerX, state.playerY);
-            appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
+
+            const isSanctuaryTile = tile?.biome === "journal";
+            const isJournalRead = Boolean(tile?.journalId && state.collectedJournals.includes(tile.journalId));
+            if (isSanctuaryTile && isJournalRead) {
+              appendLog("🔥📜 Vous vous reposez au feu du Sanctuaire d'archives (+15 Énergie, chaleur 100%). La note archivée est en sécurité dans votre sac.");
+            } else {
+              appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
+            }
           } else if (action === "light_lighthouse") {
             // Vérifier conditions : position x=10, y=1 et 4 fragments
             if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {

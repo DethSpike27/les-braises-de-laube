@@ -40,6 +40,12 @@ const LOG_TRANSLATIONS_EN: Record<string, string> = {
     "⛺ You regain strength at the Base Camp (+5 Energy, 100% Warmth)!",
   "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !":
     "🔥 You relight your torch by the campfire (+5 Energy, 100% Warmth)!",
+  "🔥📜 Vous rallumez votre torche au feu du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !":
+    "🔥📜 You relight your torch at the Sanctuary campfire (Note already transcribed). (+5 Energy, 100% Warmth)!",
+  "🔥📜 Vous faites halte au feu de camp du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !":
+    "🔥📜 You halt at the Sanctuary campfire (Note already transcribed). (+5 Energy, 100% Warmth)!",
+  "🔥📜 Vous vous reposez au feu du Sanctuaire d'archives (+15 Énergie, chaleur 100%). La note archivée est en sécurité dans votre sac.":
+    "🔥📜 You rest by the Sanctuary fire (+15 Energy, 100% Warmth). The transcribed note remains safe in your pack.",
   "Cette zone a déjà été dépouillée de ses richesses naturelles.":
     "This area has already been stripped of its natural resources.",
   "Trop fatigué(e) pour récolter. Reposez-vous auprès d'un feu.":

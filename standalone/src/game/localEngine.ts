@@ -218,9 +218,25 @@ export function processGameActionLocally(
     if (targetTile?.hasCampfire || isBaseCamp) {
       state.warmth = 100;
       state.energy = Math.min(state.maxEnergy, state.energy + 5);
+
+      const isSanctuaryTile = targetTile?.biome === "journal";
+      const isJournalRead = Boolean(targetTile?.journalId && state.collectedJournals.includes(targetTile.journalId));
+
       if (!state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
         state.inventory.hasTorch = true;
-        appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+        if (isBaseCamp) {
+          appendLog(isBaseCamp ? "⛺ Vous reprenez des forces au campement de départ (+5 Énergie, chaleur 100%) !" : "🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+        } else if (isSanctuaryTile && isJournalRead) {
+          appendLog(lang === "en"
+            ? "🔥📜 You relight your torch at the Sanctuary campfire (Note already transcribed). (+5 Energy, 100% Warmth)!"
+            : "🔥📜 Vous rallumez votre torche au feu du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !");
+        } else {
+          appendLog("🔥 Vous rallumez votre torche auprès du feu de camp (+5 Énergie, chaleur 100%) !");
+        }
+      } else if (targetTile?.hasCampfire && isSanctuaryTile && isJournalRead) {
+        appendLog(lang === "en"
+          ? "🔥📜 You halt at the Sanctuary campfire (Note already transcribed). (+5 Energy, 100% Warmth)!"
+          : "🔥📜 Vous faites halte au feu de camp du Sanctuaire d'archives (Note déjà consignée). (+5 Énergie, chaleur 100%) !");
       }
     } else {
       const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch;
@@ -617,7 +633,16 @@ export function processGameActionLocally(
     state.warmth = 100;
     state.dayTurn += 1;
     revealTiles(state.playerX, state.playerY);
-    appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
+
+    const isSanctuaryTile = tile?.biome === "journal";
+    const isJournalRead = Boolean(tile?.journalId && state.collectedJournals.includes(tile.journalId));
+    if (isSanctuaryTile && isJournalRead) {
+      appendLog(lang === "en"
+        ? "🔥📜 You rest by the Sanctuary fire (+15 Energy, 100% Warmth). The transcribed note remains safe in your pack."
+        : "🔥📜 Vous vous reposez au feu du Sanctuaire d'archives (+15 Énergie, chaleur 100%). La note archivée est en sécurité dans votre sac.");
+    } else {
+      appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
+    }
   } else if (action === "light_lighthouse") {
     if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {
       return { success: false, error: "Vous devez être sur la case du Phare (10, 1)." };
