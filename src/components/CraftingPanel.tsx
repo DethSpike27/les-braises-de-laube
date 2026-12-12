@@ -116,6 +116,8 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                   ? ` (${inventory.axeDurability}/8)`
                   : rec.id === "iron_pickaxe" && inventory.pickaxeDurability !== undefined
                   ? ` (${inventory.pickaxeDurability}/8)`
+                  : (rec.id === "lantern" || rec.id === "ember_torch") && inventory.torchFuel !== undefined
+                  ? ` (${inventory.torchFuel}p)`
                   : "";
 
               return (

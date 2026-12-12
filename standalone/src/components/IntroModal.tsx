@@ -272,7 +272,7 @@ export const IntroModal: React.FC<IntroModalProps> = ({
                 <div><strong>🪵 {isEn ? "Wooden Bridge:" : "Pont en bois :"}</strong> {isEn ? "Cross rivers safely when the current is treacherous." : "Traverse les rivières tumultueuses infranchissables."}</div>
                 <div><strong>🎿 {isEn ? "Snowshoes:" : "Raquettes à neige :"}</strong> {isEn ? "Halves walking fatigue in deep snowdrifts." : "Divise par deux la fatigue de marche dans la poudreuse."}</div>
                 <div><strong>🚩 {isEn ? "Signaling Beacon:" : "Balise de repère :"}</strong> {isEn ? "Pierces all fog to guide your return steps." : "Reste visible à travers tout le brouillard de guerre."}</div>
-                <div><strong>🏮 {isEn ? "Eternal Lantern:" : "Lanterne Éternelle :"}</strong> {isEn ? "Impervious to gusts, illuminates 3 tiles & fends off blizzard chill." : "Insensible aux bourrasques, éclaire à 3 cases et repousse le gel."}</div>
+                <div><strong>🏮 {isEn ? "Eternal Lantern:" : "Lanterne Éternelle :"}</strong> {isEn ? "Royal 3-tile sight, immune to gusts (burns 1 fuel/18 steps)." : "Vision royale à 3 cases, insensible aux bourrasques (consomme 1 combustible/18 pas)."}</div>
               </div>
             </div>
 

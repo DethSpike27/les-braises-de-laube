@@ -47,15 +47,22 @@ export const Route = createFileRoute("/api/game")({
             });
           }
 
-          // Rayon de vision : 2 si torche, lanterne ou emberTorch, sinon 1
-          // Rayon de vision : 3 si Lanterne Éternelle, 2 si torche normale ou emberTorch, sinon 1
-          const visionRadius = state.inventory.lantern ? 3 : (state.inventory.hasTorch || state.inventory.emberTorch) ? 2 : 1;
+          // Rayon de vision : 3 si Lanterne Éternelle (avec carburant), 2 si torche normale ou emberTorch, sinon 1
+          const hasFuel = state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0;
+          const isLanternActive = state.inventory.lantern && hasFuel;
+          const isEmberTorchActive = state.inventory.emberTorch && hasFuel;
+          const visionRadius = isLanternActive ? 3 : (state.inventory.hasTorch || isEmberTorchActive) ? 2 : 1;
 
           const revealTiles = (px: number, py: number) => {
+            const currentVision = (state.inventory.lantern && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0))
+              ? 3
+              : (state.inventory.hasTorch || (state.inventory.emberTorch && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0)))
+              ? 2
+              : 1;
             const explored = new Set(state.exploredTiles);
-            for (let dy = -visionRadius; dy <= visionRadius; dy++) {
-              for (let dx = -visionRadius; dx <= visionRadius; dx++) {
-                if (Math.abs(dx) <= visionRadius && Math.abs(dy) <= visionRadius) {
+            for (let dy = -currentVision; dy <= currentVision; dy++) {
+              for (let dx = -currentVision; dx <= currentVision; dx++) {
+                if (Math.abs(dx) <= currentVision && Math.abs(dy) <= currentVision) {
                   const nx = px + dx;
                   const ny = py + dy;
                   if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
@@ -247,6 +254,36 @@ export const Route = createFileRoute("/api/game")({
               state.warmth = Math.max(0, state.warmth - coldDrain);
             }
 
+            // Consommation passive de carburant pour Lanterne Éternelle et Torche de Braises (tous les 18 pas)
+            if (state.inventory.lantern || state.inventory.emberTorch) {
+              if (state.inventory.torchFuel === undefined) {
+                state.inventory.torchFuel = 18;
+              }
+              state.inventory.torchFuel -= 1;
+
+              if (state.inventory.torchFuel <= 0) {
+                // Tenter de réalimenter automatiquement : 1 Fibre en priorité, sinon 1 Bois
+                if (state.inventory.fibers > 0) {
+                  state.inventory.fibers -= 1;
+                  state.inventory.torchFuel = 18;
+                  appendLog(state.inventory.lantern
+                    ? "🏮 La mèche de la Lanterne est renouvelée avec 1 Fibre (-1 Fibre, +18 pas de flamme)."
+                    : "🔥 Les braises de votre torche sont attisées avec 1 Fibre (-1 Fibre, +18 pas de flamme).");
+                } else if (state.inventory.wood > 0) {
+                  state.inventory.wood -= 1;
+                  state.inventory.torchFuel = 18;
+                  appendLog(state.inventory.lantern
+                    ? "🏮 La Lanterne est alimentée avec 1 Bois de réserve (-1 Bois, +18 pas de flamme)."
+                    : "🔥 Les braises de la torche sont nourries avec 1 Bois (-1 Bois, +18 pas de flamme).");
+                } else {
+                  state.inventory.torchFuel = 0;
+                  appendLog(state.inventory.lantern
+                    ? "⚠️ Faute de combustible (0 Fibre, 0 Bois), la Lanterne s'étouffe ! Votre vision baisse à 1 case !"
+                    : "⚠️ Faute de combustible (0 Fibre, 0 Bois), la Torche de Braises s'affaiblit à 1 case !");
+                }
+              }
+            }
+
             // Pénalité d'avertissement et d'hypothermie
             if (state.warmth <= 0 && state.energy <= 0 && !isBaseCamp && !targetTile?.hasCampfire) {
               const manhattanDist = Math.abs(nx - 10) + Math.abs(ny - 18);
@@ -260,9 +297,19 @@ export const Route = createFileRoute("/api/game")({
               appendLog("🥶 Le froid glacial s'infiltre... Vos mouvements vous coûtent 2 Énergie.");
             }
 
-            // Bourrasque imprévisible : 8% de chance à chaque pas (ou 20% si blizzard) que le vent souffle fort
-            // La Lanterne Éternelle et la Torche de Braises résistent TOUTES LES DEUX au vent !
-            if (state.inventory.hasTorch && !state.inventory.lantern && !state.inventory.emberTorch) {
+            // Bourrasque imprévisible :
+            // - Torche Végétale : 8% de base (22% en blizzard)
+            // - Torche de Braises : très résistante (seulement 2% de risque au vent)
+            // - Lanterne Éternelle : immunité totale aux bourrasques !
+            if (state.inventory.lantern) {
+              // La lanterne ne s'éteint jamais au vent
+            } else if (state.inventory.emberTorch) {
+              const hasFuel = state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0;
+              if (hasFuel && Math.random() < 0.02) {
+                // Rare vacillement de braises sous une tempête extrême
+                appendLog("💨 Une violente rafale fait vaciller vos braises ardentes mais le foyer résiste vaillamment !");
+              }
+            } else if (state.inventory.hasTorch) {
               const gustChance = Math.random();
               const threshold = state.isBlizzard ? 0.22 : 0.08;
               if (gustChance < threshold) {
@@ -501,15 +548,17 @@ export const Route = createFileRoute("/api/game")({
             } else if (recipe.id === "ember_torch") {
               inv.emberTorch = true;
               inv.hasTorch = true;
+              inv.torchFuel = 18;
               revealTiles(state.playerX, state.playerY);
-              appendLog("🔥 Vous embrasez la Torche de Braises alchimique. Le vent ne pourra plus jamais l'éteindre !");
+              appendLog("🔥 Vous embrasez la Torche de Braises alchimique (18 pas de combustible). Le vent n'a presque plus de prise !");
             } else if (recipe.id === "wooden_bridge") {
               inv.woodenBridges += 1;
               appendLog("🪵 Vous charpentez un Pont en bois démontable, prêt pour la rivière.");
             } else if (recipe.id === "lantern") {
               inv.lantern = true;
+              inv.torchFuel = 18;
               revealTiles(state.playerX, state.playerY);
-              appendLog("🏮 Vous allumez la Lanterne Éternelle. Son éclat doré disperse les ombres !");
+              appendLog("🏮 Vous allumez la Lanterne Éternelle (18 pas de combustible). Sa clarté royale disperse les ombres à 3 cases !");
             } else if (recipe.id === "torch") {
               inv.hasTorch = true;
               revealTiles(state.playerX, state.playerY);
@@ -539,6 +588,7 @@ export const Route = createFileRoute("/api/game")({
             state.energy = Math.min(state.maxEnergy, state.energy + 15);
             state.warmth = 100;
             state.dayTurn += 1;
+            revealTiles(state.playerX, state.playerY);
             appendLog("🔥 Vous vous reposez auprès des braises chaudes (+15 Énergie, chaleur 100%).");
           } else if (action === "light_lighthouse") {
             // Vérifier conditions : position x=10, y=1 et 4 fragments

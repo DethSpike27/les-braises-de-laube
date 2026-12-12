@@ -35,6 +35,7 @@ export interface Inventory {
   snowshoes: boolean;      // Raquettes à neige (réduit le coût d'énergie des déplacements)
   winterCloak: boolean;    // Manteau polaire (réduit de 50% la perte de chaleur)
   emberTorch: boolean;     // Torche de braises (rayon de vision élargi et confort)
+  torchFuel?: number;      // Carburant passif pour Torche de Braises & Lanterne (max 18 pas)
 }
 
 export interface JournalFragment {
@@ -335,9 +336,9 @@ export function createInitialGameState(): GameState {
   return {
     playerX: startX,
     playerY: startY,
-    energy: 50,
+    energy: 25,
     maxEnergy: 50,
-    warmth: 100,
+    warmth: 50,
     dayTurn: 1,
     moveCount: 0,
     exploredTiles: Array.from(explored),
@@ -358,6 +359,7 @@ export function createInitialGameState(): GameState {
       snowshoes: false,
       winterCloak: false,
       emberTorch: false,
+      torchFuel: undefined,
     },
     logs: [
       "Bienvenue dans « Les Braises de l'Aube ». La brume et le froid polaire enveloppent la vallée.",

@@ -208,6 +208,26 @@ export function App() {
       } else {
         sounds.playGather("rock");
       }
+
+      // Révélation instantanée optimiste (0 ms de lag) dès la fabrication d'une torche ou de la lanterne
+      if (gameState && (payload?.recipeId === "torch" || payload?.recipeId === "ember_torch" || payload?.recipeId === "lantern" || payload?.recipeId === "campfire")) {
+        const recipeId = payload.recipeId;
+        const newSight = recipeId === "lantern" ? 3 : 2;
+        const newExplored = new Set(gameState.exploredTiles);
+        for (let dy = -newSight; dy <= newSight; dy++) {
+          for (let dx = -newSight; dx <= newSight; dx++) {
+            const nx = gameState.playerX + dx;
+            const ny = gameState.playerY + dy;
+            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
+              newExplored.add(`${nx},${ny}`);
+            }
+          }
+        }
+        setGameState((prev) => prev ? {
+          ...prev,
+          exploredTiles: Array.from(newExplored),
+        } : prev);
+      }
     }
 
     try {
