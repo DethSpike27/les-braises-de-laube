@@ -140,8 +140,25 @@ export function processGameActionLocally(
         targetTile.biome = "bridge";
         appendLog(`Vous jetez un pont de bois sur les flots tumultueux en (${nx}, ${ny}).`);
       } else {
-        appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois.");
+        appendLog(lang === "en" ? "The freezing water is too swift to cross! Craft a Wooden Bridge or seek a Frozen Ford." : "L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois ou cherchez un Gué Gelé.");
         return { success: false, error: "Rivière infranchissable sans Pont en bois." };
+      }
+    }
+
+    // Gué gelé naturel : traversée précaire et dangereuse sans pont
+    let iceFordPenaltyWarmth = 0;
+    let iceFordPenaltyEnergy = 0;
+    if (targetTile && targetTile.biome === "ice_ford") {
+      if (state.inventory.woodenBridges > 0) {
+        state.inventory.woodenBridges -= 1;
+        targetTile.biome = "bridge";
+        appendLog(lang === "en" ? `You secure the treacherous frozen ford with a solid wooden bridge at (${nx}, ${ny}).` : `Vous sécurisez le gué gelé avec un pont de bois solide en (${nx}, ${ny}).`);
+      } else {
+        iceFordPenaltyWarmth = 35;
+        iceFordPenaltyEnergy = 8;
+        appendLog(lang === "en"
+          ? "🧊 CRACK! The fragile ice buckles beneath you in the Frozen Ford! Freezing water rushes in (-35% Warmth, -8 Energy)!"
+          : "🧊 CRAC ! La glace cède sous vos pas dans le Gué Gelé ! L'eau glaciale s'engouffre (-35% Chaleur, -8 Énergie) !");
       }
     }
 
@@ -231,7 +248,8 @@ export function processGameActionLocally(
         coldDrain = Math.max(1, Math.round(coldDrain / 2));
       }
 
-      state.warmth = Math.max(0, state.warmth - coldDrain);
+      state.warmth = Math.max(0, state.warmth - coldDrain - iceFordPenaltyWarmth);
+      state.energy = Math.max(0, state.energy - iceFordPenaltyEnergy);
     }
 
     // Consommation passive de carburant pour Lanterne Éternelle et Torche de Braises (tous les 18 pas)
@@ -378,8 +396,36 @@ export function processGameActionLocally(
 
     if (!tile) return { success: false, error: "Case inconnue." };
     if (tile.resourceRemaining <= 0) {
-      appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
-      return { success: false, error: "Zone épuisée." };
+      if (tile.biome === "river" || tile.biome === "ice_ford") {
+        appendLog(lang === "en" ? "Cannot scavenge in the freezing waters." : "Impossible de fouiller l'eau glaciale.");
+        return { success: false, error: "Zone inexploitable." };
+      }
+
+      if (state.energy < 4) {
+        appendLog(lang === "en" ? "Too exhausted to scavenge the snow (4 Energy required). Rest first." : "Trop épuisé(e) pour fouiller la neige (4 Énergie requise). Reposez-vous.");
+        return { success: false, error: "Pas assez d'énergie (4 requis)." };
+      }
+
+      state.energy -= 4;
+      const scavengeRoll = Math.random();
+      if (scavengeRoll < 0.45) {
+        state.inventory.wood += 1;
+        appendLog(lang === "en"
+          ? "❄️ Scraping through hardened snow, you uncover a few dead twigs (+1 Wood)."
+          : "❄️ En grattant la neige durcie, vous arrachez quelques brindilles mortes (+1 Bois).");
+      } else if (scavengeRoll < 0.85) {
+        state.inventory.fibers += 1;
+        appendLog(lang === "en"
+          ? "❄️ Beneath the frost layer, you pull free a clump of dried moss (+1 Fiber)."
+          : "❄️ Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+      } else {
+        appendLog(lang === "en"
+          ? "❄️ You frantically dig through frozen snow... but find only frozen mud."
+          : "❄️ Vous fouillez désespérément la neige glacée... mais ne trouvez que de la boue gelée.");
+      }
+
+      saveLocalGameState(state);
+      return { success: true, state };
     }
 
     if (state.energy < 2) {

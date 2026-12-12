@@ -154,11 +154,28 @@ export const Route = createFileRoute("/api/game")({
                 targetTile.biome = "bridge";
                 appendLog(`Vous jetez un pont de bois sur les flots tumultueux en (${nx}, ${ny}).`);
               } else {
-                appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois.");
+                appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois ou cherchez un Gué Gelé.");
                 return new Response(JSON.stringify({ success: false, error: "Rivière infranchissable sans Pont en bois." }), {
                   headers: { "Content-Type": "application/json" },
                   status: 400,
                 });
+              }
+            }
+
+            // Gué gelé naturel : traversée précaire et dangereuse sans pont
+            let iceFordPenaltyWarmth = 0;
+            let iceFordPenaltyEnergy = 0;
+            if (targetTile && targetTile.biome === "ice_ford") {
+              if (state.inventory.woodenBridges > 0) {
+                // Si le joueur a un pont, il sécurise le gué
+                state.inventory.woodenBridges -= 1;
+                targetTile.biome = "bridge";
+                appendLog(`Vous sécurisez le gué gelé avec un pont de bois solide en (${nx}, ${ny}).`);
+              } else {
+                // Traversée périlleuse sur la glace craquante
+                iceFordPenaltyWarmth = 35;
+                iceFordPenaltyEnergy = 8;
+                appendLog("🧊 CRAC ! La glace cède sous vos pas dans le Gué Gelé ! L'eau glaciale s'engouffre (-35% Chaleur, -8 Énergie) !");
               }
             }
 
@@ -251,7 +268,8 @@ export const Route = createFileRoute("/api/game")({
                 coldDrain = Math.max(1, Math.round(coldDrain / 2));
               }
 
-              state.warmth = Math.max(0, state.warmth - coldDrain);
+              state.warmth = Math.max(0, state.warmth - coldDrain - iceFordPenaltyWarmth);
+              state.energy = Math.max(0, state.energy - iceFordPenaltyEnergy);
             }
 
             // Consommation passive de carburant pour Lanterne Éternelle et Torche de Braises (tous les 18 pas)
@@ -402,10 +420,39 @@ export const Route = createFileRoute("/api/game")({
             }
 
             if (tile.resourceRemaining <= 0) {
-              appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
-              return new Response(JSON.stringify({ success: false, error: "Zone épuisée." }), {
+              // Fouille de fortune (Scavenge) dans la neige sur case vide :
+              // Coûte 4 Énergie, permet de déterrer des brindilles (+1 Bois) ou de la mousse sèche (+1 Fibre)
+              if (tile.biome === "river" || tile.biome === "ice_ford") {
+                appendLog("Impossible de fouiller l'eau glaciale.");
+                return new Response(JSON.stringify({ success: false, error: "Zone inexploitable." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+
+              if (state.energy < 4) {
+                appendLog("Trop épuisé(e) pour fouiller la neige (4 Énergie requise). Reposez-vous.");
+                return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (4 requis)." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+
+              state.energy -= 4;
+              const scavengeRoll = Math.random();
+              if (scavengeRoll < 0.45) {
+                state.inventory.wood += 1;
+                appendLog("❄️ En grattant la neige durcie, vous arrachez quelques brindilles mortes (+1 Bois).");
+              } else if (scavengeRoll < 0.85) {
+                state.inventory.fibers += 1;
+                appendLog("❄️ Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+              } else {
+                appendLog("❄️ Vous fouillez désespérément la neige glacée... mais ne trouvez que de la boue gelée.");
+              }
+
+              saveStateToDb(env, state);
+              return new Response(JSON.stringify({ success: true, state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
               });
             }
 

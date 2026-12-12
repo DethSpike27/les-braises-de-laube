@@ -17,6 +17,7 @@ interface StatusPanelProps {
   onOpenStory: () => void;
   onGather: () => void;
   canGather: boolean;
+  isScavenge?: boolean;
   onLightLighthouse?: () => void;
   canLightLighthouse?: boolean;
   isGathering?: boolean;
@@ -39,6 +40,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
   onOpenStory,
   onGather,
   canGather,
+  isScavenge = false,
   onLightLighthouse,
   canLightLighthouse,
   isGathering,
@@ -177,12 +179,12 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
               <button
                 onClick={onGather}
                 disabled={!canGather || isGathering}
-                title={canGather ? t.gatherReadyTooltip : t.gatherEmptyTooltip}
+                title={canGather ? (isScavenge ? t.scavengeReadyTooltip : t.gatherReadyTooltip) : t.gatherEmptyTooltip}
                 style={{
                   padding: "0.35rem 0.85rem",
                   borderRadius: "0.375rem",
-                  background: canGather ? "#059669" : "rgba(30, 41, 59, 0.6)",
-                  border: canGather ? "1px solid #10b981" : "1px solid #334155",
+                  background: canGather ? (isScavenge ? "#0284c7" : "#059669") : "rgba(30, 41, 59, 0.6)",
+                  border: canGather ? (isScavenge ? "1px solid #38bdf8" : "1px solid #10b981") : "1px solid #334155",
                   color: canGather ? "#fff" : "#64748b",
                   fontWeight: "bold",
                   fontSize: "0.8rem",
@@ -190,7 +192,7 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                   transition: "all 0.15s ease",
                 }}
               >
-                ⛏️ {t.gatherBtn} {t.gatherShortcut}
+                {isScavenge ? `❄️ ${t.scavengeBtn}` : `⛏️ ${t.gatherBtn}`} {t.gatherShortcut}
               </button>
             </div>
           )}

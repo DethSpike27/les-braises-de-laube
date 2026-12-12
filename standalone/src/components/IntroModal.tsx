@@ -269,9 +269,9 @@ export const IntroModal: React.FC<IntroModalProps> = ({
                   : "Avant d'abandonner leurs demeures, les bâtisseurs ont consigné les créations indispensables pour survivre dans la vallée :"}
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.45rem", fontSize: "0.76rem" }}>
-                <div><strong>🪵 {isEn ? "Wooden Bridge:" : "Pont en bois :"}</strong> {isEn ? "Cross rivers safely when the current is treacherous." : "Traverse les rivières tumultueuses infranchissables."}</div>
-                <div><strong>🎿 {isEn ? "Snowshoes:" : "Raquettes à neige :"}</strong> {isEn ? "Halves walking fatigue in deep snowdrifts." : "Divise par deux la fatigue de marche dans la poudreuse."}</div>
-                <div><strong>🚩 {isEn ? "Signaling Beacon:" : "Balise de repère :"}</strong> {isEn ? "Pierces all fog to guide your return steps." : "Reste visible à travers tout le brouillard de guerre."}</div>
+                <div><strong>🪵 {isEn ? "Wooden Bridge:" : "Pont en bois :"}</strong> {isEn ? "Cross rivers safely or secure Frozen Fords." : "Traverse les rivières et sécurise les Gués Gelés."}</div>
+                <div><strong>🧊 {isEn ? "Frozen Ford:" : "Gué Gelé :"}</strong> {isEn ? "Natural river crossing, but cracks cold (-35% Warmth, -8 Energy) without a bridge." : "Passage naturel sur la rivière, mais la glace cède (-35% Chaleur, -8 Énergie) sans pont."}</div>
+                <div><strong>❄️ {isEn ? "Scavenge Snow:" : "Fouiller la neige :"}</strong> {isEn ? "On bare tiles, scrape frost (4 Energy) for emergency twigs or fibers." : "Sur case vide, fouillez le givre (4 Énergie) pour déterrer du bois ou des fibres."}</div>
                 <div><strong>🏮 {isEn ? "Eternal Lantern:" : "Lanterne Éternelle :"}</strong> {isEn ? "Steady 2-tile sight, immune to gusts (burns 1 fuel/18 steps)." : "Vision assurée à 2 cases, insensible aux bourrasques (consomme 1 combustible/18 pas)."}</div>
               </div>
             </div>

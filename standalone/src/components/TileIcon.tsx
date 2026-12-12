@@ -138,6 +138,19 @@ export const TileIcon: React.FC<TileIconProps> = ({
         </svg>
       )}
 
+      {biome === "ice_ford" && (
+        <svg viewBox="0 0 32 32" style={{ width: "100%", height: "100%", color: "#38bdf8" }}>
+          {/* Eau sombre sous la glace */}
+          <rect x="0" y="10" width="32" height="12" fill="#0891b2" opacity="0.7" />
+          {/* Plaques de glace craquante */}
+          <polygon points="4,11 14,12 12,21 3,19" fill="#e0f2fe" opacity="0.9" stroke="#7dd3fc" strokeWidth="1" />
+          <polygon points="15,13 28,11 29,20 17,21" fill="#bae6fd" opacity="0.85" stroke="#38bdf8" strokeWidth="1" />
+          {/* Fissures craquantes */}
+          <line x1="12" y1="12" x2="16" y2="18" stroke="#0284c7" strokeWidth="1.5" />
+          <line x1="16" y1="18" x2="22" y2="16" stroke="#0284c7" strokeWidth="1.2" />
+        </svg>
+      )}
+
       {biome === "bridge" && (
         <svg viewBox="0 0 32 32" style={{ width: "80%", height: "80%", color: "#b45309" }}>
           <rect x="3" y="10" width="26" height="12" rx="2" fill="#78350f" />

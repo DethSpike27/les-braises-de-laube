@@ -4,6 +4,7 @@ export type BiomeType =
   | "clearing"    // Baies & Fibres
   | "ruins"       // Fer & Débris anciens
   | "river"       // Eau infranchissable sans Pont en bois
+  | "ice_ford"    // Gué gelé naturel (franchissable à grands risques de froid/énergie)
   | "bridge"      // Pont construit
   | "lighthouse"  // Le Phare au nord (x:10, y:1)
   | "journal";    // Lieu spécial avec fragment de journal
@@ -254,43 +255,49 @@ export function generateInitialMap(): Record<string, TileData> {
       }
       if (isJournalTile) continue;
 
-      // C. Rivière
+      // C. Rivière & Gué gelé naturel
       if (isRiver(x, y)) {
+        // Gué gelé naturel : 1 à 2 passages de glace craquante générés sur la rivière
+        // Déterminé de manière procédurale et stable pour ce monde
+        const isFord = (x === 6 || x === 14) && pseudoRandom(x + 91, y + 17) < 0.65;
         tiles[key] = {
           x,
           y,
-          biome: "river",
+          biome: isFord ? "ice_ford" : "river",
           resourceRemaining: 0,
         };
         continue;
       }
 
-      // D. Biomes variés (Équilibrage survie : 42% de friches gelées stériles, ressources précieuses)
+      // D. Biomes variés avec Gradient Nord / Sud :
+      // - Zone Sud (y: 15 à 19, départ) : 34% aride (ressources généreuses pour démarrer)
+      // - Zone Centrale (y: 7 à 14) : 48% aride (ressources modérées)
+      // - Zone Nord (y: 0 à 6, Toundra du Phare) : 64% aride (désert de glace impitoyable)
       const r = pseudoRandom(x, y);
       const fertilityRoll = pseudoRandom(x + 7, y + 13);
-      // Augmentation du taux de friches stériles de 30% à 42%
-      const isBarren = fertilityRoll < 0.42;
+      const barrenThreshold = y >= 15 ? 0.34 : y >= 7 ? 0.48 : 0.64;
+      const isBarren = fertilityRoll < barrenThreshold;
 
       if (r < 0.40) {
         tiles[key] = {
           x,
           y,
           biome: "forest",
-          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes par forêt (au lieu de 3)
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes par forêt
         };
       } else if (r < 0.68) {
         tiles[key] = {
           x,
           y,
           biome: "clearing",
-          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de baies/fibres (au lieu de 3)
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de baies/fibres
         };
       } else if (r < 0.90) {
         tiles[key] = {
           x,
           y,
           biome: "rock",
-          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de pierre/fer (au lieu de 3)
+          resourceRemaining: isBarren ? 0 : 2, // 2 récoltes de pierre/fer
         };
       } else {
         const hasCache = pseudoRandom(x + 23, y + 31) < 0.40; // 40% de caches au lieu de 50%

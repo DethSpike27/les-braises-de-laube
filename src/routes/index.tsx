@@ -167,7 +167,7 @@ function GameScreen() {
       const targetKey = `${targetX},${targetY}`;
       const targetTile = gameState.tiles[targetKey];
 
-      // Si pas d'obstacle rivière infranchissable (traversable si déjà un pont ou si on possède un pont dans l'inventaire)
+      // Si pas d'obstacle rivière infranchissable (traversable si gué gelé, pont déjà en place, ou pont en inventaire)
       const canCrossRiver = !targetTile || targetTile.biome !== "river" || gameState.inventory.woodenBridges > 0;
       if (canCrossRiver) {
         const newExplored = new Set(gameState.exploredTiles);
@@ -188,7 +188,7 @@ function GameScreen() {
           if (!prev) return prev;
           const updatedTiles = { ...prev.tiles };
           const updatedInv = { ...prev.inventory };
-          if (targetTile && targetTile.biome === "river" && updatedInv.woodenBridges > 0) {
+          if (targetTile && (targetTile.biome === "river" || targetTile.biome === "ice_ford") && updatedInv.woodenBridges > 0) {
             updatedInv.woodenBridges -= 1;
             updatedTiles[targetKey] = {
               ...targetTile,
@@ -553,7 +553,12 @@ function GameScreen() {
 
   const currentTileKey = `${gameState.playerX},${gameState.playerY}`;
   const currentTile = gameState.tiles[currentTileKey];
-  const canGather = Boolean(currentTile && currentTile.resourceRemaining > 0 && gameState.energy >= 2);
+  const isScavenge = Boolean(currentTile && currentTile.resourceRemaining <= 0 && currentTile.biome !== "river" && currentTile.biome !== "ice_ford");
+  const canGather = Boolean(
+    currentTile &&
+    ((currentTile.resourceRemaining > 0 && gameState.energy >= 2) ||
+     (isScavenge && gameState.energy >= 4))
+  );
   const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
   const canRest = Boolean(currentTile?.hasCampfire || isBaseCamp);
 
@@ -879,6 +884,7 @@ function GameScreen() {
               sendAction("gather");
             }}
             canGather={canGather}
+            isScavenge={isScavenge}
             onRest={() => {
               sounds.playCampfire();
               sendAction("rest");

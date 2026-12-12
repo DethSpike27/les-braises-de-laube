@@ -92,8 +92,10 @@ export interface Translations {
   stepsCount: string;
   notesCounter: string;
   gatherBtn: string;
+  scavengeBtn: string;
   gatherShortcut: string;
   gatherEmptyTooltip: string;
+  scavengeReadyTooltip: string;
   gatherReadyTooltip: string;
   lightLighthouseBtn: string;
   resourcesTitle: string;
@@ -189,8 +191,10 @@ export const translations: Record<Language, Translations> = {
     stepsCount: "pas",
     notesCounter: "Fragments",
     gatherBtn: "Récolter",
+    scavengeBtn: "Fouiller la neige",
     gatherShortcut: "(E / Espace)",
-    gatherEmptyTooltip: "Aucune ressource à récolter sur cette case (ou énergie insuffisante)",
+    gatherEmptyTooltip: "Impossible de récolter ici (ou énergie insuffisante)",
+    scavengeReadyTooltip: "Gratter la neige durcie à la recherche de brindilles ou de fibres (coûte 4 Énergie)",
     gatherReadyTooltip: "Récolter les ressources de cette case (raccourci : E ou Espace)",
     lightLighthouseBtn: "🌟 Embraser le Phare !",
     resourcesTitle: "Ressources & Matériaux",
@@ -290,8 +294,10 @@ export const translations: Record<Language, Translations> = {
     stepsCount: "steps",
     notesCounter: "Fragments",
     gatherBtn: "Gather",
+    scavengeBtn: "Scavenge Snow",
     gatherShortcut: "(E / Space)",
-    gatherEmptyTooltip: "No resources left on this tile (or insufficient energy)",
+    gatherEmptyTooltip: "Cannot gather here (or insufficient energy)",
+    scavengeReadyTooltip: "Scrape frozen snow for twigs or dried fibers (costs 4 Energy)",
     gatherReadyTooltip: "Harvest resources on this tile (Shortcut: E or Space)",
     lightLighthouseBtn: "🌟 Light the Dawn Beacon!",
     resourcesTitle: "Resources & Materials",
