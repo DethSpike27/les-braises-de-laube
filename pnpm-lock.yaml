@@ -17,6 +17,9 @@ importers:
 
   .:
     dependencies:
+      '@cloudflare/unenv-preset':
+        specifier: ^2.16.2
+        version: 2.16.2
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
