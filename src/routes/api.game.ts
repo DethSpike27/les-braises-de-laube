@@ -47,16 +47,16 @@ export const Route = createFileRoute("/api/game")({
             });
           }
 
-          // Rayon de vision : 3 si Lanterne Éternelle (avec carburant), 2 si torche normale ou emberTorch, sinon 1
+          // Rayon de vision : 2 si Lanterne Éternelle (avec carburant), Torche de Braises ou Torche active, sinon 1
           const hasFuel = state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0;
           const isLanternActive = state.inventory.lantern && hasFuel;
           const isEmberTorchActive = state.inventory.emberTorch && hasFuel;
-          const visionRadius = isLanternActive ? 3 : (state.inventory.hasTorch || isEmberTorchActive) ? 2 : 1;
+          const visionRadius = (isLanternActive || isEmberTorchActive || state.inventory.hasTorch) ? 2 : 1;
 
           const revealTiles = (px: number, py: number) => {
-            const currentVision = (state.inventory.lantern && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0))
-              ? 3
-              : (state.inventory.hasTorch || (state.inventory.emberTorch && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0)))
+            const currentVision = ((state.inventory.lantern && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0)) ||
+              state.inventory.hasTorch ||
+              (state.inventory.emberTorch && (state.inventory.torchFuel === undefined || state.inventory.torchFuel > 0)))
               ? 2
               : 1;
             const explored = new Set(state.exploredTiles);
@@ -558,7 +558,7 @@ export const Route = createFileRoute("/api/game")({
               inv.lantern = true;
               inv.torchFuel = 18;
               revealTiles(state.playerX, state.playerY);
-              appendLog("🏮 Vous allumez la Lanterne Éternelle (18 pas de combustible). Sa clarté royale disperse les ombres à 3 cases !");
+              appendLog("🏮 Vous allumez la Lanterne Éternelle (18 pas de combustible). Sa clarté dorée et inébranlable disperse les ombres à 2 cases !");
             } else if (recipe.id === "torch") {
               inv.hasTorch = true;
               revealTiles(state.playerX, state.playerY);

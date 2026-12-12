@@ -171,7 +171,7 @@ function GameScreen() {
       const canCrossRiver = !targetTile || targetTile.biome !== "river" || gameState.inventory.woodenBridges > 0;
       if (canCrossRiver) {
         const newExplored = new Set(gameState.exploredTiles);
-        const sight = gameState.inventory.lantern ? 3 : (gameState.inventory.hasTorch || gameState.inventory.emberTorch ? 2 : 1);
+        const sight = (gameState.inventory.lantern || gameState.inventory.hasTorch || gameState.inventory.emberTorch) ? 2 : 1;
 
         for (let dy = -sight; dy <= sight; dy++) {
           for (let dx = -sight; dx <= sight; dx++) {
@@ -219,7 +219,7 @@ function GameScreen() {
       // Révélation instantanée optimiste (0 ms de lag) dès la fabrication d'une torche ou de la lanterne
       if (gameState && (payload?.recipeId === "torch" || payload?.recipeId === "ember_torch" || payload?.recipeId === "lantern" || payload?.recipeId === "campfire")) {
         const recipeId = payload.recipeId;
-        const newSight = recipeId === "lantern" ? 3 : 2;
+        const newSight = 2;
         const newExplored = new Set(gameState.exploredTiles);
         for (let dy = -newSight; dy <= newSight; dy++) {
           for (let dx = -newSight; dx <= newSight; dx++) {
