@@ -1,0 +1,16 @@
+{
+  "command": "dev",
+  "root": "/workspace/les-braises-de-laube",
+  "configFile": null,
+  "mode": "development",
+  "pid": 23781,
+  "startTime": "linux:1797052599:3859675",
+  "urls": {
+    "local": [
+      "http://localhost:3002/"
+    ],
+    "network": [
+      "http://10.0.0.1:3002/"
+    ]
+  }
+}
