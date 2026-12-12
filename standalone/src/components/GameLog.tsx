@@ -9,6 +9,7 @@ interface GameLogProps {
   currentTile?: TileData;
   playerX?: number;
   playerY?: number;
+  collectedJournals?: number[];
 }
 
 // Dictionnaire de traduction automatique pour les messages du journal d'expédition
@@ -237,6 +238,7 @@ export const GameLog: React.FC<GameLogProps> = ({
   currentTile,
   playerX,
   playerY,
+  collectedJournals = [],
 }) => {
   const t = translations[lang];
   const safeLogs = Array.isArray(logs) ? logs : [];
@@ -251,7 +253,12 @@ export const GameLog: React.FC<GameLogProps> = ({
     } else if (currentTile.biome === "lighthouse") {
       tileDesc = isEn ? "✨ Beacon of Dawn · Ancient stone titan" : "✨ Le Phare de l'Aube · Titan de pierre séculaire";
     } else if (currentTile.biome === "journal") {
-      tileDesc = isEn ? "📜 Ancient Chronicle Sanctuary · Parchment under snow" : "📜 Sanctuaire d'archives · Parchemin sous le givre";
+      const isCollected = Boolean(currentTile.journalId && collectedJournals.includes(currentTile.journalId));
+      tileDesc = isCollected
+        ? (isEn ? "📜 Ancient Chronicle Sanctuary · Archive transcribed in your notes" : "📜 Sanctuaire d'archives · Texte déchiffré et consigné")
+        : (isEn ? "📜 Ancient Chronicle Sanctuary · Parchment under snow" : "📜 Sanctuaire d'archives · Parchemin sous le givre");
+    } else if (currentTile.biome === "ice_ford") {
+      tileDesc = isEn ? "🧊 Treacherous Frozen Ford · Thin cracking ice" : "🧊 Gué Gelé périlleux · Glace craquante fragile";
     } else if (currentTile.biome === "forest") {
       tileDesc = remaining > 0
         ? (isEn ? `🌲 Pine Forest · Rich timber available (${remaining})` : `🌲 Forêt de pins · Bois exploitable (${remaining})`)

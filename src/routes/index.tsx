@@ -877,6 +877,7 @@ function GameScreen() {
             currentTile={currentTile}
             playerX={gameState.playerX}
             playerY={gameState.playerY}
+            collectedJournals={gameState.collectedJournals}
           />
 
           <StatusPanel

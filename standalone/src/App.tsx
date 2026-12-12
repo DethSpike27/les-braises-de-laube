@@ -869,6 +869,7 @@ export function App() {
             currentTile={currentTile}
             playerX={gameState.playerX}
             playerY={gameState.playerY}
+            collectedJournals={gameState.collectedJournals}
           />
 
           <StatusPanel
