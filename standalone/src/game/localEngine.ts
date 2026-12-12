@@ -226,11 +226,9 @@ export function processGameActionLocally(
       const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch;
       const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
       
-      let coldDrain = isHarshTile ? 5 : 3;
-      if (state.inventory.lantern) {
-        coldDrain = 1; // La Lanterne diffuse une chaleur constante même par temps rude
-      } else if (hasWarmSource) {
-        coldDrain = isHarshTile ? 2 : 1;
+      let coldDrain = isHarshTile ? 8 : 6;
+      if (hasWarmSource) {
+        coldDrain = isHarshTile ? 4 : 3;
       }
 
       if (state.isBlizzard && targetTile?.biome !== "forest") {
@@ -396,32 +394,49 @@ export function processGameActionLocally(
 
     if (!tile) return { success: false, error: "Case inconnue." };
     if (tile.resourceRemaining <= 0) {
+      const isBase = state.playerX === 10 && state.playerY === 18;
+      const hasWarmthSecurity = tile.hasCampfire || isBase;
+      const isAgony = state.inventory.wood === 0 && !hasWarmthSecurity && state.warmth < 30;
+
       if (tile.biome === "river" || tile.biome === "ice_ford") {
         appendLog(lang === "en" ? "Cannot scavenge in the freezing waters." : "Impossible de fouiller l'eau glaciale.");
         return { success: false, error: "Zone inexploitable." };
       }
 
-      if (state.energy < 4) {
-        appendLog(lang === "en" ? "Too exhausted to scavenge the snow (4 Energy required). Rest first." : "Trop épuisé(e) pour fouiller la neige (4 Énergie requise). Reposez-vous.");
-        return { success: false, error: "Pas assez d'énergie (4 requis)." };
+      if (tile.scavenged) {
+        appendLog(lang === "en" ? "The snow on this tile has already been dug and sifted through." : "La neige sur cette case a déjà été fouillée et retournée de fond en comble.");
+        return { success: false, error: "Case déjà fouillée." };
       }
 
-      state.energy -= 4;
+      if (!isAgony) {
+        appendLog(lang === "en" ? "This area has already been stripped of natural resources." : "Cette zone a déjà été dépouillée de ses richesses naturelles.");
+        return { success: false, error: "Zone épuisée." };
+      }
+
+      if (state.energy < 6) {
+        appendLog(lang === "en" ? "Too exhausted to dig through freezing snow (6 Energy required)." : "Trop épuisé(e) pour fouiller la neige gelée (6 Énergie requise).");
+        return { success: false, error: "Pas assez d'énergie (6 requis)." };
+      }
+
+      tile.scavenged = true;
+      state.energy -= 6;
+      state.warmth = Math.max(0, state.warmth - 5);
+
       const scavengeRoll = Math.random();
       if (scavengeRoll < 0.45) {
         state.inventory.wood += 1;
         appendLog(lang === "en"
-          ? "❄️ Scraping through hardened snow, you uncover a few dead twigs (+1 Wood)."
-          : "❄️ En grattant la neige durcie, vous arrachez quelques brindilles mortes (+1 Bois).");
+          ? "❄️ AGONY: Scraping through hardened snow with numb hands (-5% Warmth), you pry loose dead twigs (+1 Wood)!"
+          : "❄️ AGONIE : En grattant la neige durcie de vos mains gelées (-5% Chaleur), vous arrachez quelques brindilles mortes (+1 Bois) !");
       } else if (scavengeRoll < 0.85) {
         state.inventory.fibers += 1;
         appendLog(lang === "en"
-          ? "❄️ Beneath the frost layer, you pull free a clump of dried moss (+1 Fiber)."
-          : "❄️ Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+          ? "❄️ AGONY: Beneath the frost layer (-5% Warmth), you pull free a clump of dried moss (+1 Fiber)!"
+          : "❄️ AGONIE : Sous la couche de givre (-5% Chaleur), vous dégagez une touffe de mousse sèche (+1 Fibre) !");
       } else {
         appendLog(lang === "en"
-          ? "❄️ You frantically dig through frozen snow... but find only frozen mud."
-          : "❄️ Vous fouillez désespérément la neige glacée... mais ne trouvez que de la boue gelée.");
+          ? "❄️ AGONY: You frantically dig through frozen snow (-5% Warmth)... but find only frozen earth."
+          : "❄️ AGONIE : Vous fouillez désespérément la neige glacée (-5% Chaleur)... mais ne trouvez que de la terre gelée.");
       }
 
       saveLocalGameState(state);

@@ -556,20 +556,21 @@ function GameScreen() {
   const isBaseCamp = gameState.playerX === 10 && gameState.playerY === 18;
   const hasWarmthSecurity = Boolean(currentTile?.hasCampfire || isBaseCamp);
 
-  // Fouille de fortune uniquement en situation de détresse (0 Bois et pas de feu pour se réchauffer)
-  const isEmergency = gameState.inventory.wood === 0 && !hasWarmthSecurity;
+  // Fouille de fortune strictement réservée à l'agonie thermique (0 Bois, pas de feu, Chaleur < 30%, case non encore fouillée)
+  const isAgony = gameState.inventory.wood === 0 && !hasWarmthSecurity && gameState.warmth < 30;
   const isScavenge = Boolean(
     currentTile &&
     currentTile.resourceRemaining <= 0 &&
     currentTile.biome !== "river" &&
     currentTile.biome !== "ice_ford" &&
-    isEmergency
+    !currentTile.scavenged &&
+    isAgony
   );
 
   const canGather = Boolean(
     currentTile &&
     ((currentTile.resourceRemaining > 0 && gameState.energy >= 2) ||
-     (isScavenge && gameState.energy >= 4))
+     (isScavenge && gameState.energy >= 6))
   );
   const canRest = hasWarmthSecurity;
 

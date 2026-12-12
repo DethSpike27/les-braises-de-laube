@@ -241,16 +241,15 @@ export const Route = createFileRoute("/api/game")({
               }
             } else {
               // Système thermique réaliste :
-              // - Sur terre normale : -3% de chaleur par pas
-              // - Sur terre aride / pont au-dessus de l'eau glacée : -5% de chaleur par pas
-              // - Protection thermique : Torche allumée, Torche de braises ou Lanterne réduit la perte à seulement -1% (ou -2% sur aride) !
-              // - Si Blizzard : perte doublée, sauf si abrité en forêt !
+              // - Sans torche : -6% par pas (-8% sur friche/pont gelé)
+              // - Avec torche allumée / Lanterne : réduit à -3% par pas (-4% sur friche/pont)
+              // - Manteau polaire : divise par 2 la déperdition
               const hasWarmSource = state.inventory.lantern || state.inventory.hasTorch || state.inventory.emberTorch;
               const isHarshTile = targetTile?.resourceRemaining === 0 || targetTile?.biome === "bridge";
               
-              let coldDrain = isHarshTile ? 5 : 3;
+              let coldDrain = isHarshTile ? 8 : 6;
               if (hasWarmSource) {
-                coldDrain = isHarshTile ? 2 : 1;
+                coldDrain = isHarshTile ? 4 : 3;
               }
 
               // Effet du blizzard : +3 froid supplémentaire sauf si en forêt (qui protège du vent)
@@ -421,10 +420,11 @@ export const Route = createFileRoute("/api/game")({
 
             if (tile.resourceRemaining <= 0) {
               // Fouille de fortune (Scavenge) dans la neige sur case vide :
-              // STRICTEMENT réservée aux situations de détresse (0 Bois et pas de feu réconfortant)
+              // STRICTEMENT réservée aux situations d'agonie thermique (0 Bois, pas de feu, et Chaleur < 30%)
+              // ET 1 seule tentative à vie par case !
               const isBase = state.playerX === 10 && state.playerY === 18;
               const hasWarmthSecurity = tile.hasCampfire || isBase;
-              const isEmergency = state.inventory.wood === 0 && !hasWarmthSecurity;
+              const isAgony = state.inventory.wood === 0 && !hasWarmthSecurity && state.warmth < 30;
 
               if (tile.biome === "river" || tile.biome === "ice_ford") {
                 appendLog("Impossible de fouiller l'eau glaciale.");
@@ -434,7 +434,15 @@ export const Route = createFileRoute("/api/game")({
                 });
               }
 
-              if (!isEmergency) {
+              if (tile.scavenged) {
+                appendLog("La neige sur cette case a déjà été fouillée et retournée de fond en comble.");
+                return new Response(JSON.stringify({ success: false, error: "Case déjà fouillée." }), {
+                  headers: { "Content-Type": "application/json" },
+                  status: 400,
+                });
+              }
+
+              if (!isAgony) {
                 appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
                 return new Response(JSON.stringify({ success: false, error: "Zone épuisée." }), {
                   headers: { "Content-Type": "application/json" },
@@ -442,24 +450,28 @@ export const Route = createFileRoute("/api/game")({
                 });
               }
 
-              if (state.energy < 4) {
-                appendLog("Trop épuisé(e) pour fouiller la neige (4 Énergie requise).");
-                return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (4 requis)." }), {
+              if (state.energy < 6) {
+                appendLog("Trop épuisé(e) pour fouiller la neige gelée (6 Énergie requise).");
+                return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (6 requis)." }), {
                   headers: { "Content-Type": "application/json" },
                   status: 400,
                 });
               }
 
-              state.energy -= 4;
+              // Marquer la case comme fouillée à vie
+              tile.scavenged = true;
+              state.energy -= 6;
+              state.warmth = Math.max(0, state.warmth - 5); // Gratter la neige glacée à mains nues fait perdre 5% de chaleur
+
               const scavengeRoll = Math.random();
               if (scavengeRoll < 0.45) {
                 state.inventory.wood += 1;
-                appendLog("❄️ DÉTRESSE : En grattant la neige durcie de vos doigts gelés, vous arrachez quelques brindilles mortes (+1 Bois).");
+                appendLog("❄️ AGONIE : En grattant la neige durcie de vos mains gelées (-5% Chaleur), vous arrachez quelques brindilles mortes (+1 Bois) !");
               } else if (scavengeRoll < 0.85) {
                 state.inventory.fibers += 1;
-                appendLog("❄️ DÉTRESSE : Sous la couche de givre, vous dégagez une touffe de mousse sèche (+1 Fibre).");
+                appendLog("❄️ AGONIE : Sous la couche de givre (-5% Chaleur), vous dégagez une touffe de mousse sèche (+1 Fibre) !");
               } else {
-                appendLog("❄️ DÉTRESSE : Vous fouillez désespérément la neige glacée... mais ne trouvez que de la terre gelée.");
+                appendLog("❄️ AGONIE : Vous fouillez désespérément la neige glacée (-5% Chaleur)... mais ne trouvez que de la terre gelée.");
               }
 
               saveStateToDb(env, state);

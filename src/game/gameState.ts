@@ -18,6 +18,7 @@ export interface TileData {
   hasCampfire?: boolean;
   hasBeacon?: boolean;
   hasCache?: boolean; // Cache / trésor oublié dans les ruines
+  scavenged?: boolean; // A déjà été fouillée dans la neige (1 seule fois par case à vie)
 }
 
 export interface Inventory {
