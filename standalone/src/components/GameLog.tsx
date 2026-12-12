@@ -248,15 +248,22 @@ export const GameLog: React.FC<GameLogProps> = ({
   let tileDesc = "";
   if (currentTile) {
     const remaining = currentTile.resourceRemaining ?? 0;
-    if (currentTile.hasCampfire) {
+    const isCollectedJournal = Boolean(currentTile.journalId && collectedJournals.includes(currentTile.journalId));
+
+    if (currentTile.biome === "journal") {
+      if (currentTile.hasCampfire) {
+        tileDesc = isCollectedJournal
+          ? (isEn ? "🔥📜 Campfire at Sanctuary · Note already recorded in your journal" : "🔥📜 Feu de camp & Sanctuaire · Note déjà consignée dans votre journal")
+          : (isEn ? "🔥📜 Campfire at Sanctuary · Heat melts ice, revealing the parchment!" : "🔥📜 Feu de camp & Sanctuaire · La chaleur fait fondre la glace sur le parchemin !");
+      } else {
+        tileDesc = isCollectedJournal
+          ? (isEn ? "📜 Ancient Chronicle Sanctuary · Archive transcribed in your notes" : "📜 Sanctuaire d'archives · Texte déchiffré et consigné")
+          : (isEn ? "📜 Ancient Chronicle Sanctuary · Parchment under snow" : "📜 Sanctuaire d'archives · Parchemin sous le givre");
+      }
+    } else if (currentTile.hasCampfire) {
       tileDesc = isEn ? "🔥 Campfire Refuge · Heat radiates warmly" : "🔥 Refuge au feu de camp · La chaleur vous revigore";
     } else if (currentTile.biome === "lighthouse") {
       tileDesc = isEn ? "✨ Beacon of Dawn · Ancient stone titan" : "✨ Le Phare de l'Aube · Titan de pierre séculaire";
-    } else if (currentTile.biome === "journal") {
-      const isCollected = Boolean(currentTile.journalId && collectedJournals.includes(currentTile.journalId));
-      tileDesc = isCollected
-        ? (isEn ? "📜 Ancient Chronicle Sanctuary · Archive transcribed in your notes" : "📜 Sanctuaire d'archives · Texte déchiffré et consigné")
-        : (isEn ? "📜 Ancient Chronicle Sanctuary · Parchment under snow" : "📜 Sanctuaire d'archives · Parchemin sous le givre");
     } else if (currentTile.biome === "ice_ford") {
       tileDesc = isEn ? "🧊 Treacherous Frozen Ford · Thin cracking ice" : "🧊 Gué Gelé périlleux · Glace craquante fragile";
     } else if (currentTile.biome === "forest") {
