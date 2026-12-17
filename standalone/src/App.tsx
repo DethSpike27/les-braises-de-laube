@@ -770,21 +770,33 @@ export function App() {
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", marginTop: "0.4rem" }}>
               <div style={{ display: "flex", gap: "0.25rem" }}>
                 <button
-                  onClick={() => handleMove(-1, -1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(-1, -1);
+                  }}
+                  tabIndex={-1}
                   title="Haut-Gauche (7)"
                   style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
                 >
                   ↖
                 </button>
                 <button
-                  onClick={() => handleMove(0, -1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(0, -1);
+                  }}
+                  tabIndex={-1}
                   title="Haut (8)"
                   style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
                 >
                   ▲
                 </button>
                 <button
-                  onClick={() => handleMove(1, -1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(1, -1);
+                  }}
+                  tabIndex={-1}
                   title="Haut-Droit (9)"
                   style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
                 >
@@ -793,20 +805,26 @@ export function App() {
               </div>
               <div style={{ display: "flex", gap: "0.25rem" }}>
                 <button
-                  onClick={() => handleMove(-1, 0)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(-1, 0);
+                  }}
+                  tabIndex={-1}
                   title="Gauche (4)"
                   style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
                 >
                   ◀
                 </button>
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     if (canLightLighthouse) {
                       setLighthouseModalOpen(true);
                     } else {
                       sendAction("gather");
                     }
                   }}
+                  tabIndex={-1}
                   title={canLightLighthouse ? t.lightLighthouseBtn : "Récolter (5 / E)"}
                   style={{
                     padding: "0.3rem 0.65rem",
@@ -823,7 +841,11 @@ export function App() {
                   {canLightLighthouse ? "🔥" : "⛏️"}
                 </button>
                 <button
-                  onClick={() => handleMove(1, 0)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(1, 0);
+                  }}
+                  tabIndex={-1}
                   title="Droite (6)"
                   style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
                 >
@@ -832,21 +854,33 @@ export function App() {
               </div>
               <div style={{ display: "flex", gap: "0.25rem" }}>
                 <button
-                  onClick={() => handleMove(-1, 1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(-1, 1);
+                  }}
+                  tabIndex={-1}
                   title="Bas-Gauche (1)"
                   style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
                 >
                   ↙
                 </button>
                 <button
-                  onClick={() => handleMove(0, 1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(0, 1);
+                  }}
+                  tabIndex={-1}
                   title="Bas (2)"
                   style={{ padding: "0.3rem 0.75rem", background: "#1e293b", color: "#fff", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.85rem", cursor: "pointer" }}
                 >
                   ▼
                 </button>
                 <button
-                  onClick={() => handleMove(1, 1)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleMove(1, 1);
+                  }}
+                  tabIndex={-1}
                   title="Bas-Droit (3)"
                   style={{ padding: "0.3rem 0.6rem", background: "#1e293b", color: "#cbd5e1", border: "1px solid #334155", borderRadius: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}
                 >

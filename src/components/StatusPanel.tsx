@@ -177,7 +177,11 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
                 </button>
               )}
               <button
-                onClick={onGather}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onGather();
+                }}
+                tabIndex={-1}
                 disabled={!canGather || isGathering}
                 title={canGather ? (isScavenge ? t.scavengeReadyTooltip : t.gatherReadyTooltip) : t.gatherEmptyTooltip}
                 style={{

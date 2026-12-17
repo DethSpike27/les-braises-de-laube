@@ -43,8 +43,12 @@ const MemoizedTile = React.memo<TileItemProps>(({
 
   return (
     <button
-      onClick={() => onClick(x, y)}
-      disabled={!isAdjacent && !isPlayer}
+      onClick={() => {
+        if (isAdjacent || isPlayer) {
+          onClick(x, y);
+        }
+      }}
+      tabIndex={-1}
       title={
         !isVisible
           ? "Brouillard d'obscurité"

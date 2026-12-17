@@ -234,7 +234,11 @@ export const CraftingPanel: React.FC<CraftingPanelProps> = ({
                 </div>
 
                 <button
-                  onClick={() => onCraft(recipe.id)}
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onCraft(recipe.id);
+                  }}
+                  tabIndex={-1}
                   disabled={!craftable || disabled}
                   title={craftable ? `${t.craftAction} ${name}` : description}
                   style={{

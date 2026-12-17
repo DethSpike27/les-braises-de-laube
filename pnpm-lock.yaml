@@ -19,7 +19,7 @@ importers:
     dependencies:
       '@cloudflare/unenv-preset':
         specifier: ^2.16.2
-        version: 2.16.2
+        version: 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261208.1)
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -881,7 +881,7 @@ packages:
     engines: {node: '>=20.19'}
 
   '@telus/vite-gizmos@file:../../opt/gizmos/vite-gizmos.tgz':
-    resolution: {integrity: sha512-HiIsy0kiGE4cBq0tbmsnQgZI0V2IxNP1gTPIP5JCU/ow8clJy4SLfxuN4A1cQSKdyAUV2NnywwAftGJQRBksDg==, tarball: file:../../opt/gizmos/vite-gizmos.tgz}
+    resolution: {integrity: sha512-NpyaFXTeQDy0rSjw3HoniH9Lan/5UmTfM10+7+/yDWs5im/Ir6fZX11gAQkEPRUBx6bqGYMM+V0qLBtjOQ9GaQ==, tarball: file:../../opt/gizmos/vite-gizmos.tgz}
     version: 0.3.0
     engines: {node: '>=22.23.4'}
     peerDependencies:

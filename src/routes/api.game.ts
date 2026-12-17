@@ -38,6 +38,15 @@ export const Route = createFileRoute("/api/game")({
             }
           };
 
+          if (action === "sync" && payload?.state) {
+            // Sauvegarde de synchronisation directe transmise par le client autonome
+            const incomingState = payload.state;
+            await saveGameSave(userId, incomingState);
+            return new Response(JSON.stringify({ success: true, state: incomingState }), {
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+
           if (action === "reset") {
             state = createInitialGameState();
             appendLog("Une nouvelle expédition commence dans les brumes...");

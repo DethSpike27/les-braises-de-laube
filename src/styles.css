@@ -15,6 +15,15 @@
   padding: 0;
 }
 
+button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:focus {
+  outline: none;
+}
+
 body {
   background-color: #070a10;
   color: #f1f5f9;
@@ -109,7 +118,8 @@ body {
   transition: all 0.15s ease-out;
 }
 
-.tile-btn:disabled {
+.tile-btn:disabled,
+.tile-btn:not(.adjacent) {
   cursor: default;
 }
 
