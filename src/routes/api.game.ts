@@ -438,9 +438,10 @@ export const Route = createFileRoute("/api/game")({
             const tile = state.tiles[currentTileKey];
 
             if (!tile) {
-              return new Response(JSON.stringify({ success: false, error: "Case inconnue." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Case inconnue.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -454,33 +455,37 @@ export const Route = createFileRoute("/api/game")({
 
               if (tile.biome === "river" || tile.biome === "ice_ford") {
                 appendLog("Impossible de fouiller l'eau glaciale.");
-                return new Response(JSON.stringify({ success: false, error: "Zone inexploitable." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Zone inexploitable.", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
 
               if (tile.scavenged) {
                 appendLog("La neige sur cette case a déjà été fouillée et retournée de fond en comble.");
-                return new Response(JSON.stringify({ success: false, error: "Case déjà fouillée." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Case déjà fouillée.", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
 
               if (!isAgony) {
                 appendLog("Cette zone a déjà été dépouillée de ses richesses naturelles.");
-                return new Response(JSON.stringify({ success: false, error: "Zone épuisée." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Zone épuisée.", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
 
               if (state.energy < 6) {
                 appendLog("Trop épuisé(e) pour fouiller la neige gelée (6 Énergie requise).");
-                return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (6 requis)." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (6 requis).", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
 
@@ -508,9 +513,10 @@ export const Route = createFileRoute("/api/game")({
 
             if (state.energy < 2) {
               appendLog("Trop fatigué(e) pour récolter. Reposez-vous auprès d'un feu.");
-              return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (2 requis)." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Pas assez d'énergie (2 requis).", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -575,9 +581,10 @@ export const Route = createFileRoute("/api/game")({
             const recipe = CRAFTING_RECIPES.find((r) => r.id === recipeId);
 
             if (!recipe) {
-              return new Response(JSON.stringify({ success: false, error: "Recette inexistante." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Recette inexistante.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -592,9 +599,10 @@ export const Route = createFileRoute("/api/game")({
               (cost.berries && inv.berries < cost.berries)
             ) {
               appendLog(`Ressources insuffisantes pour fabriquer : ${recipe.name}.`);
-              return new Response(JSON.stringify({ success: false, error: "Ressources insuffisantes." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Ressources insuffisantes.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -677,9 +685,10 @@ export const Route = createFileRoute("/api/game")({
             const tile = state.tiles[currentTileKey];
             const isBase = state.playerX === 10 && state.playerY === 18;
             if (!tile?.hasCampfire && !isBase) {
-              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez vous reposer qu'auprès d'un feu de camp ou au campement." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez vous reposer qu'auprès d'un feu de camp ou au campement.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
             state.energy = Math.min(state.maxEnergy, state.energy + 15);
@@ -697,16 +706,18 @@ export const Route = createFileRoute("/api/game")({
           } else if (action === "light_lighthouse") {
             // Vérifier conditions : position x=10, y=1 et 4 fragments
             if (state.playerX !== LIGHTHOUSE_POS.x || state.playerY !== LIGHTHOUSE_POS.y) {
-              return new Response(JSON.stringify({ success: false, error: "Vous devez être sur la case du Phare (10, 1)." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Vous devez être sur la case du Phare (10, 1).", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
             if (state.collectedJournals.length < 4) {
-              return new Response(JSON.stringify({ success: false, error: "Il vous faut les 4 fragments du journal pour allumer le Phare." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Il vous faut les 4 fragments du journal pour allumer le Phare.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
