@@ -70,16 +70,16 @@ function RedirectScreen() {
         </div>
 
         {/* Message FR */}
-        <div style={{ marginBottom: "1.25rem", padding: "0.75rem 1rem", background: "rgba(15, 23, 42, 0.6)", borderRadius: "0.5rem", borderLeft: "3px solid #f59e0b", textAlign: "left" }}>
+        <div style={{ marginBottom: "1rem", padding: "0.75rem 1rem", background: "rgba(15, 23, 42, 0.6)", borderRadius: "0.5rem", borderLeft: "3px solid #f59e0b", textAlign: "left" }}>
           <p style={{ color: "#e2e8f0", fontSize: "0.92rem", lineHeight: 1.5, margin: 0 }}>
-            🇫🇷 Cette version Gizmos n'est plus active. Le jeu officiel continue d'être hébergé et mis à jour sur GitHub Pages.
+            Cette version Gizmos n'est plus active. Le jeu officiel continue d'être hébergé et mis à jour sur GitHub Pages.
           </p>
         </div>
 
         {/* Message EN */}
         <div style={{ marginBottom: "1.75rem", padding: "0.75rem 1rem", background: "rgba(15, 23, 42, 0.6)", borderRadius: "0.5rem", borderLeft: "3px solid #38bdf8", textAlign: "left" }}>
           <p style={{ color: "#e2e8f0", fontSize: "0.92rem", lineHeight: 1.5, margin: 0 }}>
-            🇬🇧 This Gizmos version is no longer active. The official game continues to be hosted and updated on GitHub Pages.
+            This Gizmos version is no longer active. The official game continues to be hosted and updated on GitHub Pages.
           </p>
         </div>
 
