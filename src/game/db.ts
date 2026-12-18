@@ -83,13 +83,24 @@ export async function getGameSave(userId: string): Promise<GameState> {
 
 export async function saveGameSave(userId: string, state: GameState): Promise<void> {
   await initDb();
+  const now = Date.now();
   await env.DB.prepare(`
     INSERT INTO game_saves (user_id, state_json, updated_at)
     VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       state_json = excluded.state_json,
       updated_at = excluded.updated_at
-  `).bind(userId, JSON.stringify(state), Date.now()).run();
+  `).bind(userId, JSON.stringify(state), now).run();
+
+  // Pruning opportuniste : nettoyer les sauvegardes inactives de plus de 90 jours pour éviter la croissance infinie
+  try {
+    const ninetyDaysAgo = now - 90 * 24 * 60 * 60 * 1000;
+    await env.DB.prepare(`
+      DELETE FROM game_saves WHERE updated_at < ?
+    `).bind(ninetyDaysAgo).run();
+  } catch {
+    // Échec silencieux
+  }
 }
 
 export async function addOrUpdateLeaderboardScore(userId: string, playerName: string, moves: number): Promise<void> {
@@ -129,12 +140,18 @@ export async function getTopScores(limit: number = 25): Promise<LeaderboardEntry
 
 export function getUserIdFromRequest(request: Request): string {
   // Préférer l'identifiant sub stable attesté par Gizmos, puis l'utilisateur ou le nom
-  // Suppression du fallback cf-connecting-ip non fiable
-  const user = request.headers.get("x-gizmos-sub") ||
-               request.headers.get("x-gizmos-user") ||
-               request.headers.get("x-gizmos-name") ||
-               "voyageur_anonyme";
-  return user;
+  const sub = request.headers.get("x-gizmos-sub");
+  if (sub && sub.trim()) return sub.trim();
+
+  const user = request.headers.get("x-gizmos-user");
+  if (user && user.trim()) return user.trim();
+
+  const name = request.headers.get("x-gizmos-name");
+  if (name && name.trim()) return name.trim();
+
+  // En cas d'absence totale d'en-têtes d'identité (ex: test local sans identité), générer un ID anonyme isolé par session/IP
+  const ip = request.headers.get("cf-connecting-ip") || "local";
+  return `anon_${ip}`;
 }
 
 // Extrait le prénom à partir des en-têtes Gizmos (ex: "jean-pierre.dupont@telus.com" => "Jean-Pierre")

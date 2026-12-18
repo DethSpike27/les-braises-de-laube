@@ -13,8 +13,8 @@ export const Route = createFileRoute("/api/leaderboard")({
           return new Response(JSON.stringify({ success: true, scores }), {
             headers: {
               "Content-Type": "application/json",
-              // Cache léger de 10 secondes pour réduire les requêtes D1 répétées
-              "Cache-Control": "public, max-age=10, stale-while-revalidate=30",
+              // Cache privé restreint à l'utilisateur, pas de cache public partagé
+              "Cache-Control": "private, no-cache, no-store, must-revalidate",
             },
           });
         } catch {
