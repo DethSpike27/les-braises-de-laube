@@ -202,20 +202,22 @@ export function App() {
   // Déplacement
   const handleMove = useCallback(
     (dx: number, dy: number) => {
-      if (gameState?.lighthouseLit) return;
+      const current = gameStateRef.current || gameState;
+      if (current?.lighthouseLit) return;
       sounds.startAmbientWind();
       sendAction("move", { dx, dy });
     },
-    [gameState]
+    []
   );
 
   const handleTileClick = useCallback((x: number, y: number) => {
-    if (!gameState) return;
-    if (gameState.lighthouseLit) return;
+    const current = gameStateRef.current || gameState;
+    if (!current) return;
+    if (current.lighthouseLit) return;
     sounds.startAmbientWind();
-    if (x === gameState.playerX && y === gameState.playerY) {
+    if (x === current.playerX && y === current.playerY) {
       // Si on clique sur la case où se trouve le joueur au Phare avec les 4 notes, ouvrir le dialogue d'embrasement
-      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && gameState.collectedJournals.length >= 4) {
+      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && current.collectedJournals.length >= 4) {
         setLighthouseModalOpen(true);
         return;
       }
@@ -223,27 +225,60 @@ export function App() {
       return;
     }
     sendAction("move", { targetX: x, targetY: y });
-  }, [gameState]);
+  }, []);
 
   // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen || gameState?.isFainted) return;
-      if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
+      const current = gameStateRef.current || gameState;
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen || current?.isFainted) return;
+      if (current?.lighthouseLit) return; // Partie terminée : aucun déplacement
       sounds.startAmbientWind();
       const key = e.key.toLowerCase();
 
-      // Déplacements classiques (flèches, ZQSD, WASD)
-      if (key === "arrowup" || key === "w" || key === "z" || key === "8" || e.code === "Numpad8") {
+      // Déplacements classiques (flèches, ZQSD, WASD) avec e.code pour supporter tout layout clavier
+      if (
+        key === "arrowup" ||
+        key === "w" ||
+        key === "z" ||
+        key === "8" ||
+        e.code === "ArrowUp" ||
+        e.code === "KeyW" ||
+        e.code === "KeyZ" ||
+        e.code === "Numpad8"
+      ) {
         e.preventDefault();
         handleMove(0, -1);
-      } else if (key === "arrowdown" || key === "s" || key === "2" || e.code === "Numpad2") {
+      } else if (
+        key === "arrowdown" ||
+        key === "s" ||
+        key === "2" ||
+        e.code === "ArrowDown" ||
+        e.code === "KeyS" ||
+        e.code === "Numpad2"
+      ) {
         e.preventDefault();
         handleMove(0, 1);
-      } else if (key === "arrowleft" || key === "a" || key === "q" || key === "4" || e.code === "Numpad4") {
+      } else if (
+        key === "arrowleft" ||
+        key === "a" ||
+        key === "q" ||
+        key === "4" ||
+        e.code === "ArrowLeft" ||
+        e.code === "KeyA" ||
+        e.code === "KeyQ" ||
+        e.code === "Numpad4"
+      ) {
         e.preventDefault();
         handleMove(-1, 0);
-      } else if (key === "arrowright" || key === "d" || key === "6" || e.code === "Numpad6") {
+      } else if (
+        key === "arrowright" ||
+        key === "d" ||
+        key === "6" ||
+        e.code === "ArrowRight" ||
+        e.code === "KeyD" ||
+        e.code === "Numpad6"
+      ) {
         e.preventDefault();
         handleMove(1, 0);
       } 
@@ -263,7 +298,7 @@ export function App() {
         handleMove(-1, 1); // Gauche / Bas
       } 
       // Récolte : E, Espace ou 5 du pavé numérique
-      else if (key === "e" || key === " " || key === "5" || e.code === "Numpad5") {
+      else if (key === "e" || key === " " || key === "5" || e.code === "KeyE" || e.code === "Space" || e.code === "Numpad5") {
         e.preventDefault();
         sendAction("gather");
       }
@@ -271,7 +306,7 @@ export function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit, gameState?.isFainted]);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen]);
 
   // Si l'écran cinématique de démarrage est actif (5 secondes min. avec bouton ✕)
   if (showSplash) {
