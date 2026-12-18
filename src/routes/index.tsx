@@ -65,38 +65,15 @@ export function App() {
 
   const t = translations[lang];
 
-  // Charger la sauvegarde
-  const loadGame = async () => {
+  // Charger la sauvegarde (100% dans le navigateur)
+  const loadGame = () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/game");
-      if (!res.ok) throw new Error("Erreur de chargement");
-      const data = await res.json();
-      const local = loadLocalGameState();
-      if (data.success && data.state) {
-        const serverMoves = data.state.moveCount || 0;
-        const localMoves = local.moveCount || 0;
-        const serverNotes = data.state.collectedJournals?.length || 0;
-        const localNotes = local.collectedJournals?.length || 0;
-
-        if (localNotes > serverNotes || (localNotes === serverNotes && localMoves > serverMoves)) {
-          setGameState(local);
-        } else {
-          setGameState(data.state);
-          saveLocalGameState(data.state);
-        }
-
-        if (data.firstName) {
-          setUserFirstName(data.firstName);
-        }
-        return;
-      }
-      throw new Error("Format invalide");
-    } catch (err: any) {
-      // Fallback gracieux si l'API n'est pas disponible (ex: GitHub Pages statique)
       const local = loadLocalGameState();
       setGameState(local);
+    } catch (err: any) {
+      console.error("Erreur de chargement local:", err);
     } finally {
       setLoading(false);
     }
@@ -143,69 +120,14 @@ export function App() {
     setIntroOpen(false);
   };
 
-  // Action générique vers l'API avec Optimistic UI et verrou de concurrence pour le déplacement
+  // Traitement 100% exécuté dans le navigateur (0 ms de latence, persistance locale)
   const sendAction = async (action: string, payload?: any) => {
-    // Si une action réseau ou un déplacement est déjà en cours d'envoi, ne pas télescoper les requêtes
-    if (isActingRef.current) return;
+    const currentState = gameStateRef.current || gameState;
+    if (!currentState) return;
+    if (currentState.lighthouseLit && action !== "reset") return;
 
-    // Si c'est un déplacement, appliquer la mise à jour optimiste immédiatement (0 ms de lag)
-    if (action === "move" && gameState && !gameState.lighthouseLit) {
-      sounds.playFootstep();
-      let targetX = gameState.playerX;
-      let targetY = gameState.playerY;
-
-      if (payload?.targetX !== undefined && payload?.targetY !== undefined) {
-        targetX = payload.targetX;
-        targetY = payload.targetY;
-      } else if (payload?.dx !== undefined && payload?.dy !== undefined) {
-        targetX = Math.max(0, Math.min(19, gameState.playerX + payload.dx));
-        targetY = Math.max(0, Math.min(19, gameState.playerY + payload.dy));
-      }
-
-      const targetKey = `${targetX},${targetY}`;
-      const targetTile = gameState.tiles[targetKey];
-
-      // Si pas d'obstacle rivière infranchissable (traversable si déjà un pont ou si on possède un pont dans l'inventaire)
-      const canCrossRiver = !targetTile || targetTile.biome !== "river" || gameState.inventory.woodenBridges > 0;
-      if (canCrossRiver) {
-        const newExplored = new Set(gameState.exploredTiles);
-        const sight = (gameState.inventory.lantern || gameState.inventory.hasTorch || gameState.inventory.emberTorch) ? 2 : 1;
-
-        for (let dy = -sight; dy <= sight; dy++) {
-          for (let dx = -sight; dx <= sight; dx++) {
-            const nx = targetX + dx;
-            const ny = targetY + dy;
-            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
-              newExplored.add(`${nx},${ny}`);
-            }
-          }
-        }
-
-        // Déplacement optimiste instantané (avec pose visuelle du pont et décompte immédiat si rivière)
-        setGameState((prev) => {
-          if (!prev) return prev;
-          const updatedTiles = { ...prev.tiles };
-          const updatedInv = { ...prev.inventory };
-          if (targetTile && (targetTile.biome === "river" || targetTile.biome === "ice_ford") && updatedInv.woodenBridges > 0) {
-            updatedInv.woodenBridges -= 1;
-            updatedTiles[targetKey] = {
-              ...targetTile,
-              biome: "bridge",
-            };
-          }
-          return {
-            ...prev,
-            playerX: targetX,
-            playerY: targetY,
-            moveCount: (prev.moveCount || 0) + 1,
-            exploredTiles: Array.from(newExplored),
-            inventory: updatedInv,
-            tiles: updatedTiles,
-          };
-        });
-      }
-    } else if (action === "gather") {
-      const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
+    if (action === "gather") {
+      const currentTile = currentState.tiles[`${currentState.playerX},${currentState.playerY}`];
       sounds.playGather(currentTile?.biome || "forest");
     } else if (action === "craft") {
       if (payload?.recipeId === "campfire") {
@@ -213,53 +135,26 @@ export function App() {
       } else {
         sounds.playGather("rock");
       }
-
-      // Révélation instantanée optimiste (0 ms de lag) dès la fabrication d'une torche ou de la lanterne
-      if (gameState && (payload?.recipeId === "torch" || payload?.recipeId === "ember_torch" || payload?.recipeId === "lantern" || payload?.recipeId === "campfire")) {
-        const recipeId = payload.recipeId;
-        const newSight = 2;
-        const newExplored = new Set(gameState.exploredTiles);
-        for (let dy = -newSight; dy <= newSight; dy++) {
-          for (let dx = -newSight; dx <= newSight; dx++) {
-            const nx = gameState.playerX + dx;
-            const ny = gameState.playerY + dy;
-            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
-              newExplored.add(`${nx},${ny}`);
-            }
-          }
-        }
-        setGameState((prev) => prev ? {
-          ...prev,
-          exploredTiles: Array.from(newExplored),
-        } : prev);
-      }
+    } else if (action === "move") {
+      sounds.playFootstep();
     }
 
     try {
       isActingRef.current = true;
       setIsActing(true);
-      const res = await fetch("/api/game", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, payload }),
-      });
-      let data: any;
-      if (res.ok) {
-        data = await res.json();
-      } else {
-        throw new Error("API non disponible");
-      }
 
-      if (data.success && data.state) {
-        const wasLit = gameState?.lighthouseLit;
-        const prevJournals = gameState?.collectedJournals?.length || 0;
-        const prevLogs = gameState?.logs || [];
-        const newLogs = data.state.logs || [];
+      const localResult = processGameActionLocally(currentState, action, payload, lang);
+      if (localResult.success && localResult.state) {
+        const nextState = localResult.state;
+        const wasLit = currentState.lighthouseLit;
+        const prevJournals = currentState.collectedJournals?.length || 0;
+        const prevLogs = currentState.logs || [];
+        const newLogs = nextState.logs || [];
 
-        setGameState(data.state);
-        saveLocalGameState(data.state);
+        setGameState(nextState);
+        gameStateRef.current = nextState;
+        saveLocalGameState(nextState);
 
-        // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
           if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
@@ -271,84 +166,33 @@ export function App() {
           }
         }
 
-        if (!wasLit && data.state.lighthouseLit) {
+        if (!wasLit && nextState.lighthouseLit) {
           setLighthouseModalOpen(false);
           setEpilogueOpen(true);
           sounds.playLighthouseFanfare();
         } else if (
-          data.state.playerX === LIGHTHOUSE_POS.x &&
-          data.state.playerY === LIGHTHOUSE_POS.y &&
-          data.state.collectedJournals.length >= 4 &&
-          !data.state.lighthouseLit
+          nextState.playerX === LIGHTHOUSE_POS.x &&
+          nextState.playerY === LIGHTHOUSE_POS.y &&
+          nextState.collectedJournals.length >= 4 &&
+          !nextState.lighthouseLit
         ) {
-          // Détection automatique de l'arrivée sur le Phare avec les 4 notes
           setLighthouseModalOpen(true);
-        } else if (data.state.collectedJournals.length > prevJournals) {
-          // Trouver le nouvel ID de fragment ramassé
-          const newlyFound = data.state.collectedJournals.find(
-            (id: number) => !gameState?.collectedJournals?.includes(id)
-          ) || data.state.collectedJournals[data.state.collectedJournals.length - 1];
+        } else if (nextState.collectedJournals.length > prevJournals) {
+          const newlyFound = nextState.collectedJournals.find(
+            (id: number) => !currentState.collectedJournals?.includes(id)
+          ) || nextState.collectedJournals[nextState.collectedJournals.length - 1];
 
           setSelectedStoryFragmentId(newlyFound);
           setStoryOpen(true);
         }
-      } else if (data.error) {
-        if (gameState) {
-          setGameState({
-            ...gameState,
-            logs: [data.error, ...gameState.logs].slice(0, 50),
-          });
-        }
+      } else if (localResult.error) {
+        setGameState((prev) => prev ? {
+          ...prev,
+          logs: [localResult.error!, ...prev.logs].slice(0, 50),
+        } : prev);
       }
     } catch (err: any) {
-      // Fallback local instantané si API absente ou erreur réseau
-      if (gameState) {
-        const localResult = processGameActionLocally(gameState, action, payload, lang);
-        if (localResult.success && localResult.state) {
-          const wasLit = gameState.lighthouseLit;
-          const prevJournals = gameState.collectedJournals?.length || 0;
-          const prevLogs = gameState.logs || [];
-          const newLogs = localResult.state.logs || [];
-
-          setGameState(localResult.state);
-
-          if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
-            const latestLog = newLogs[0];
-            if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
-              sounds.playBlizzardWarning();
-            } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
-              sounds.playDiscovery();
-            } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
-              sounds.playGustOfWind();
-            }
-          }
-
-          if (!wasLit && localResult.state.lighthouseLit) {
-            setLighthouseModalOpen(false);
-            setEpilogueOpen(true);
-            sounds.playLighthouseFanfare();
-          } else if (
-            localResult.state.playerX === LIGHTHOUSE_POS.x &&
-            localResult.state.playerY === LIGHTHOUSE_POS.y &&
-            localResult.state.collectedJournals.length >= 4 &&
-            !localResult.state.lighthouseLit
-          ) {
-            setLighthouseModalOpen(true);
-          } else if (localResult.state.collectedJournals.length > prevJournals) {
-            const newlyFound = localResult.state.collectedJournals.find(
-              (id: number) => !gameState.collectedJournals?.includes(id)
-            ) || localResult.state.collectedJournals[localResult.state.collectedJournals.length - 1];
-
-            setSelectedStoryFragmentId(newlyFound);
-            setStoryOpen(true);
-          }
-        } else if (localResult.error) {
-          setGameState({
-            ...gameState,
-            logs: [localResult.error, ...gameState.logs].slice(0, 50),
-          });
-        }
-      }
+      console.error("Action locale error:", err);
     } finally {
       isActingRef.current = false;
       setIsActing(false);
