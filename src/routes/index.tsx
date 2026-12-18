@@ -42,7 +42,7 @@ function RedirectScreen() {
     >
       <div
         style={{
-          maxWidth: "540px",
+          maxWidth: "580px",
           width: "100%",
           background: "linear-gradient(135deg, rgba(30, 27, 24, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%)",
           border: "1px solid rgba(245, 158, 11, 0.35)",
@@ -51,7 +51,7 @@ function RedirectScreen() {
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.15)",
         }}
       >
-        <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>🔥</div>
+        <div style={{ fontSize: "3rem", marginBottom: "0.75rem" }}>🔥</div>
 
         <h1
           style={{
@@ -59,16 +59,29 @@ function RedirectScreen() {
             fontWeight: 800,
             letterSpacing: "0.05em",
             color: "#fef08a",
-            margin: "0 0 0.75rem 0",
+            margin: "0 0 0.25rem 0",
             textTransform: "uppercase",
           }}
         >
           Les Braises de l'Aube
         </h1>
+        <div style={{ fontSize: "1rem", color: "#d97706", fontWeight: 600, marginBottom: "1.5rem", fontStyle: "italic" }}>
+          The Embers of Dawn
+        </div>
 
-        <p style={{ color: "#94a3b8", fontSize: "0.95rem", lineHeight: 1.6, marginBottom: "1.75rem" }}>
-          Cette version Gizmos n'est plus active. Le jeu officiel continue d'être hébergé et mis à jour sur GitHub Pages.
-        </p>
+        {/* Message FR */}
+        <div style={{ marginBottom: "1.25rem", padding: "0.75rem 1rem", background: "rgba(15, 23, 42, 0.6)", borderRadius: "0.5rem", borderLeft: "3px solid #f59e0b", textAlign: "left" }}>
+          <p style={{ color: "#e2e8f0", fontSize: "0.92rem", lineHeight: 1.5, margin: 0 }}>
+            🇫🇷 Cette version Gizmos n'est plus active. Le jeu officiel continue d'être hébergé et mis à jour sur GitHub Pages.
+          </p>
+        </div>
+
+        {/* Message EN */}
+        <div style={{ marginBottom: "1.75rem", padding: "0.75rem 1rem", background: "rgba(15, 23, 42, 0.6)", borderRadius: "0.5rem", borderLeft: "3px solid #38bdf8", textAlign: "left" }}>
+          <p style={{ color: "#e2e8f0", fontSize: "0.92rem", lineHeight: 1.5, margin: 0 }}>
+            🇬🇧 This Gizmos version is no longer active. The official game continues to be hosted and updated on GitHub Pages.
+          </p>
+        </div>
 
         <a
           href={GITHUB_PAGES_URL}
@@ -88,12 +101,13 @@ function RedirectScreen() {
             transition: "transform 0.15s ease",
           }}
         >
-          <span>Jouer sur GitHub Pages</span>
+          <span>Jouer / Play on GitHub Pages</span>
           <span>➜</span>
         </a>
 
-        <div style={{ marginTop: "1.5rem", fontSize: "0.85rem", color: "#64748b" }}>
-          Redirection automatique dans <strong style={{ color: "#f59e0b" }}>{countdown}</strong> seconde{countdown > 1 ? "s" : ""}...
+        <div style={{ marginTop: "1.5rem", fontSize: "0.85rem", color: "#64748b", lineHeight: 1.5 }}>
+          <div>Redirection automatique dans <strong style={{ color: "#f59e0b" }}>{countdown}</strong> seconde{countdown > 1 ? "s" : ""}...</div>
+          <div style={{ fontSize: "0.8rem", color: "#475569" }}>Automatic redirect in <strong style={{ color: "#f59e0b" }}>{countdown}</strong> second{countdown > 1 ? "s" : ""}...</div>
         </div>
       </div>
     </div>
