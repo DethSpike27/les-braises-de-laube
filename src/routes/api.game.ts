@@ -118,9 +118,10 @@ export const Route = createFileRoute("/api/game")({
           if (action === "move") {
             // Empêcher les déplacements si la partie est terminée
             if (state.lighthouseLit) {
-              return new Response(JSON.stringify({ success: false, error: "La quête est accomplie ! Le Phare de l'Aube est embrasé." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "La quête est accomplie ! Le Phare de l'Aube est embrasé.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -133,9 +134,10 @@ export const Route = createFileRoute("/api/game")({
               const diffX = targetX - state.playerX;
               const diffY = targetY - state.playerY;
               if (Math.abs(diffX) > 1 || Math.abs(diffY) > 1 || (diffX === 0 && diffY === 0)) {
-                return new Response(JSON.stringify({ success: false, error: "Déplacement uniquement vers une case adjacente." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Déplacement uniquement vers une case adjacente.", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
               nx = targetX;
@@ -147,9 +149,10 @@ export const Route = createFileRoute("/api/game")({
 
             // Vérification limites
             if (nx < 0 || nx >= MAP_SIZE || ny < 0 || ny >= MAP_SIZE) {
-              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez pas sortir des terres d'Aube-Céleste." }), {
+              await saveGameSave(userId, state);
+              return new Response(JSON.stringify({ success: false, error: "Vous ne pouvez pas sortir des terres d'Aube-Céleste.", state }), {
                 headers: { "Content-Type": "application/json" },
-                status: 400,
+                status: 200,
               });
             }
 
@@ -164,9 +167,10 @@ export const Route = createFileRoute("/api/game")({
                 appendLog(`Vous jetez un pont de bois sur les flots tumultueux en (${nx}, ${ny}).`);
               } else {
                 appendLog("L'eau glaciale est trop tumultueuse pour traverser ! Fabriquez un Pont en bois ou cherchez un Gué Gelé.");
-                return new Response(JSON.stringify({ success: false, error: "Rivière infranchissable sans Pont en bois." }), {
+                await saveGameSave(userId, state);
+                return new Response(JSON.stringify({ success: false, error: "Rivière infranchissable sans Pont en bois.", state }), {
                   headers: { "Content-Type": "application/json" },
-                  status: 400,
+                  status: 200,
                 });
               }
             }
