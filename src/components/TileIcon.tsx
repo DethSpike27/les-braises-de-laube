@@ -34,8 +34,8 @@ export const TileIcon: React.FC<TileIconProps> = ({
         overflow: "hidden",
       }}
     >
-      {/* Base Biome Graphic */}
-      {biome === "forest" && (
+      {/* Base Biome Graphic : masqué si un feu de camp y brûle pour ne pas empiler l'arbre et le feu */}
+      {!hasCampfire && biome === "forest" && (
         <svg viewBox="0 0 32 32" style={{ width: "85%", height: "85%", color: remaining > 0 ? "#10b981" : "#64748b" }}>
           {/* Arbre : vert éclatant si ressources, vert d'eau/givré visible si stérile */}
           <path
@@ -139,15 +139,18 @@ export const TileIcon: React.FC<TileIconProps> = ({
       )}
 
       {biome === "ice_ford" && (
-        <svg viewBox="0 0 32 32" style={{ width: "100%", height: "100%", color: "#38bdf8" }}>
-          {/* Eau sombre sous la glace */}
-          <rect x="0" y="10" width="32" height="12" fill="#0891b2" opacity="0.7" />
-          {/* Plaques de glace craquante */}
-          <polygon points="4,11 14,12 12,21 3,19" fill="#e0f2fe" opacity="0.9" stroke="#7dd3fc" strokeWidth="1" />
-          <polygon points="15,13 28,11 29,20 17,21" fill="#bae6fd" opacity="0.85" stroke="#38bdf8" strokeWidth="1" />
-          {/* Fissures craquantes */}
-          <line x1="12" y1="12" x2="16" y2="18" stroke="#0284c7" strokeWidth="1.5" />
-          <line x1="16" y1="18" x2="22" y2="16" stroke="#0284c7" strokeWidth="1.2" />
+        <svg viewBox="0 0 32 32" style={{ width: "100%", height: "100%" }}>
+          {/* Fond d'eau azurée glaciale profonde */}
+          <rect x="0" y="0" width="32" height="32" fill="#0e7490" />
+          {/* Courant d'eau vive sombre */}
+          <path d="M0 12 Q8 8, 16 12 T32 12 L32 20 Q24 24, 16 20 T0 20 Z" fill="#155e75" opacity="0.85" />
+          {/* Plaques de banquise bleutées transparentes (jamais de blanc aveuglant) */}
+          <polygon points="3,6 13,8 11,24 2,21" fill="#7dd3fc" opacity="0.85" stroke="#0284c7" strokeWidth="1" />
+          <polygon points="14,9 29,7 28,25 15,23" fill="#38bdf8" opacity="0.8" stroke="#0369a1" strokeWidth="1" />
+          {/* Fissures sombres très nettes */}
+          <line x1="8" y1="10" x2="11" y2="18" stroke="#0c4a6e" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="17" y1="12" x2="24" y2="19" stroke="#0c4a6e" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="20" y1="16" x2="26" y2="14" stroke="#0c4a6e" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       )}
 

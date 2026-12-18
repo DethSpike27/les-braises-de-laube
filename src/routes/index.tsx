@@ -181,10 +181,12 @@ function GameScreen() {
       const localResult = processGameActionLocally(currentState, action, payload, lang);
       if (!localResult.success || !localResult.state) {
         if (localResult.error) {
-          setGameState((prev) => prev ? {
-            ...prev,
-            logs: [localResult.error!, ...prev.logs].slice(0, 50),
-          } : prev);
+          const errState: GameState = {
+            ...currentState,
+            logs: [localResult.error!, ...currentState.logs].slice(0, 50),
+          };
+          latestStateRef.current = errState;
+          setGameState(errState);
         }
         return;
       }
@@ -311,17 +313,49 @@ function GameScreen() {
       const key = e.key.toLowerCase();
       let handled = false;
 
-      // Déplacements classiques (flèches, ZQSD, WASD)
-      if (key === "arrowup" || key === "w" || key === "z" || key === "8" || e.code === "Numpad8") {
+      // Déplacements classiques (flèches, ZQSD, WASD, codes physiques et touches)
+      if (
+        key === "arrowup" ||
+        key === "w" ||
+        key === "z" ||
+        key === "8" ||
+        e.code === "ArrowUp" ||
+        e.code === "KeyW" ||
+        e.code === "KeyZ" ||
+        e.code === "Numpad8"
+      ) {
         handleMove(0, -1);
         handled = true;
-      } else if (key === "arrowdown" || key === "s" || key === "2" || e.code === "Numpad2") {
+      } else if (
+        key === "arrowdown" ||
+        key === "s" ||
+        key === "2" ||
+        e.code === "ArrowDown" ||
+        e.code === "KeyS" ||
+        e.code === "Numpad2"
+      ) {
         handleMove(0, 1);
         handled = true;
-      } else if (key === "arrowleft" || key === "a" || key === "q" || key === "4" || e.code === "Numpad4") {
+      } else if (
+        key === "arrowleft" ||
+        key === "a" ||
+        key === "q" ||
+        key === "4" ||
+        e.code === "ArrowLeft" ||
+        e.code === "KeyA" ||
+        e.code === "KeyQ" ||
+        e.code === "Numpad4"
+      ) {
         handleMove(-1, 0);
         handled = true;
-      } else if (key === "arrowright" || key === "d" || key === "6" || e.code === "Numpad6") {
+      } else if (
+        key === "arrowright" ||
+        key === "d" ||
+        key === "6" ||
+        e.code === "ArrowRight" ||
+        e.code === "KeyD" ||
+        e.code === "Numpad6"
+      ) {
         handleMove(1, 0);
         handled = true;
       } 
@@ -341,7 +375,7 @@ function GameScreen() {
         handled = true;
       } 
       // Récolte : E, Espace ou 5 du pavé numérique
-      else if (key === "e" || key === " " || key === "5" || e.code === "Numpad5") {
+      else if (key === "e" || key === " " || key === "5" || e.code === "KeyE" || e.code === "Space" || e.code === "Numpad5") {
         sendAction("gather");
         handled = true;
       }
