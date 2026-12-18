@@ -19,38 +19,14 @@ import { translations } from "../game/i18n";
 import { loadLocalGameState, saveLocalGameState, processGameActionLocally } from "../game/localEngine";
 
 export const Route = createFileRoute("/")({
-  component: GameScreen,
+  component: App,
 });
 
-function GameScreen() {
+export function App() {
   const [gameState, setGameState] = useState<GameState | null>(null);
-  const latestStateRef = useRef<GameState | null>(null);
-  const syncTimeoutRef = useRef<any>(null);
-
-  // Garder la référence sur le dernier état synchronisé localement
-  useEffect(() => {
-    latestStateRef.current = gameState;
-  }, [gameState]);
-
-  // Synchronisation transparente en tâche de fond vers D1 (debouncée à 400ms)
-  const scheduleBackgroundSync = useCallback((stateToSync: GameState) => {
-    saveLocalGameState(stateToSync);
-    if (syncTimeoutRef.current) {
-      clearTimeout(syncTimeoutRef.current);
-    }
-    syncTimeoutRef.current = setTimeout(async () => {
-      try {
-        await fetch("/api/game", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "sync", payload: { state: stateToSync } }),
-        });
-      } catch {
-        // En cas de coupure réseau temporaire, la persistance locale prend le relais
-      }
-    }, 400);
-  }, []);
-
+  const gameStateRef = useRef<GameState | null>(null);
+  gameStateRef.current = gameState;
+  const isActingRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [userFirstName, setUserFirstName] = useState("Voyageur");
@@ -99,8 +75,6 @@ function GameScreen() {
       const data = await res.json();
       const local = loadLocalGameState();
       if (data.success && data.state) {
-        // Si le stockage local du joueur possède une partie plus avancée (plus de pas ou de fragments),
-        // on évite d'écraser avec une sauvegarde serveur stale/anonyme inférieure
         const serverMoves = data.state.moveCount || 0;
         const localMoves = local.moveCount || 0;
         const serverNotes = data.state.collectedJournals?.length || 0;
@@ -169,121 +143,235 @@ function GameScreen() {
     setIntroOpen(false);
   };
 
-  // Traitement 100% réactif (0 ms) avec exécution locale immédiate et sync silencieuse
+  // Action générique vers l'API avec Optimistic UI et verrou de concurrence pour le déplacement
   const sendAction = async (action: string, payload?: any) => {
-    const currentState = latestStateRef.current || gameState;
-    if (!currentState) return;
+    // Si une action réseau ou un déplacement est déjà en cours d'envoi, ne pas télescoper les requêtes
+    if (isActingRef.current) return;
 
-    // Si le phare est déjà allumé, bloquer toute action sauf reset
-    if (currentState.lighthouseLit && action !== "reset") return;
+    // Si c'est un déplacement, appliquer la mise à jour optimiste immédiatement (0 ms de lag)
+    if (action === "move" && gameState && !gameState.lighthouseLit) {
+      sounds.playFootstep();
+      let targetX = gameState.playerX;
+      let targetY = gameState.playerY;
 
-    try {
-      const localResult = processGameActionLocally(currentState, action, payload, lang);
-      if (!localResult.success || !localResult.state) {
-        if (localResult.error) {
-          const errState: GameState = {
-            ...currentState,
-            logs: [localResult.error!, ...currentState.logs].slice(0, 50),
-          };
-          latestStateRef.current = errState;
-          setGameState(errState);
-        }
-        return;
+      if (payload?.targetX !== undefined && payload?.targetY !== undefined) {
+        targetX = payload.targetX;
+        targetY = payload.targetY;
+      } else if (payload?.dx !== undefined && payload?.dy !== undefined) {
+        targetX = Math.max(0, Math.min(19, gameState.playerX + payload.dx));
+        targetY = Math.max(0, Math.min(19, gameState.playerY + payload.dy));
       }
 
-      const nextState = localResult.state;
-      const wasLit = currentState.lighthouseLit;
-      const prevJournals = currentState.collectedJournals?.length || 0;
-      const prevLogs = currentState.logs || [];
-      const newLogs = nextState.logs || [];
+      const targetKey = `${targetX},${targetY}`;
+      const targetTile = gameState.tiles[targetKey];
 
-      // Effets sonores
-      try {
-        if (action === "move") {
-          sounds.playFootstep();
-        } else if (action === "gather") {
-          const currentTile = currentState.tiles[`${currentState.playerX},${currentState.playerY}`];
-          sounds.playGather(currentTile?.biome || "forest");
-        } else if (action === "craft") {
-          if (payload?.recipeId === "campfire") {
-            sounds.playCampfire();
-          } else {
-            sounds.playGather("rock");
+      // Si pas d'obstacle rivière infranchissable (traversable si déjà un pont ou si on possède un pont dans l'inventaire)
+      const canCrossRiver = !targetTile || targetTile.biome !== "river" || gameState.inventory.woodenBridges > 0;
+      if (canCrossRiver) {
+        const newExplored = new Set(gameState.exploredTiles);
+        const sight = (gameState.inventory.lantern || gameState.inventory.hasTorch || gameState.inventory.emberTorch) ? 2 : 1;
+
+        for (let dy = -sight; dy <= sight; dy++) {
+          for (let dx = -sight; dx <= sight; dx++) {
+            const nx = targetX + dx;
+            const ny = targetY + dy;
+            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
+              newExplored.add(`${nx},${ny}`);
+            }
           }
         }
 
+        // Déplacement optimiste instantané (avec pose visuelle du pont et décompte immédiat si rivière)
+        setGameState((prev) => {
+          if (!prev) return prev;
+          const updatedTiles = { ...prev.tiles };
+          const updatedInv = { ...prev.inventory };
+          if (targetTile && (targetTile.biome === "river" || targetTile.biome === "ice_ford") && updatedInv.woodenBridges > 0) {
+            updatedInv.woodenBridges -= 1;
+            updatedTiles[targetKey] = {
+              ...targetTile,
+              biome: "bridge",
+            };
+          }
+          return {
+            ...prev,
+            playerX: targetX,
+            playerY: targetY,
+            moveCount: (prev.moveCount || 0) + 1,
+            exploredTiles: Array.from(newExplored),
+            inventory: updatedInv,
+            tiles: updatedTiles,
+          };
+        });
+      }
+    } else if (action === "gather") {
+      const currentTile = gameState?.tiles[`${gameState?.playerX},${gameState?.playerY}`];
+      sounds.playGather(currentTile?.biome || "forest");
+    } else if (action === "craft") {
+      if (payload?.recipeId === "campfire") {
+        sounds.playCampfire();
+      } else {
+        sounds.playGather("rock");
+      }
+
+      // Révélation instantanée optimiste (0 ms de lag) dès la fabrication d'une torche ou de la lanterne
+      if (gameState && (payload?.recipeId === "torch" || payload?.recipeId === "ember_torch" || payload?.recipeId === "lantern" || payload?.recipeId === "campfire")) {
+        const recipeId = payload.recipeId;
+        const newSight = 2;
+        const newExplored = new Set(gameState.exploredTiles);
+        for (let dy = -newSight; dy <= newSight; dy++) {
+          for (let dx = -newSight; dx <= newSight; dx++) {
+            const nx = gameState.playerX + dx;
+            const ny = gameState.playerY + dy;
+            if (nx >= 0 && nx < 20 && ny >= 0 && ny < 20) {
+              newExplored.add(`${nx},${ny}`);
+            }
+          }
+        }
+        setGameState((prev) => prev ? {
+          ...prev,
+          exploredTiles: Array.from(newExplored),
+        } : prev);
+      }
+    }
+
+    try {
+      isActingRef.current = true;
+      setIsActing(true);
+      const res = await fetch("/api/game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, payload }),
+      });
+      let data: any;
+      if (res.ok) {
+        data = await res.json();
+      } else {
+        throw new Error("API non disponible");
+      }
+
+      if (data.success && data.state) {
+        const wasLit = gameState?.lighthouseLit;
+        const prevJournals = gameState?.collectedJournals?.length || 0;
+        const prevLogs = gameState?.logs || [];
+        const newLogs = data.state.logs || [];
+
+        setGameState(data.state);
+        saveLocalGameState(data.state);
+
+        // Sons réactifs selon les événements
         if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
           const latestLog = newLogs[0];
-          if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
+          if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
+            sounds.playBlizzardWarning();
+          } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
             sounds.playDiscovery();
           } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
             sounds.playGustOfWind();
           }
         }
-      } catch {}
 
-      // Mise à jour d'état instantanée 60 FPS
-      latestStateRef.current = nextState;
-      setGameState(nextState);
+        if (!wasLit && data.state.lighthouseLit) {
+          setLighthouseModalOpen(false);
+          setEpilogueOpen(true);
+          sounds.playLighthouseFanfare();
+        } else if (
+          data.state.playerX === LIGHTHOUSE_POS.x &&
+          data.state.playerY === LIGHTHOUSE_POS.y &&
+          data.state.collectedJournals.length >= 4 &&
+          !data.state.lighthouseLit
+        ) {
+          // Détection automatique de l'arrivée sur le Phare avec les 4 notes
+          setLighthouseModalOpen(true);
+        } else if (data.state.collectedJournals.length > prevJournals) {
+          // Trouver le nouvel ID de fragment ramassé
+          const newlyFound = data.state.collectedJournals.find(
+            (id: number) => !gameState?.collectedJournals?.includes(id)
+          ) || data.state.collectedJournals[data.state.collectedJournals.length - 1];
 
-      // Détection immédiate du Phare et des fragments
-      if (!wasLit && nextState.lighthouseLit) {
-        setLighthouseModalOpen(false);
-        setEpilogueOpen(true);
-        sounds.playLighthouseFanfare();
-      } else if (
-        nextState.playerX === LIGHTHOUSE_POS.x &&
-        nextState.playerY === LIGHTHOUSE_POS.y &&
-        nextState.collectedJournals.length >= 4 &&
-        !nextState.lighthouseLit
-      ) {
-        setLighthouseModalOpen(true);
-      } else if (nextState.collectedJournals.length > prevJournals) {
-        const newlyFound = nextState.collectedJournals.find(
-          (id: number) => !currentState.collectedJournals?.includes(id)
-        ) || nextState.collectedJournals[nextState.collectedJournals.length - 1];
-
-        setSelectedStoryFragmentId(newlyFound);
-        setStoryOpen(true);
-      }
-
-      // Synchronisation en tâche de fond vers Gizmos D1 (non bloquante)
-      if (action === "reset") {
-        saveLocalGameState(nextState);
-        try {
-          await fetch("/api/game", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "reset" }),
+          setSelectedStoryFragmentId(newlyFound);
+          setStoryOpen(true);
+        }
+      } else if (data.error) {
+        if (gameState) {
+          setGameState({
+            ...gameState,
+            logs: [data.error, ...gameState.logs].slice(0, 50),
           });
-        } catch {}
-      } else {
-        scheduleBackgroundSync(nextState);
+        }
       }
-    } catch (err) {
-      console.error("Action error:", err);
+    } catch (err: any) {
+      // Fallback local instantané si API absente ou erreur réseau
+      if (gameState) {
+        const localResult = processGameActionLocally(gameState, action, payload, lang);
+        if (localResult.success && localResult.state) {
+          const wasLit = gameState.lighthouseLit;
+          const prevJournals = gameState.collectedJournals?.length || 0;
+          const prevLogs = gameState.logs || [];
+          const newLogs = localResult.state.logs || [];
+
+          setGameState(localResult.state);
+
+          if (newLogs.length > 0 && newLogs[0] !== prevLogs[0]) {
+            const latestLog = newLogs[0];
+            if (latestLog.includes("BLIZZARD") || latestLog.includes("tempête")) {
+              sounds.playBlizzardWarning();
+            } else if (latestLog.includes("Fragment") || latestLog.includes("PHARE") || latestLog.includes("Cache") || latestLog.includes("murmure")) {
+              sounds.playDiscovery();
+            } else if (latestLog.includes("bourrasque") || latestLog.includes("ÉTEINT") || latestLog.includes("hypothermie")) {
+              sounds.playGustOfWind();
+            }
+          }
+
+          if (!wasLit && localResult.state.lighthouseLit) {
+            setLighthouseModalOpen(false);
+            setEpilogueOpen(true);
+            sounds.playLighthouseFanfare();
+          } else if (
+            localResult.state.playerX === LIGHTHOUSE_POS.x &&
+            localResult.state.playerY === LIGHTHOUSE_POS.y &&
+            localResult.state.collectedJournals.length >= 4 &&
+            !localResult.state.lighthouseLit
+          ) {
+            setLighthouseModalOpen(true);
+          } else if (localResult.state.collectedJournals.length > prevJournals) {
+            const newlyFound = localResult.state.collectedJournals.find(
+              (id: number) => !gameState.collectedJournals?.includes(id)
+            ) || localResult.state.collectedJournals[localResult.state.collectedJournals.length - 1];
+
+            setSelectedStoryFragmentId(newlyFound);
+            setStoryOpen(true);
+          }
+        } else if (localResult.error) {
+          setGameState({
+            ...gameState,
+            logs: [localResult.error, ...gameState.logs].slice(0, 50),
+          });
+        }
+      }
+    } finally {
+      isActingRef.current = false;
+      setIsActing(false);
     }
   };
 
   // Déplacement
   const handleMove = useCallback(
     (dx: number, dy: number) => {
-      const current = latestStateRef.current || gameState;
-      if (current?.lighthouseLit) return;
+      if (gameState?.lighthouseLit) return;
       sounds.startAmbientWind();
       sendAction("move", { dx, dy });
     },
-    []
+    [gameState]
   );
 
   const handleTileClick = useCallback((x: number, y: number) => {
-    const current = latestStateRef.current || gameState;
-    if (!current) return;
-    if (current.lighthouseLit) return;
+    if (!gameState) return;
+    if (gameState.lighthouseLit) return;
     sounds.startAmbientWind();
-    if (x === current.playerX && y === current.playerY) {
+    if (x === gameState.playerX && y === gameState.playerY) {
       // Si on clique sur la case où se trouve le joueur au Phare avec les 4 notes, ouvrir le dialogue d'embrasement
-      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && current.collectedJournals.length >= 4) {
+      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && gameState.collectedJournals.length >= 4) {
         setLighthouseModalOpen(true);
         return;
       }
@@ -291,105 +379,55 @@ function GameScreen() {
       return;
     }
     sendAction("move", { targetX: x, targetY: y });
-  }, []);
+  }, [gameState]);
 
-  // Clavier (capturé avec { capture: true } pour ne jamais être bloqué par le focus d'un bouton)
+  // Clavier
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignorer uniquement si l'utilisateur tape du texte dans un vrai champ input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
-
-      const current = latestStateRef.current || gameState;
-      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen || current?.isFainted) return;
-      if (current?.lighthouseLit) return; // Partie terminée : aucun déplacement
-
-      // Libérer le focus si un bouton est sélectionné
-      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-        document.activeElement.blur();
-      }
-
+      if (storyOpen || epilogueOpen || introOpen || leaderboardOpen || lighthouseModalOpen || gameState?.isFainted) return;
+      if (gameState?.lighthouseLit) return; // Partie terminée : aucun déplacement
+      sounds.startAmbientWind();
       const key = e.key.toLowerCase();
-      let handled = false;
 
-      // Déplacements classiques (flèches, ZQSD, WASD, codes physiques et touches)
-      if (
-        key === "arrowup" ||
-        key === "w" ||
-        key === "z" ||
-        key === "8" ||
-        e.code === "ArrowUp" ||
-        e.code === "KeyW" ||
-        e.code === "KeyZ" ||
-        e.code === "Numpad8"
-      ) {
+      // Déplacements classiques (flèches, ZQSD, WASD)
+      if (key === "arrowup" || key === "w" || key === "z" || key === "8" || e.code === "Numpad8") {
+        e.preventDefault();
         handleMove(0, -1);
-        handled = true;
-      } else if (
-        key === "arrowdown" ||
-        key === "s" ||
-        key === "2" ||
-        e.code === "ArrowDown" ||
-        e.code === "KeyS" ||
-        e.code === "Numpad2"
-      ) {
+      } else if (key === "arrowdown" || key === "s" || key === "2" || e.code === "Numpad2") {
+        e.preventDefault();
         handleMove(0, 1);
-        handled = true;
-      } else if (
-        key === "arrowleft" ||
-        key === "a" ||
-        key === "q" ||
-        key === "4" ||
-        e.code === "ArrowLeft" ||
-        e.code === "KeyA" ||
-        e.code === "KeyQ" ||
-        e.code === "Numpad4"
-      ) {
+      } else if (key === "arrowleft" || key === "a" || key === "q" || key === "4" || e.code === "Numpad4") {
+        e.preventDefault();
         handleMove(-1, 0);
-        handled = true;
-      } else if (
-        key === "arrowright" ||
-        key === "d" ||
-        key === "6" ||
-        e.code === "ArrowRight" ||
-        e.code === "KeyD" ||
-        e.code === "Numpad6"
-      ) {
+      } else if (key === "arrowright" || key === "d" || key === "6" || e.code === "Numpad6") {
+        e.preventDefault();
         handleMove(1, 0);
-        handled = true;
       } 
       // Pavé numérique et diagonales :
       // 9 = Haut-Droit, 7 = Haut-Gauche, 3 = Bas-Droit, 1 = Bas-Gauche
       else if (key === "9" || e.code === "Numpad9") {
+        e.preventDefault();
         handleMove(1, -1); // Droite / Haut
-        handled = true;
       } else if (key === "7" || e.code === "Numpad7") {
+        e.preventDefault();
         handleMove(-1, -1); // Gauche / Haut
-        handled = true;
       } else if (key === "3" || e.code === "Numpad3") {
+        e.preventDefault();
         handleMove(1, 1); // Droite / Bas
-        handled = true;
       } else if (key === "1" || e.code === "Numpad1") {
+        e.preventDefault();
         handleMove(-1, 1); // Gauche / Bas
-        handled = true;
       } 
       // Récolte : E, Espace ou 5 du pavé numérique
-      else if (key === "e" || key === " " || key === "5" || e.code === "KeyE" || e.code === "Space" || e.code === "Numpad5") {
-        sendAction("gather");
-        handled = true;
-      }
-
-      if (handled) {
+      else if (key === "e" || key === " " || key === "5" || e.code === "Numpad5") {
         e.preventDefault();
-        e.stopPropagation();
-        sounds.startAmbientWind();
+        sendAction("gather");
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleMove, storyOpen, epilogueOpen, introOpen, leaderboardOpen, lighthouseModalOpen, gameState?.lighthouseLit, gameState?.isFainted]);
 
   // Si l'écran cinématique de démarrage est actif (5 secondes min. avec bouton ✕)
   if (showSplash) {

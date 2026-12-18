@@ -46,9 +46,6 @@ const MemoizedTile = React.memo<TileItemProps>(({
       onClick={() => {
         if (isAdjacent || isPlayer) {
           onClick(x, y);
-        } else {
-          // Si le joueur clique sur une tuile éloignée mais visible, le prévenir doucement
-          onClick(x, y);
         }
       }}
       tabIndex={-1}
