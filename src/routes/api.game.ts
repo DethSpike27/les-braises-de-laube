@@ -189,6 +189,7 @@ export const Route = createFileRoute("/api/game")({
             }
 
             // Coût en énergie : 1 de base (ou réduit par les raquettes), ou 3 si en hypothermie sévère (Chaleur <= 0), 2 si transi de froid (Chaleur < 25%)
+            const isBaseCamp = nx === 10 && ny === 18;
             const isFreezing = state.warmth <= 0;
             const isChilly = state.warmth < 25;
             let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
@@ -240,7 +241,6 @@ export const Route = createFileRoute("/api/game")({
 
             // Dégradation de la chaleur :
             // Case avec feu de camp ou camp de base de départ (10, 18) = réchauffe à 100% et restaure l'énergie
-            const isBaseCamp = nx === 10 && ny === 18;
             if (targetTile?.hasCampfire || isBaseCamp) {
               state.warmth = 100;
               state.energy = Math.min(state.maxEnergy, state.energy + 5);
