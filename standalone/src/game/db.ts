@@ -32,26 +32,13 @@ export async function initDb(): Promise<void> {
     )
   `).run();
 
-  // Index unique par user_id pour garantir 1 seul meilleur score par joueur
+  // Supprimer l'ancien index unique sur user_id s'il existe afin de permettre plusieurs scores par joueur
   try {
     await env.DB.prepare(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_leaderboard_user ON leaderboard(user_id)
+      DROP INDEX IF EXISTS idx_leaderboard_user
     `).run();
-  } catch (e) {
-    // Si l'index échoue à cause d'anciens doublons, nettoyer les doublons puis recréer
-    try {
-      await env.DB.prepare(`
-        DELETE FROM leaderboard
-        WHERE id NOT IN (
-          SELECT MIN(id) FROM leaderboard GROUP BY user_id
-        )
-      `).run();
-      await env.DB.prepare(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_leaderboard_user ON leaderboard(user_id)
-      `).run();
-    } catch {
-      // Ignorer si déjà existant
-    }
+  } catch {
+    // Ignorer
   }
 
   dbInitialized = true;
@@ -96,14 +83,10 @@ export async function addOrUpdateLeaderboardScore(userId: string, playerName: st
   await initDb();
   const cleanName = (playerName || "Voyageur").trim().slice(0, 30);
 
-  // Insérer ou mettre à jour si le nouveau score est meilleur (moins de déplacements)
+  // Insérer chaque expédition terminée dans le tableau des scores
   await env.DB.prepare(`
     INSERT INTO leaderboard (user_id, player_name, moves, created_at)
     VALUES (?, ?, ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET
-      moves = CASE WHEN excluded.moves < leaderboard.moves THEN excluded.moves ELSE leaderboard.moves END,
-      player_name = excluded.player_name,
-      created_at = CASE WHEN excluded.moves < leaderboard.moves THEN excluded.created_at ELSE leaderboard.created_at END
   `).bind(userId, cleanName, moves, Date.now()).run();
 
   // Plafonnement du tableau de score pour éviter toute croissance incontrôlée (max 100 entrées)

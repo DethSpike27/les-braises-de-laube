@@ -769,20 +769,12 @@ export function loadLocalLeaderboard() {
 export function saveLocalScore(name: string, moves: number) {
   const current = loadLocalLeaderboard();
   const cleanName = (name || "Voyageur").trim().slice(0, 30);
-  const existingIdx = current.findIndex((e: any) => e.player_name.toLowerCase() === cleanName.toLowerCase());
-  if (existingIdx >= 0) {
-    if (moves < current[existingIdx].moves) {
-      current[existingIdx].moves = moves;
-      current[existingIdx].created_at = Date.now();
-    }
-  } else {
-    current.push({
-      id: Date.now(),
-      player_name: cleanName,
-      moves,
-      created_at: Date.now(),
-    });
-  }
+  current.push({
+    id: Date.now() + Math.random(),
+    player_name: cleanName,
+    moves,
+    created_at: Date.now(),
+  });
   current.sort((a: any, b: any) => a.moves - b.moves);
   if (typeof window !== "undefined") {
     localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(current.slice(0, 25)));
