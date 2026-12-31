@@ -14,123 +14,101 @@ interface GameMap3DProps {
   isBlizzard?: boolean;
 }
 
-const cozySnowMat = new THREE.MeshLambertMaterial({
-  color: 0xf1f5f9,
-  flatShading: true,
-});
+const cozySnowMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9, flatShading: true });
+const fogMat = new THREE.MeshLambertMaterial({ color: 0x111624, flatShading: true });
+const cozyWoodMat = new THREE.MeshLambertMaterial({ color: 0x5c3826, flatShading: true });
+const cozyPineMat = new THREE.MeshLambertMaterial({ color: 0x1b4d3e, flatShading: true });
+const cozySnowPuffMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+const riverFloorMat = new THREE.MeshLambertMaterial({ color: 0x1e3a5f, flatShading: true });
+const riverWaterMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88, flatShading: true });
+const iceFloeMat = new THREE.MeshLambertMaterial({ color: 0xe0f2fe, flatShading: true });
+const cozyBushMat = new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true });
+const candyBerryMat = new THREE.MeshLambertMaterial({ color: 0xf43f5e, flatShading: true });
+const cozyRockMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading: true });
+const cozyStoneMat = new THREE.MeshLambertMaterial({ color: 0x475569, flatShading: true });
+const cozyFrameMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 3 });
 
-const cozyWoodMat = new THREE.MeshLambertMaterial({
-  color: 0x5c3826,
-  flatShading: true,
-});
+const journalPedestalMat = new THREE.MeshLambertMaterial({ color: 0x1e293b, flatShading: true });
+const journalParchmentMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, flatShading: true });
+const journalGlowMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+const journalReadMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true });
 
-const cozyPineMat = new THREE.MeshLambertMaterial({
-  color: 0x1b4d3e,
-  flatShading: true,
-});
+const slabGeo = new THREE.BoxGeometry(0.96, 0.22, 0.96);
+const riverBedGeo = new THREE.BoxGeometry(0.96, 0.1, 0.96);
+const riverWaterGeo = new THREE.BoxGeometry(0.96, 0.06, 0.96);
+const iceCubeGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.02, 6);
+const icePadGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.08, 6);
 
-const cozySnowPuffMat = new THREE.MeshLambertMaterial({
-  color: 0xffffff,
-  flatShading: true,
-});
+const stumpGeo = new THREE.CylinderGeometry(0.1, 0.11, 0.12, 8);
+const trunkGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.24, 8);
+const branchTier1Geo = new THREE.ConeGeometry(0.34, 0.28, 8);
+const snowTier1Geo = new THREE.ConeGeometry(0.27, 0.13, 8);
+const branchTier2Geo = new THREE.ConeGeometry(0.26, 0.24, 8);
+const snowTier2Geo = new THREE.ConeGeometry(0.21, 0.11, 8);
+const branchTier3Geo = new THREE.ConeGeometry(0.18, 0.2, 8);
+const snowTier3Geo = new THREE.ConeGeometry(0.14, 0.09, 8);
+const pomponGeo = new THREE.SphereGeometry(0.06, 8, 8);
 
-const riverFloorMat = new THREE.MeshLambertMaterial({
-  color: 0x1e3a5f,
-  flatShading: true,
-});
+const mainBushGeo = new THREE.DodecahedronGeometry(0.26, 1);
+const smallBushGeo = new THREE.DodecahedronGeometry(0.16, 1);
+const bushSnowGeo = new THREE.SphereGeometry(0.18, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2);
+const berryGeo = new THREE.SphereGeometry(0.05, 8, 8);
 
-const riverWaterMat = new THREE.MeshLambertMaterial({
-  color: 0x38bdf8,
-  transparent: true,
-  opacity: 0.88,
-  flatShading: true,
-});
+const rock1Geo = new THREE.DodecahedronGeometry(0.3, 1);
+const rockCapGeo = new THREE.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2);
+const rock2Geo = new THREE.DodecahedronGeometry(0.18, 1);
+const rockMedGeo = new THREE.DodecahedronGeometry(0.24, 1);
+const pebbleGeo = new THREE.DodecahedronGeometry(0.14, 1);
 
-const iceFloeMat = new THREE.MeshLambertMaterial({
-  color: 0xe0f2fe,
-  flatShading: true,
-});
+const campfireRingGeo = new THREE.TorusGeometry(0.16, 0.04, 6, 12);
+const campfireWoodGeo = new THREE.BoxGeometry(0.26, 0.06, 0.06);
+const campfireFlameGeo = new THREE.ConeGeometry(0.1, 0.26, 6);
 
-const cozyBushMat = new THREE.MeshLambertMaterial({
-  color: 0x2d6a4f,
-  flatShading: true,
-});
+const ruinPillar1Geo = new THREE.BoxGeometry(0.2, 0.6, 0.2);
+const ruinPillar2Geo = new THREE.BoxGeometry(0.2, 0.38, 0.2);
+const ruinLintelGeo = new THREE.BoxGeometry(0.5, 0.16, 0.2);
 
-const candyBerryMat = new THREE.MeshLambertMaterial({
-  color: 0xf43f5e,
-  flatShading: true,
-});
-
-const cozyRockMat = new THREE.MeshLambertMaterial({
-  color: 0x64748b,
-  flatShading: true,
-});
-
-const cozyStoneMat = new THREE.MeshLambertMaterial({
-  color: 0x475569,
-  flatShading: true,
-});
-
-const cozyFrameMat = new THREE.LineBasicMaterial({
-  color: 0xfbbf24,
-  linewidth: 3,
-});
-
-function createGardenSlab(): THREE.Mesh {
-  const geo = new THREE.BoxGeometry(0.96, 0.22, 0.96);
-  const mesh = new THREE.Mesh(geo, cozySnowMat);
-  mesh.position.y = 0.11;
-  mesh.receiveShadow = true;
-  return mesh;
-}
+const journalPedestalGeo = new THREE.CylinderGeometry(0.28, 0.32, 0.24, 8);
+const journalParchmentGeo = new THREE.BoxGeometry(0.28, 0.08, 0.34);
+const journalSealGeo = new THREE.SphereGeometry(0.06, 8, 8);
+const journalAuraGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.02, 12);
 
 function createGardenRiver(): THREE.Group {
   const group = new THREE.Group();
-
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.96), riverFloorMat);
+  const bed = new THREE.Mesh(riverBedGeo, riverFloorMat);
   bed.position.y = 0.05;
   bed.receiveShadow = true;
-  group.add(bed);
 
-  const water = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.96), riverWaterMat);
+  const water = new THREE.Mesh(riverWaterGeo, riverWaterMat);
   water.position.y = 0.08;
-  group.add(water);
 
-  const iceGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.02, 6);
-  const i1 = new THREE.Mesh(iceGeo, iceFloeMat);
+  const i1 = new THREE.Mesh(iceCubeGeo, iceFloeMat);
   i1.position.set(-0.24, 0.115, -0.15);
-  const i2 = new THREE.Mesh(iceGeo, iceFloeMat);
+  const i2 = new THREE.Mesh(iceCubeGeo, iceFloeMat);
   i2.position.set(0.22, 0.115, 0.2);
-  group.add(i1, i2);
 
+  group.add(bed, water, i1, i2);
   return group;
 }
 
 function createGardenIceFord(): THREE.Group {
   const group = new THREE.Group();
-
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.96), riverFloorMat);
+  const bed = new THREE.Mesh(riverBedGeo, riverFloorMat);
   bed.position.y = 0.05;
-  group.add(bed);
-
-  const water = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.96), riverWaterMat);
+  const water = new THREE.Mesh(riverWaterGeo, riverWaterMat);
   water.position.y = 0.08;
-  group.add(water);
 
-  const padGeo = new THREE.CylinderGeometry(0.22, 0.24, 0.08, 6);
-  const f1 = new THREE.Mesh(padGeo, iceFloeMat);
+  const f1 = new THREE.Mesh(icePadGeo, iceFloeMat);
   f1.position.set(-0.2, 0.13, -0.12);
-
-  const f2 = new THREE.Mesh(padGeo, iceFloeMat);
+  const f2 = new THREE.Mesh(icePadGeo, iceFloeMat);
   f2.position.set(0.18, 0.13, 0.14);
 
-  group.add(f1, f2);
+  group.add(bed, water, f1, f2);
   return group;
 }
 
 function createGardenForest(remaining: number): THREE.Group {
   const group = new THREE.Group();
-
   const treeConfigs = [
     { x: -0.22, z: -0.18, scale: 1.05 },
     { x: 0.22, z: -0.1, scale: 0.95 },
@@ -139,9 +117,8 @@ function createGardenForest(remaining: number): THREE.Group {
 
   treeConfigs.forEach((c, index) => {
     const isCut = remaining === 0 || (remaining === 1 && index === 2);
-
     if (isCut) {
-      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.12, 8), cozyWoodMat);
+      const stump = new THREE.Mesh(stumpGeo, cozyWoodMat);
       stump.position.set(c.x, 0.24, c.z);
       stump.castShadow = true;
       group.add(stump);
@@ -150,33 +127,29 @@ function createGardenForest(remaining: number): THREE.Group {
       tree.position.set(c.x, 0.18, c.z);
       tree.scale.set(c.scale, c.scale, c.scale);
 
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.24, 8), cozyWoodMat);
+      const trunk = new THREE.Mesh(trunkGeo, cozyWoodMat);
       trunk.position.y = 0.12;
       trunk.castShadow = true;
-      tree.add(trunk);
 
-      const layers = [
-        { y: 0.32, r: 0.34, h: 0.28 },
-        { y: 0.52, r: 0.26, h: 0.24 },
-        { y: 0.7, r: 0.18, h: 0.2 },
-      ];
+      const b1 = new THREE.Mesh(branchTier1Geo, cozyPineMat);
+      b1.position.y = 0.32;
+      const s1 = new THREE.Mesh(snowTier1Geo, cozySnowPuffMat);
+      s1.position.y = 0.38;
 
-      layers.forEach((l) => {
-        const branch = new THREE.Mesh(new THREE.ConeGeometry(l.r, l.h, 8), cozyPineMat);
-        branch.position.y = l.y;
-        branch.castShadow = true;
-        tree.add(branch);
+      const b2 = new THREE.Mesh(branchTier2Geo, cozyPineMat);
+      b2.position.y = 0.52;
+      const s2 = new THREE.Mesh(snowTier2Geo, cozySnowPuffMat);
+      s2.position.y = 0.58;
 
-        const snow = new THREE.Mesh(new THREE.ConeGeometry(l.r * 0.8, l.h * 0.45, 8), cozySnowPuffMat);
-        snow.position.y = l.y + l.h * 0.24;
-        snow.castShadow = true;
-        tree.add(snow);
-      });
+      const b3 = new THREE.Mesh(branchTier3Geo, cozyPineMat);
+      b3.position.y = 0.7;
+      const s3 = new THREE.Mesh(snowTier3Geo, cozySnowPuffMat);
+      s3.position.y = 0.75;
 
-      const pompon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), cozySnowPuffMat);
+      const pompon = new THREE.Mesh(pomponGeo, cozySnowPuffMat);
       pompon.position.y = 0.82;
-      tree.add(pompon);
 
+      tree.add(trunk, b1, s1, b2, s2, b3, s3, pompon);
       group.add(tree);
     }
   });
@@ -187,31 +160,28 @@ function createGardenForest(remaining: number): THREE.Group {
 function createGardenShrub(remaining: number): THREE.Group {
   const group = new THREE.Group();
 
-  const mainBush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 1), cozyBushMat);
+  const mainBush = new THREE.Mesh(mainBushGeo, cozyBushMat);
   mainBush.position.set(-0.04, 0.32, 0.02);
   mainBush.scale.set(1.15, 0.95, 1.15);
   mainBush.castShadow = true;
-  group.add(mainBush);
 
-  const smallBush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 1), cozyBushMat);
+  const smallBush = new THREE.Mesh(smallBushGeo, cozyBushMat);
   smallBush.position.set(0.22, 0.26, -0.16);
   smallBush.castShadow = true;
-  group.add(smallBush);
 
-  const bushSnow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), cozySnowPuffMat);
+  const bushSnow = new THREE.Mesh(bushSnowGeo, cozySnowPuffMat);
   bushSnow.position.set(-0.04, 0.46, 0.02);
-  group.add(bushSnow);
+
+  group.add(mainBush, smallBush, bushSnow);
 
   const berryCount = remaining >= 2 ? 4 : remaining === 1 ? 2 : 0;
   if (berryCount > 0) {
-    const berryGeo = new THREE.SphereGeometry(0.05, 8, 8);
     const posList = [
       { x: -0.02, y: 0.46, z: 0.2 },
       { x: 0.16, y: 0.38, z: 0.16 },
       { x: -0.2, y: 0.38, z: -0.08 },
       { x: 0.08, y: 0.42, z: -0.18 },
     ];
-
     for (let i = 0; i < berryCount; i++) {
       const b = new THREE.Mesh(berryGeo, candyBerryMat);
       b.position.set(posList[i].x, posList[i].y, posList[i].z);
@@ -226,29 +196,29 @@ function createGardenRock(remaining: number): THREE.Group {
   const group = new THREE.Group();
 
   if (remaining >= 2) {
-    const rock1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 1), cozyRockMat);
-    rock1.position.set(-0.08, 0.32, 0.02);
-    rock1.rotation.set(0.2, 0.6, 0.1);
-    rock1.castShadow = true;
+    const r1 = new THREE.Mesh(rock1Geo, cozyRockMat);
+    r1.position.set(-0.08, 0.32, 0.02);
+    r1.rotation.set(0.2, 0.6, 0.1);
+    r1.castShadow = true;
 
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), cozySnowPuffMat);
+    const cap = new THREE.Mesh(rockCapGeo, cozySnowPuffMat);
     cap.position.set(-0.08, 0.48, 0.02);
 
-    const rock2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 1), cozyRockMat);
-    rock2.position.set(0.22, 0.24, -0.14);
-    rock2.castShadow = true;
+    const r2 = new THREE.Mesh(rock2Geo, cozyRockMat);
+    r2.position.set(0.22, 0.24, -0.14);
+    r2.castShadow = true;
 
-    group.add(rock1, cap, rock2);
+    group.add(r1, cap, r2);
   } else if (remaining === 1) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 1), cozyRockMat);
-    rock.position.set(0, 0.26, 0);
-    rock.castShadow = true;
-    group.add(rock);
+    const r = new THREE.Mesh(rockMedGeo, cozyRockMat);
+    r.position.set(0, 0.26, 0);
+    r.castShadow = true;
+    group.add(r);
   } else {
-    const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 1), cozyRockMat);
-    pebble.scale.set(1.2, 0.4, 1.2);
-    pebble.position.set(0, 0.2, 0);
-    group.add(pebble);
+    const p = new THREE.Mesh(pebbleGeo, cozyRockMat);
+    p.scale.set(1.2, 0.4, 1.2);
+    p.position.set(0, 0.2, 0);
+    group.add(p);
   }
 
   return group;
@@ -258,43 +228,71 @@ function createGardenCampfire(): THREE.Group {
   const group = new THREE.Group();
   group.position.set(0.2, 0.22, 0.2);
 
-  const stoneRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 6, 12), cozyStoneMat);
-  stoneRing.rotation.x = Math.PI / 2;
-  group.add(stoneRing);
+  const ring = new THREE.Mesh(campfireRingGeo, cozyStoneMat);
+  ring.rotation.x = Math.PI / 2;
 
-  const wood1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.06), cozyWoodMat);
-  wood1.rotation.y = Math.PI / 4;
-  wood1.position.y = 0.03;
-  const wood2 = wood1.clone();
-  wood2.rotation.y = -Math.PI / 4;
-  group.add(wood1, wood2);
+  const w1 = new THREE.Mesh(campfireWoodGeo, cozyWoodMat);
+  w1.rotation.y = Math.PI / 4;
+  w1.position.y = 0.03;
 
-  const flame = new THREE.Mesh(
-    new THREE.ConeGeometry(0.1, 0.26, 6),
-    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
-  );
+  const w2 = new THREE.Mesh(campfireWoodGeo, cozyWoodMat);
+  w2.rotation.y = -Math.PI / 4;
+  w2.position.y = 0.03;
+
+  const flame = new THREE.Mesh(campfireFlameGeo, journalGlowMat);
   flame.position.y = 0.16;
-  group.add(flame);
 
+  group.add(ring, w1, w2, flame);
   return group;
 }
 
 function createGardenRuins(): THREE.Group {
   const group = new THREE.Group();
 
-  const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), cozyStoneMat);
+  const p1 = new THREE.Mesh(ruinPillar1Geo, cozyStoneMat);
   p1.position.set(-0.18, 0.42, -0.18);
   p1.castShadow = true;
 
-  const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.2), cozyStoneMat);
+  const p2 = new THREE.Mesh(ruinPillar2Geo, cozyStoneMat);
   p2.position.set(0.18, 0.32, -0.18);
   p2.castShadow = true;
 
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.2), cozyStoneMat);
+  const lintel = new THREE.Mesh(ruinLintelGeo, cozyStoneMat);
   lintel.position.set(0, 0.62, -0.18);
   lintel.castShadow = true;
 
   group.add(p1, p2, lintel);
+  return group;
+}
+
+function createGardenJournal(isCollected: boolean): THREE.Group {
+  const group = new THREE.Group();
+
+  const pedestal = new THREE.Mesh(journalPedestalGeo, journalPedestalMat);
+  pedestal.position.y = 0.22;
+  pedestal.receiveShadow = true;
+  group.add(pedestal);
+
+  const aura = new THREE.Mesh(journalAuraGeo, isCollected ? journalReadMat : journalGlowMat);
+  aura.position.y = 0.12;
+  group.add(aura);
+
+  const manuscript = new THREE.Mesh(journalParchmentGeo, isCollected ? journalReadMat : journalParchmentMat);
+  manuscript.position.set(0, 0.38, 0);
+  manuscript.rotation.set(0.15, 0.2, 0);
+  manuscript.castShadow = true;
+  group.add(manuscript);
+
+  const seal = new THREE.Mesh(journalSealGeo, isCollected ? journalReadMat : journalGlowMat);
+  seal.position.set(0, 0.44, 0);
+  group.add(seal);
+
+  if (!isCollected) {
+    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), journalGlowMat);
+    beacon.position.set(0, 0.65, 0);
+    group.add(beacon);
+  }
+
   return group;
 }
 
@@ -308,16 +306,15 @@ function createGardenLighthouse(isLit: boolean): THREE.Group {
   const redMat = new THREE.MeshLambertMaterial({ color: 0xd93829, flatShading: true });
   const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
 
-  const ring1 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.4, 12), redMat);
-  ring1.position.y = 0.55;
-  const ring2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.4, 12), whiteMat);
-  ring2.position.y = 0.95;
-  const ring3 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.4, 12), redMat);
-  ring3.position.y = 1.35;
-  group.add(ring1, ring2, ring3);
+  const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.4, 12), redMat);
+  r1.position.y = 0.55;
+  const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.4, 12), whiteMat);
+  r2.position.y = 0.95;
+  const r3 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.4, 12), redMat);
+  r3.position.y = 1.35;
+  group.add(r1, r2, r3);
 
-  const glassMat = new THREE.MeshBasicMaterial({ color: isLit ? 0xfef08a : 0x475569 });
-  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10), glassMat);
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10), isLit ? journalParchmentMat : cozyStoneMat);
   lantern.position.y = 1.72;
   group.add(lantern);
 
@@ -367,16 +364,23 @@ function createCuteExplorer(): THREE.Group {
   furHood.position.set(0, 0.72, 0.08);
   group.add(furHood);
 
-  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), lanternMat);
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), journalParchmentMat);
   lantern.position.set(0.24, 0.54, 0.16);
   group.add(lantern);
 
-  const lanternLight = new THREE.PointLight(0xfef08a, 2.8, 6.0, 1.2);
+  const lanternLight = new THREE.PointLight(0xfef08a, 2.5, 5.5, 1.2);
   lanternLight.position.set(0.24, 0.54, 0.16);
   group.add(lanternLight);
 
   return group;
+}
+
+function disposeHierarchy(obj: THREE.Object3D) {
+  for (let i = obj.children.length - 1; i >= 0; i--) {
+    const child = obj.children[i];
+    disposeHierarchy(child);
+    obj.remove(child);
+  }
 }
 
 export const GameMap3D: React.FC<GameMap3DProps> = ({
@@ -455,32 +459,35 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 100);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: "high-performance",
+    });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     rendererRef.current = renderer;
     container.appendChild(renderer.domElement);
 
     const ambientLight = new THREE.AmbientLight(0x64748b, 1.4);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
-    dirLight.position.set(10, 22, 12);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
+    dirLight.position.set(10, 20, 12);
     dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.mapSize.width = 512;
+    dirLight.shadow.mapSize.height = 512;
     scene.add(dirLight);
 
-    const snowCount = 200;
+    const snowCount = 120;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
 
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (Math.random() - 0.5) * 35;
-      snowPositions[i * 3 + 1] = Math.random() * 15;
-      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 35;
+      snowPositions[i * 3] = (Math.random() - 0.5) * 30;
+      snowPositions[i * 3 + 1] = Math.random() * 14;
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 30;
     }
 
     snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
@@ -488,7 +495,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
       color: 0xffffff,
       size: 0.12,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.8,
     });
     const snowParticles = new THREE.Points(snowGeo, snowMat);
     scene.add(snowParticles);
@@ -518,7 +525,9 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
         group.position.set(x, 0, y);
         group.userData = { x, y, key };
 
-        const slab = createGardenSlab();
+        const slab = new THREE.Mesh(slabGeo, fogMat);
+        slab.position.y = 0.11;
+        slab.receiveShadow = true;
         group.add(slab);
 
         const frame = new THREE.LineSegments(borderGeo, cozyFrameMat);
@@ -531,7 +540,9 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
     tileMeshesRef.current = tileMap;
 
+    let isRunning = true;
     const animate = () => {
+      if (!isRunning) return;
       animFrameIdRef.current = requestAnimationFrame(animate);
 
       const orb = orbitRef.current;
@@ -551,8 +562,8 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
           pos[i * 3 + 1] -= 0.03;
           if (pos[i * 3 + 1] < -0.5) {
             pos[i * 3 + 1] = 14;
-            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 30;
-            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 30;
+            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 28;
+            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 28;
           }
         }
         snowParticlesRef.current.geometry.attributes.position.needsUpdate = true;
@@ -576,12 +587,17 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     resizeObserver.observe(container);
 
     return () => {
-      resizeObserver.disconnect();
+      isRunning = false;
       cancelAnimationFrame(animFrameIdRef.current);
+      resizeObserver.disconnect();
+
       if (renderer.domElement && renderer.domElement.parentNode) {
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
+
       renderer.dispose();
+      borderGeo.dispose();
+      snowGeo.dispose();
     };
   }, []);
 
@@ -615,11 +631,12 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
 
         while (group.children.length > 2) {
           const child = group.children[group.children.length - 1];
+          disposeHierarchy(child);
           group.remove(child);
         }
 
         if (!isVisible) {
-          (slabMesh.material as THREE.MeshLambertMaterial).color.setHex(0x111624);
+          slabMesh.material = fogMat;
           slabMesh.visible = true;
           frameMesh.visible = false;
         } else if (tile) {
@@ -635,7 +652,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             group.add(ford);
           } else {
             slabMesh.visible = true;
-            (slabMesh.material as THREE.MeshLambertMaterial).color.setHex(0xf1f5f9);
+            slabMesh.material = cozySnowMat;
 
             const resRemaining = tile.resourceRemaining ?? 0;
 
@@ -651,6 +668,10 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             } else if (tile.biome === "ruins") {
               const ruins = createGardenRuins();
               group.add(ruins);
+            } else if (tile.biome === "journal") {
+              const isCollected = Boolean(tile.journalId && collectedJournals.includes(tile.journalId));
+              const journal = createGardenJournal(isCollected);
+              group.add(journal);
             } else if (tile.biome === "lighthouse") {
               const lighthouse = createGardenLighthouse(lighthouseLit);
               group.add(lighthouse);
@@ -662,7 +683,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             group.add(fire);
 
             if (!existingLights.has(key)) {
-              const pLight = new THREE.PointLight(0xf59e0b, 2.5, 4.2, 1.1);
+              const pLight = new THREE.PointLight(0xf59e0b, 2.2, 4.0, 1.1);
               pLight.position.set(x + 0.2, 0.45, y + 0.2);
               scene.add(pLight);
               existingLights.set(key, pLight);
