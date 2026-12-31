@@ -14,6 +14,10 @@ interface GameMap3DProps {
   isBlizzard?: boolean;
 }
 
+// =========================================================================
+// MATÉRIAUX PARTAGÉS (RÉUTILISÉS POUR ÉVITER LES FUITES DE MÉMOIRE)
+// =========================================================================
+
 const cozySnowMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9, flatShading: true });
 const fogMat = new THREE.MeshLambertMaterial({ color: 0x111624, flatShading: true });
 const cozyWoodMat = new THREE.MeshLambertMaterial({ color: 0x5c3826, flatShading: true });
@@ -28,10 +32,15 @@ const cozyRockMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading
 const cozyStoneMat = new THREE.MeshLambertMaterial({ color: 0x475569, flatShading: true });
 const cozyFrameMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 3 });
 
+// Matériau parchemin d'archive bien visible
 const journalPedestalMat = new THREE.MeshLambertMaterial({ color: 0x1e293b, flatShading: true });
 const journalParchmentMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, flatShading: true });
 const journalGlowMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
 const journalReadMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true });
+
+// =========================================================================
+// GÉOMÉTRIES PARTAGÉES (ALLOUÉES UNE SEULE FOIS DANS LE GPU)
+// =========================================================================
 
 const slabGeo = new THREE.BoxGeometry(0.96, 0.22, 0.96);
 const riverBedGeo = new THREE.BoxGeometry(0.96, 0.1, 0.96);
@@ -68,10 +77,20 @@ const ruinPillar1Geo = new THREE.BoxGeometry(0.2, 0.6, 0.2);
 const ruinPillar2Geo = new THREE.BoxGeometry(0.2, 0.38, 0.2);
 const ruinLintelGeo = new THREE.BoxGeometry(0.5, 0.16, 0.2);
 
+// Géométries partagées pour le Pont de Bois
+const bridgePlankGeo = new THREE.BoxGeometry(0.82, 0.08, 0.18);
+const bridgeBeamGeo = new THREE.BoxGeometry(0.1, 0.1, 0.94);
+const bridgePostGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.32, 6);
+const bridgeRopeGeo = new THREE.BoxGeometry(0.04, 0.04, 0.88);
+
 const journalPedestalGeo = new THREE.CylinderGeometry(0.28, 0.32, 0.24, 8);
 const journalParchmentGeo = new THREE.BoxGeometry(0.28, 0.08, 0.34);
 const journalSealGeo = new THREE.SphereGeometry(0.06, 8, 8);
 const journalAuraGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.02, 12);
+
+// =========================================================================
+// FABRIQUES DE DÉCOR
+// =========================================================================
 
 function createGardenRiver(): THREE.Group {
   const group = new THREE.Group();
@@ -265,28 +284,86 @@ function createGardenRuins(): THREE.Group {
   return group;
 }
 
+// Pont de bois solide au-dessus de la rivière (traversée sécurisée)
+function createGardenBridge(): THREE.Group {
+  const group = new THREE.Group();
+
+  // Lit de rivière et eau en dessous
+  const bed = new THREE.Mesh(riverBedGeo, riverFloorMat);
+  bed.position.y = 0.05;
+  const water = new THREE.Mesh(riverWaterGeo, riverWaterMat);
+  water.position.y = 0.08;
+  group.add(bed, water);
+
+  // Deux poutres maîtresses longitudinales en bois
+  const beamLeft = new THREE.Mesh(bridgeBeamGeo, cozyWoodMat);
+  beamLeft.position.set(-0.36, 0.16, 0);
+  const beamRight = new THREE.Mesh(bridgeBeamGeo, cozyWoodMat);
+  beamRight.position.set(0.36, 0.16, 0);
+  group.add(beamLeft, beamRight);
+
+  // 4 planches de bois transversales formant le tablier
+  const zPositions = [-0.34, -0.11, 0.11, 0.34];
+  zPositions.forEach((z) => {
+    const plank = new THREE.Mesh(bridgePlankGeo, cozyWoodMat);
+    plank.position.set(0, 0.22, z);
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    group.add(plank);
+  });
+
+  // 4 poteaux verticaux aux coins
+  const postOffsets = [
+    { x: -0.38, z: -0.4 },
+    { x: 0.38, z: -0.4 },
+    { x: -0.38, z: 0.4 },
+    { x: 0.38, z: 0.4 },
+  ];
+  postOffsets.forEach((po) => {
+    const post = new THREE.Mesh(bridgePostGeo, cozyWoodMat);
+    post.position.set(po.x, 0.34, po.z);
+    post.castShadow = true;
+    group.add(post);
+  });
+
+  // Garde-corps en cordage/bois de chaque côté
+  const ropeLeft = new THREE.Mesh(bridgeRopeGeo, cozyWoodMat);
+  ropeLeft.position.set(-0.38, 0.42, 0);
+  const ropeRight = new THREE.Mesh(bridgeRopeGeo, cozyWoodMat);
+  ropeRight.position.set(0.38, 0.42, 0);
+  group.add(ropeLeft, ropeRight);
+
+  return group;
+}
+
+// 10. Sanctuaire d'Archive / Manuscrit TRÈS VISIBLE (stèle en pierre, lueur dorée, livre/parchemin ouvert)
 function createGardenJournal(isCollected: boolean): THREE.Group {
   const group = new THREE.Group();
 
+  // Piédestal sculpté
   const pedestal = new THREE.Mesh(journalPedestalGeo, journalPedestalMat);
   pedestal.position.y = 0.22;
   pedestal.receiveShadow = true;
   group.add(pedestal);
 
+  // Cercle de lueur magique au sol
   const aura = new THREE.Mesh(journalAuraGeo, isCollected ? journalReadMat : journalGlowMat);
   aura.position.y = 0.12;
   group.add(aura);
 
+  // Manuscrit / Grimoire doré reposant sur le piédestal
   const manuscript = new THREE.Mesh(journalParchmentGeo, isCollected ? journalReadMat : journalParchmentMat);
   manuscript.position.set(0, 0.38, 0);
   manuscript.rotation.set(0.15, 0.2, 0);
   manuscript.castShadow = true;
   group.add(manuscript);
 
+  // Sceau / Gemme étincelante au sommet du livre
   const seal = new THREE.Mesh(journalSealGeo, isCollected ? journalReadMat : journalGlowMat);
   seal.position.set(0, 0.44, 0);
   group.add(seal);
 
+  // Balise verticale dorée pour être repéré de loin
   if (!isCollected) {
     const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), journalGlowMat);
     beacon.position.set(0, 0.65, 0);
@@ -375,6 +452,7 @@ function createCuteExplorer(): THREE.Group {
   return group;
 }
 
+// Fonction de nettoyage récursif pour libérer la mémoire GPU
 function disposeHierarchy(obj: THREE.Object3D) {
   for (let i = obj.children.length - 1; i >= 0; i--) {
     const child = obj.children[i];
@@ -382,6 +460,10 @@ function disposeHierarchy(obj: THREE.Object3D) {
     obj.remove(child);
   }
 }
+
+// =========================================================================
+// COMPOSANT PRINCIPAL OPTIMISÉ (ZÉRO FUITE MÉMOIRE)
+// =========================================================================
 
 export const GameMap3D: React.FC<GameMap3DProps> = ({
   tiles,
@@ -445,6 +527,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     orbitRef.current.targetZ = playerY;
   }, [playerX, playerY]);
 
+  // Montage initial
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -460,7 +543,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: false,
+      antialias: false, // Évite la surconsommation GPU sur mobile/laptop
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
@@ -480,6 +563,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     dirLight.shadow.mapSize.height = 512;
     scene.add(dirLight);
 
+    // Particules légères
     const snowCount = 120;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
@@ -501,10 +585,12 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     scene.add(snowParticles);
     snowParticlesRef.current = snowParticles;
 
+    // Personnage
     const playerGroup = createCuteExplorer();
     scene.add(playerGroup);
     playerMeshRef.current = playerGroup;
 
+    // Grille 20x20
     const tileMap = new Map<string, THREE.Group>();
 
     const borderGeo = new THREE.BufferGeometry();
@@ -586,6 +672,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
+    // NETTOYAGE COMPLET AU DÉMONTAGE POUR ÉVITER LE GEL / CRASH DU NAVIGATEUR
     return () => {
       isRunning = false;
       cancelAnimationFrame(animFrameIdRef.current);
@@ -601,6 +688,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     };
   }, []);
 
+  // Mise à jour des tuiles
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -629,6 +717,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
         const slabMesh = group.children[0] as THREE.Mesh;
         const frameMesh = group.children[1] as THREE.LineSegments;
 
+        // Vider proprement les enfants ajoutés au tour précédent
         while (group.children.length > 2) {
           const child = group.children[group.children.length - 1];
           disposeHierarchy(child);
@@ -650,6 +739,11 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             slabMesh.visible = false;
             const ford = createGardenIceFord();
             group.add(ford);
+          } else if (tile.biome === "bridge") {
+            // PONT DE BOIS CONSTRUIT AU-DESSUS DE L'EAU
+            slabMesh.visible = false;
+            const bridge = createGardenBridge();
+            group.add(bridge);
           } else {
             slabMesh.visible = true;
             slabMesh.material = cozySnowMat;
@@ -669,6 +763,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
               const ruins = createGardenRuins();
               group.add(ruins);
             } else if (tile.biome === "journal") {
+              // MANUSCRIT D'ARCHIVE : Rendu très visible avec stèle et balise dorée
               const isCollected = Boolean(tile.journalId && collectedJournals.includes(tile.journalId));
               const journal = createGardenJournal(isCollected);
               group.add(journal);
@@ -678,6 +773,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             }
           }
 
+          // Feu de camp
           if (tile.hasCampfire) {
             const fire = createGardenCampfire();
             group.add(fire);
@@ -701,6 +797,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
   }, [tiles, exploredTiles, playerX, playerY, lighthouseLit, collectedJournals, isBlizzard]);
 
+  // Clic déplacement
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     orbitRef.current.lastMouseX = e.clientX;
     orbitRef.current.lastMouseY = e.clientY;

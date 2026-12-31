@@ -77,6 +77,12 @@ const ruinPillar1Geo = new THREE.BoxGeometry(0.2, 0.6, 0.2);
 const ruinPillar2Geo = new THREE.BoxGeometry(0.2, 0.38, 0.2);
 const ruinLintelGeo = new THREE.BoxGeometry(0.5, 0.16, 0.2);
 
+// Géométries partagées pour le Pont de Bois
+const bridgePlankGeo = new THREE.BoxGeometry(0.82, 0.08, 0.18);
+const bridgeBeamGeo = new THREE.BoxGeometry(0.1, 0.1, 0.94);
+const bridgePostGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.32, 6);
+const bridgeRopeGeo = new THREE.BoxGeometry(0.04, 0.04, 0.88);
+
 const journalPedestalGeo = new THREE.CylinderGeometry(0.28, 0.32, 0.24, 8);
 const journalParchmentGeo = new THREE.BoxGeometry(0.28, 0.08, 0.34);
 const journalSealGeo = new THREE.SphereGeometry(0.06, 8, 8);
@@ -275,6 +281,58 @@ function createGardenRuins(): THREE.Group {
   lintel.castShadow = true;
 
   group.add(p1, p2, lintel);
+  return group;
+}
+
+// Pont de bois solide au-dessus de la rivière (traversée sécurisée)
+function createGardenBridge(): THREE.Group {
+  const group = new THREE.Group();
+
+  // Lit de rivière et eau en dessous
+  const bed = new THREE.Mesh(riverBedGeo, riverFloorMat);
+  bed.position.y = 0.05;
+  const water = new THREE.Mesh(riverWaterGeo, riverWaterMat);
+  water.position.y = 0.08;
+  group.add(bed, water);
+
+  // Deux poutres maîtresses longitudinales en bois
+  const beamLeft = new THREE.Mesh(bridgeBeamGeo, cozyWoodMat);
+  beamLeft.position.set(-0.36, 0.16, 0);
+  const beamRight = new THREE.Mesh(bridgeBeamGeo, cozyWoodMat);
+  beamRight.position.set(0.36, 0.16, 0);
+  group.add(beamLeft, beamRight);
+
+  // 4 planches de bois transversales formant le tablier
+  const zPositions = [-0.34, -0.11, 0.11, 0.34];
+  zPositions.forEach((z) => {
+    const plank = new THREE.Mesh(bridgePlankGeo, cozyWoodMat);
+    plank.position.set(0, 0.22, z);
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    group.add(plank);
+  });
+
+  // 4 poteaux verticaux aux coins
+  const postOffsets = [
+    { x: -0.38, z: -0.4 },
+    { x: 0.38, z: -0.4 },
+    { x: -0.38, z: 0.4 },
+    { x: 0.38, z: 0.4 },
+  ];
+  postOffsets.forEach((po) => {
+    const post = new THREE.Mesh(bridgePostGeo, cozyWoodMat);
+    post.position.set(po.x, 0.34, po.z);
+    post.castShadow = true;
+    group.add(post);
+  });
+
+  // Garde-corps en cordage/bois de chaque côté
+  const ropeLeft = new THREE.Mesh(bridgeRopeGeo, cozyWoodMat);
+  ropeLeft.position.set(-0.38, 0.42, 0);
+  const ropeRight = new THREE.Mesh(bridgeRopeGeo, cozyWoodMat);
+  ropeRight.position.set(0.38, 0.42, 0);
+  group.add(ropeLeft, ropeRight);
+
   return group;
 }
 
@@ -681,6 +739,11 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             slabMesh.visible = false;
             const ford = createGardenIceFord();
             group.add(ford);
+          } else if (tile.biome === "bridge") {
+            // PONT DE BOIS CONSTRUIT AU-DESSUS DE L'EAU
+            slabMesh.visible = false;
+            const bridge = createGardenBridge();
+            group.add(bridge);
           } else {
             slabMesh.visible = true;
             slabMesh.material = cozySnowMat;
