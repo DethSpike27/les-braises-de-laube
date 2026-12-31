@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import GameMap3D from "./GameMap3D";
 import type { TileData } from "../game/gameState";
 import { MAP_SIZE, LIGHTHOUSE_POS } from "../game/gameState";
 import { TileIcon } from "./TileIcon";
@@ -95,6 +96,7 @@ export const GameMap: React.FC<GameMapProps> = ({
   onTileClick,
   isBlizzard = false,
 }) => {
+  const [view3D, setView3D] = useState(true);
   const elements = [];
 
   for (let y = 0; y < MAP_SIZE; y++) {
@@ -127,10 +129,31 @@ export const GameMap: React.FC<GameMapProps> = ({
 
   return (
     <div className="map-card" style={{ position: "relative" }}>
-      <WeatherOverlay isBlizzard={isBlizzard} />
-      <div className="map-grid">
-        {elements}
-      </div>
+      <button
+        type="button"
+        onClick={() => setView3D((v) => !v)}
+        style={{ position: "absolute", top: "1rem", right: "1rem", zIndex: 30, padding: "0.35rem 0.8rem", borderRadius: "0.5rem", border: "1px solid #475569", background: "#0f172a", color: "#e2e8f0", cursor: "pointer" }}
+      >
+        {view3D ? "2D" : "3D"}
+      </button>
+      {view3D ? (
+        <GameMap3D
+          tiles={tiles}
+          exploredTiles={exploredTiles}
+          playerX={playerX}
+          playerY={playerY}
+          lighthouseLit={lighthouseLit}
+          collectedJournals={collectedJournals}
+          onTileClick={onTileClick}
+          isBlizzard={isBlizzard}
+          onUnavailable={() => setView3D(false)}
+        />
+      ) : (
+        <>
+          <WeatherOverlay isBlizzard={isBlizzard} />
+          <div className="map-grid">{elements}</div>
+        </>
+      )}
     </div>
   );
 };
