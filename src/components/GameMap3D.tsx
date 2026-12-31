@@ -379,507 +379,391 @@ function createProCharacter(): THREE.Group {
   return group;
 }
 
-export const GameMap3D: React.FC<GameMap3DProps> = ({
-  tiles,
-  exploredTiles,
-  playerX,
-  playerY,
-  lighthouseLit,
-  collectedJournals,
-  onTileClick,
-  isBlizzard = false,
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [cameraMode, setCameraMode] = useState<"follow" | "free">("follow");
-
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const tileMeshesRef = useRef<Map<string, THREE.Group>>(new Map());
-  const playerMeshRef = useRef<THREE.Group | null>(null);
-  const campfireLightsRef = useRef<Map<string, THREE.PointLight>>(new Map());
-  const snowParticlesRef = useRef<THREE.Points | null>(null);
-  const animFrameIdRef = useRef<number>(0);
-
-  const orbitRef = useRef({
-    targetX: playerX,
-    targetZ: playerY,
-    currentX: playerX,
-    currentZ: playerY,
-    distance: 13,
-    minDistance: 6,
-    maxDistance: 26,
-    angleY: 0,
-    angleX: Math.PI / 3.4,
-    isDragging: false,
-    dragButton: 0,
-    lastMouseX: 0,
-    lastMouseY: 0,
-  });
-
-  const propsRef = useRef({
-    playerX,
-    playerY,
-    lighthouseLit,
-    isBlizzard,
-    onTileClick,
-    tiles,
-    exploredTiles,
-    collectedJournals,
-  });
-
-  useEffect(() => {
-    propsRef.current = {
-      playerX,
-      playerY,
-      lighthouseLit,
-      isBlizzard,
-      onTileClick,
-      tiles,
-      exploredTiles,
-      collectedJournals,
-    };
-  }, [playerX, playerY, lighthouseLit, isBlizzard, onTileClick, tiles, exploredTiles, collectedJournals]);
-
-  useEffect(() => {
-    if (cameraMode === "follow") {
-      orbitRef.current.targetX = playerX;
-      orbitRef.current.targetZ = playerY;
-    }
-  }, [playerX, playerY, cameraMode]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const width = container.clientWidth || 400;
-    const height = container.clientHeight || 400;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1d);
-    sceneRef.current = scene;
-
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 100);
-    cameraRef.current = camera;
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
-    rendererRef.current = renderer;
-    container.appendChild(renderer.domElement);
-
-    const ambientLight = new THREE.AmbientLight(0x64748b, 1.4);
-    scene.add(ambientLight);
-
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.0);
-    scene.add(hemiLight);
-
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
-    dirLight.position.set(10, 22, 12);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    scene.add(dirLight);
-
-    const snowCount = 220;
-    const snowGeo = new THREE.BufferGeometry();
-    const snowPositions = new Float32Array(snowCount * 3);
-
-    for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = (Math.random() - 0.5) * 35;
-      snowPositions[i * 3 + 1] = Math.random() * 15;
-      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 35;
-    }
-
-    snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
-    const snowMat = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 0.1,
-      transparent: true,
-      opacity: 0.8,
-    });
-    const snowParticles = new THREE.Points(snowGeo, snowMat);
-    scene.add(snowParticles);
-    snowParticlesRef.current = snowParticles;
-
-    const playerGroup = createProCharacter();
-    scene.add(playerGroup);
-    playerMeshRef.current = playerGroup;
-
-    const tileMap = new Map<string, THREE.Group>();
-    const slabGeo = new THREE.BoxGeometry(0.94, 0.24, 0.94);
-
-    const borderGeo = new THREE.BufferGeometry();
-    const borderIndices = [0, 1, 1, 2, 2, 3, 3, 0];
-    const borderVertices = new Float32Array([
-      -0.42, 0.13, -0.42,
-       0.42, 0.13, -0.42,
-       0.42, 0.13,  0.42,
-      -0.42, 0.13,  0.42,
-    ]);
-    borderGeo.setAttribute("position", new THREE.BufferAttribute(borderVertices, 3));
-    borderGeo.setIndex(borderIndices);
-
-    for (let y = 0; y < MAP_SIZE; y++) {
-      for (let x = 0; x < MAP_SIZE; x++) {
-        const key = `${x},${y}`;
-        const group = new THREE.Group();
-        group.position.set(x, 0, y);
-        group.userData = { x, y, key };
-
-        const ground = new THREE.Mesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x111624, flatShading: true }));
-        ground.receiveShadow = true;
-        group.add(ground);
-
-        const frame = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 }));
-        frame.visible = false;
-        group.add(frame);
-
-        scene.add(group);
-        tileMap.set(key, group);
-      }
-    }
-    tileMeshesRef.current = tileMap;
-
-    const animate = () => {
-      animFrameIdRef.current = requestAnimationFrame(animate);
-
-      const orb = orbitRef.current;
-      orb.currentX += (orb.targetX - orb.currentX) * 0.1;
-      orb.currentZ += (orb.targetZ - orb.currentZ) * 0.1;
-
-      const camX = orb.currentX + orb.distance * Math.sin(orb.angleY) * Math.cos(orb.angleX);
-      const camY = Math.max(3.5, orb.distance * Math.sin(orb.angleX));
-      const camZ = orb.currentZ + orb.distance * Math.cos(orb.angleY) * Math.cos(orb.angleX);
-
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(orb.currentX, 0.4, orb.currentZ);
-
-      if (snowParticlesRef.current) {
-        const pos = snowParticlesRef.current.geometry.attributes.position.array as Float32Array;
-        for (let i = 0; i < snowCount; i++) {
-          pos[i * 3 + 1] -= 0.03;
-          if (pos[i * 3 + 1] < -0.5) {
-            pos[i * 3 + 1] = 14;
-            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 30;
-            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 30;
-          }
-        }
-        snowParticlesRef.current.geometry.attributes.position.needsUpdate = true;
-      }
-
-      renderer.render(scene, camera);
-    };
-
-    animate();
-
-    const handleResize = () => {
-      if (!container || !renderer || !camera) return;
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(container);
-
-    return () => {
-      resizeObserver.disconnect();
-      cancelAnimationFrame(animFrameIdRef.current);
-      if (renderer.domElement && renderer.domElement.parentNode) {
-        renderer.domElement.parentNode.removeChild(renderer.domElement);
-      }
-      renderer.dispose();
-    };
-  }, []);
-
-  useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
-
-    if (playerMeshRef.current) {
-      playerMeshRef.current.position.x = playerX;
-      playerMeshRef.current.position.z = playerY;
-    }
-
-    const tileMap = tileMeshesRef.current;
-    const existingLights = campfireLightsRef.current;
-
-    for (let y = 0; y < MAP_SIZE; y++) {
-      for (let x = 0; x < MAP_SIZE; x++) {
-        const key = `${x},${y}`;
-        const group = tileMap.get(key);
-        if (!group) continue;
-
-        const tile = tiles[key];
-        const isExplored = lighthouseLit || exploredTiles.has(key);
-        const hasBeaconOrFire = Boolean(tile && (tile.hasCampfire || tile.hasBeacon));
-        const isVisible = isExplored || hasBeaconOrFire;
-        const isPlayer = playerX === x && playerY === y;
-        const isAdjacent = Math.abs(playerX - x) <= 1 && Math.abs(playerY - y) <= 1 && !isPlayer;
-
-        const groundMesh = group.children[0] as THREE.Mesh;
-        const groundMat = groundMesh.material as THREE.MeshStandardMaterial;
-        const frameMesh = group.children[1] as THREE.LineSegments;
-
-        while (group.children.length > 2) {
-          const child = group.children[group.children.length - 1];
-          group.remove(child);
-        }
-
-        if (!isVisible) {
-          groundMat.color.setHex(0x111624);
-          groundMesh.visible = true;
-          frameMesh.visible = false;
-        } else if (tile) {
-          frameMesh.visible = isAdjacent;
-
-          if (tile.biome === "river") {
-            groundMesh.visible = false;
-            const river = createRiverTile();
-            group.add(river);
-          } else if (tile.biome === "ice_ford") {
-            groundMesh.visible = false;
-            const ford = createIceFordTile();
-            group.add(ford);
-          } else {
-            groundMesh.visible = true;
-            groundMat.color.setHex(0xe2e8f0);
-
-            const resRemaining = tile.resourceRemaining ?? 0;
-
-            if (tile.biome === "forest") {
-              const forest = createProForest(resRemaining);
-              group.add(forest);
-            } else if (tile.biome === "clearing") {
-              const shrub = createProShrub(resRemaining);
-              group.add(shrub);
-            } else if (tile.biome === "rock") {
-              const rock = createProRock(resRemaining);
-              group.add(rock);
-            } else if (tile.biome === "ruins") {
-              const ruins = createProRuins();
-              group.add(ruins);
-            } else if (tile.biome === "lighthouse") {
-              const lighthouse = createProLighthouse(lighthouseLit);
-              group.add(lighthouse);
-            } else if (tile.biome === "journal") {
-              const journal = createProJournal(Boolean(tile.journalId && collectedJournals.includes(tile.journalId)));
-              group.add(journal);
-            }
-          }
-
-          if (tile.hasCampfire) {
-            const fire = createProCampfire();
-            group.add(fire);
-
-            if (!existingLights.has(key)) {
-              const pLight = new THREE.PointLight(0xf59e0b, 2.4, 4.0, 1.1);
-              pLight.position.set(x + 0.2, 0.45, y + 0.2);
-              scene.add(pLight);
-              existingLights.set(key, pLight);
-            }
-          } else if (existingLights.has(key)) {
-            const pLight = existingLights.get(key);
-            if (pLight) {
-              scene.remove(pLight);
-              pLight.dispose();
-            }
-            existingLights.delete(key);
-          }
-        }
-      }
-    }
-  }, [tiles, exploredTiles, playerX, playerY, lighthouseLit, collectedJournals, isBlizzard]);
-
-  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    orb.isDragging = true;
-    orb.dragButton = e.button;
-    orb.lastMouseX = e.clientX;
-    orb.lastMouseY = e.clientY;
-  }, []);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    if (!orb.isDragging) return;
-
-    const deltaX = e.clientX - orb.lastMouseX;
-    const deltaY = e.clientY - orb.lastMouseY;
-    orb.lastMouseX = e.clientX;
-    orb.lastMouseY = e.clientY;
-
-    if (orb.dragButton === 0) {
-      orb.angleY -= deltaX * 0.008;
-      orb.angleX = Math.max(Math.PI / 8, Math.min(Math.PI / 2.2, orb.angleX + deltaY * 0.008));
-    } else if (orb.dragButton === 2) {
-      setCameraMode("free");
-      const forward = new THREE.Vector3(-Math.sin(orb.angleY), 0, -Math.cos(orb.angleY));
-      const right = new THREE.Vector3(Math.cos(orb.angleY), 0, -Math.sin(orb.angleY));
-
-      const panSpeed = 0.02 * (orb.distance / 12);
-      orb.targetX += (right.x * -deltaX + forward.x * deltaY) * panSpeed;
-      orb.targetZ += (right.z * -deltaX + forward.z * deltaY) * panSpeed;
-
-      orb.targetX = Math.max(0, Math.min(MAP_SIZE - 1, orb.targetX));
-      orb.targetZ = Math.max(0, Math.min(MAP_SIZE - 1, orb.targetZ));
-    }
-  }, []);
-
-  const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    orb.isDragging = false;
-
-    const distSq = Math.hypot(e.clientX - orb.lastMouseX, e.clientY - orb.lastMouseY);
-    if (distSq > 5 || e.button !== 0) return;
-
-    const container = containerRef.current;
-    const camera = cameraRef.current;
-    if (!container || !camera) return;
-
-    const rect = container.getBoundingClientRect();
-    const mouse = new THREE.Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1
-    );
-
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(mouse, camera);
-
-    const grounds: THREE.Mesh[] = [];
-    tileMeshesRef.current.forEach((group) => {
-      if (group.children[0] instanceof THREE.Mesh) {
-        grounds.push(group.children[0] as THREE.Mesh);
-      }
-    });
-
-    const intersects = raycaster.intersectObjects(grounds);
-    if (intersects.length > 0) {
-      const parent = intersects[0].object.parent;
-      if (parent && parent.userData) {
-        const { x, y } = parent.userData;
-        const pX = propsRef.current.playerX;
-        const pY = propsRef.current.playerY;
-        const isAdj = Math.abs(pX - x) <= 1 && Math.abs(pY - y) <= 1 && !(pX === x && pY === y);
-        const isPl = pX === x && pY === y;
-
-        if (isAdj || isPl) {
-          propsRef.current.onTileClick(x, y);
-        }
-      }
-    }
-  }, []);
-
-  const handleWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const orb = orbitRef.current;
-    orb.distance = Math.max(orb.minDistance, Math.min(orb.maxDistance, orb.distance + e.deltaY * 0.02));
-  }, []);
-
-  return (
-    <div
-      className="map-card"
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "440px",
-        overflow: "hidden",
-        borderRadius: "0.5rem",
-        boxShadow: "inset 0 0 20px rgba(0,0,0,0.8)",
-      }}
-    >
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onWheel={handleWheel}
-        onContextMenu={(e) => e.preventDefault()}
-        style={{
-          width: "100%",
-          height: "100%",
-          cursor: "grab",
-          touchAction: "none",
-        }}
-      />
-
-      <div
-        style={{
-          position: "absolute",
-          top: "0.5rem",
-          left: "0.5rem",
-          display: "flex",
-          gap: "0.3rem",
-          zIndex: 10,
-        }}
-      >
-        <button
-          onClick={() => {
-            setCameraMode("follow");
-            orbitRef.current.targetX = playerX;
-            orbitRef.current.targetZ = playerY;
-            orbitRef.current.angleY = 0;
-            orbitRef.current.angleX = Math.PI / 3.4;
-            orbitRef.current.distance = 13;
-          }}
-          style={{
-            padding: "0.25rem 0.5rem",
-            fontSize: "0.72rem",
-            background: cameraMode === "follow" ? "rgba(245, 158, 11, 0.85)" : "rgba(30, 41, 59, 0.8)",
-            color: cameraMode === "follow" ? "#0f172a" : "#cbd5e1",
-            fontWeight: "bold",
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: "0.3rem",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-          }}
-          title="Recentrer la caméra sur le survivant"
-        >
-          🎯 Suivre
-        </button>
-
-        <button
-          onClick={() => {
-            orbitRef.current.angleY += Math.PI / 4;
-          }}
-          style={{
-            padding: "0.25rem 0.5rem",
-            fontSize: "0.72rem",
-            background: "rgba(30, 41, 59, 0.8)",
-            color: "#cbd5e1",
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: "0.3rem",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-          }}
-          title="Pivoter la vue de 45°"
-        >
-          🔄 Pivoter
-        </button>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          bottom: "0.4rem",
-          right: "0.5rem",
-          fontSize: "0.68rem",
-          color: "rgba(255,255,255,0.7)",
-          background: "rgba(15, 23, 42, 0.75)",
-          padding: "0.2rem 0.45rem",
-          borderRadius: "0.25rem",
-          pointerEvents: "none",
-          backdropFilter: "blur(4px)",
-        }}
-      >
-        Clic gauche : tourner | Molette : zoomer | Clic droit : glisser
-      </div>
-    </div>
-  );
-};
+export const GameMap3D: React.FC<GameMap3DProps> = ({\
+  tiles,\
+  exploredTiles,\
+  playerX,\
+  playerY,\
+  lighthouseLit,\
+  collectedJournals,\
+  onTileClick,\
+  isBlizzard = false,\
+}) => {\
+  const containerRef = useRef<HTMLDivElement>(null);\
+
+  const sceneRef = useRef<THREE.Scene | null>(null);\
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);\
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);\
+  const tileMeshesRef = useRef<Map<string, THREE.Group>>(new Map());\
+  const playerMeshRef = useRef<THREE.Group | null>(null);\
+  const campfireLightsRef = useRef<Map<string, THREE.PointLight>>(new Map());\
+  const snowParticlesRef = useRef<THREE.Points | null>(null);\
+  const animFrameIdRef = useRef<number>(0);\
+
+  const orbitRef = useRef({\
+    targetX: playerX,\
+    targetZ: playerY,\
+    currentX: playerX,\
+    currentZ: playerY,\
+    distance: 13,\
+    angleY: 0,\
+    angleX: Math.PI / 3.4,\
+    lastMouseX: 0,\
+    lastMouseY: 0,\
+  });\
+
+  const propsRef = useRef({\
+    playerX,\
+    playerY,\
+    lighthouseLit,\
+    isBlizzard,\
+    onTileClick,\
+    tiles,\
+    exploredTiles,\
+    collectedJournals,\
+  });\
+
+  useEffect(() => {\
+    propsRef.current = {\
+      playerX,\
+      playerY,\
+      lighthouseLit,\
+      isBlizzard,\
+      onTileClick,\
+      tiles,\
+      exploredTiles,\
+      collectedJournals,\
+    };\
+  }, [playerX, playerY, lighthouseLit, isBlizzard, onTileClick, tiles, exploredTiles, collectedJournals]);\
+
+  useEffect(() => {\
+    orbitRef.current.targetX = playerX;\
+    orbitRef.current.targetZ = playerY;\
+  }, [playerX, playerY]);\
+
+  useEffect(() => {\
+    const container = containerRef.current;\
+    if (!container) return;\
+
+    const width = container.clientWidth || 400;\
+    const height = container.clientHeight || 400;\
+
+    const scene = new THREE.Scene();\
+    scene.background = new THREE.Color(0x0a0f1d);\
+    sceneRef.current = scene;\
+
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 100);\
+    cameraRef.current = camera;\
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });\
+    renderer.setSize(width, height);\
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));\
+    renderer.shadowMap.enabled = true;\
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;\
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;\
+    renderer.toneMappingExposure = 1.35;\
+    rendererRef.current = renderer;\
+    container.appendChild(renderer.domElement);\
+
+    const ambientLight = new THREE.AmbientLight(0x64748b, 1.4);\
+    scene.add(ambientLight);\
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.0);\
+    scene.add(hemiLight);\
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2);\
+    dirLight.position.set(10, 22, 12);\
+    dirLight.castShadow = true;\
+    dirLight.shadow.mapSize.width = 1024;\
+    dirLight.shadow.mapSize.height = 1024;\
+    scene.add(dirLight);\
+
+    const snowCount = 220;\
+    const snowGeo = new THREE.BufferGeometry();\
+    const snowPositions = new Float32Array(snowCount * 3);\
+
+    for (let i = 0; i < snowCount; i++) {\
+      snowPositions[i * 3] = (Math.random() - 0.5) * 35;\
+      snowPositions[i * 3 + 1] = Math.random() * 15;\
+      snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 35;\
+    }\
+
+    snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));\
+    const snowMat = new THREE.PointsMaterial({\
+      color: 0xffffff,\
+      size: 0.1,\
+      transparent: true,\
+      opacity: 0.8,\
+    });\
+    const snowParticles = new THREE.Points(snowGeo, snowMat);\
+    scene.add(snowParticles);\
+    snowParticlesRef.current = snowParticles;\
+
+    const playerGroup = createProCharacter();\
+    scene.add(playerGroup);\
+    playerMeshRef.current = playerGroup;\
+
+    const tileMap = new Map<string, THREE.Group>();\
+    const slabGeo = new THREE.BoxGeometry(0.94, 0.24, 0.94);\
+
+    const borderGeo = new THREE.BufferGeometry();\
+    const borderIndices = [0, 1, 1, 2, 2, 3, 3, 0];\
+    const borderVertices = new Float32Array([\
+      -0.42, 0.13, -0.42,\
+       0.42, 0.13, -0.42,\
+       0.42, 0.13,  0.42,\
+      -0.42, 0.13,  0.42,\
+    ]);\
+    borderGeo.setAttribute("position", new THREE.BufferAttribute(borderVertices, 3));\
+    borderGeo.setIndex(borderIndices);\
+
+    for (let y = 0; y < MAP_SIZE; y++) {\
+      for (let x = 0; x < MAP_SIZE; x++) {\
+        const key = `${x},${y}`;\
+        const group = new THREE.Group();\
+        group.position.set(x, 0, y);\
+        group.userData = { x, y, key };\
+
+        const ground = new THREE.Mesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x111624, flatShading: true }));\
+        ground.receiveShadow = true;\
+        group.add(ground);\
+
+        const frame = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 }));\
+        frame.visible = false;\
+        group.add(frame);\
+
+        scene.add(group);\
+        tileMap.set(key, group);\
+      }\
+    }\
+    tileMeshesRef.current = tileMap;\
+
+    const animate = () => {\
+      animFrameIdRef.current = requestAnimationFrame(animate);\
+
+      const orb = orbitRef.current;\
+      orb.currentX += (orb.targetX - orb.currentX) * 0.1;\
+      orb.currentZ += (orb.targetZ - orb.currentZ) * 0.1;\
+
+      const camX = orb.currentX + orb.distance * Math.sin(orb.angleY) * Math.cos(orb.angleX);\
+      const camY = Math.max(3.5, orb.distance * Math.sin(orb.angleX));\
+      const camZ = orb.currentZ + orb.distance * Math.cos(orb.angleY) * Math.cos(orb.angleX);\
+
+      camera.position.set(camX, camY, camZ);\
+      camera.lookAt(orb.currentX, 0.4, orb.currentZ);\
+
+      if (snowParticlesRef.current) {\
+        const pos = snowParticlesRef.current.geometry.attributes.position.array as Float32Array;\
+        for (let i = 0; i < snowCount; i++) {\
+          pos[i * 3 + 1] -= 0.03;\
+          if (pos[i * 3 + 1] < -0.5) {\
+            pos[i * 3 + 1] = 14;\
+            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 30;\
+            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 30;\
+          }\
+        }\
+        snowParticlesRef.current.geometry.attributes.position.needsUpdate = true;\
+      }\
+
+      renderer.render(scene, camera);\
+    };\
+
+    animate();\
+
+    const handleResize = () => {\
+      if (!container || !renderer || !camera) return;\
+      const w = container.clientWidth;\
+      const h = container.clientHeight;\
+      camera.aspect = w / h;\
+      camera.updateProjectionMatrix();\
+      renderer.setSize(w, h);\
+    };\
+
+    const resizeObserver = new ResizeObserver(handleResize);\
+    resizeObserver.observe(container);\
+
+    return () => {\
+      resizeObserver.disconnect();\
+      cancelAnimationFrame(animFrameIdRef.current);\
+      if (renderer.domElement && renderer.domElement.parentNode) {\
+        renderer.domElement.parentNode.removeChild(renderer.domElement);\
+      }\
+      renderer.dispose();\
+    };\
+  }, []);\
+
+  useEffect(() => {\
+    const scene = sceneRef.current;\
+    if (!scene) return;\
+
+    if (playerMeshRef.current) {\
+      playerMeshRef.current.position.x = playerX;\
+      playerMeshRef.current.position.z = playerY;\
+    }\
+
+    const tileMap = tileMeshesRef.current;\
+    const existingLights = campfireLightsRef.current;\
+
+    for (let y = 0; y < MAP_SIZE; y++) {\
+      for (let x = 0; x < MAP_SIZE; x++) {\
+        const key = `${x},${y}`;\
+        const group = tileMap.get(key);\
+        if (!group) continue;\
+
+        const tile = tiles[key];\
+        const isExplored = lighthouseLit || exploredTiles.has(key);\
+        const hasBeaconOrFire = Boolean(tile && (tile.hasCampfire || tile.hasBeacon));\
+        const isVisible = isExplored || hasBeaconOrFire;\
+        const isPlayer = playerX === x && playerY === y;\
+        const isAdjacent = Math.abs(playerX - x) <= 1 && Math.abs(playerY - y) <= 1 && !isPlayer;\
+
+        const groundMesh = group.children[0] as THREE.Mesh;\
+        const groundMat = groundMesh.material as THREE.MeshStandardMaterial;\
+        const frameMesh = group.children[1] as THREE.LineSegments;\
+
+        while (group.children.length > 2) {\
+          const child = group.children[group.children.length - 1];\
+          group.remove(child);\
+        }\
+
+        if (!isVisible) {\
+          groundMat.color.setHex(0x111624);\
+          groundMesh.visible = true;\
+          frameMesh.visible = false;\
+        } else if (tile) {\
+          frameMesh.visible = isAdjacent;\
+
+          if (tile.biome === "river") {\
+            groundMesh.visible = false;\
+            const river = createRiverTile();\
+            group.add(river);\
+          } else if (tile.biome === "ice_ford") {\
+            groundMesh.visible = false;\
+            const ford = createIceFordTile();\
+            group.add(ford);\
+          } else {\
+            groundMesh.visible = true;\
+            groundMat.color.setHex(0xe2e8f0);\
+
+            const resRemaining = tile.resourceRemaining ?? 0;\
+
+            if (tile.biome === "forest") {\
+              const forest = createProForest(resRemaining);\
+              group.add(forest);\
+            } else if (tile.biome === "clearing") {\
+              const shrub = createProShrub(resRemaining);\
+              group.add(shrub);\
+            } else if (tile.biome === "rock") {\
+              const rock = createProRock(resRemaining);\
+              group.add(rock);\
+            } else if (tile.biome === "ruins") {\
+              const ruins = createProRuins();\
+              group.add(ruins);\
+            } else if (tile.biome === "lighthouse") {\
+              const lighthouse = createProLighthouse(lighthouseLit);\
+              group.add(lighthouse);\
+            } else if (tile.biome === "journal") {\
+              const journal = createProJournal(Boolean(tile.journalId && collectedJournals.includes(tile.journalId)));\
+              group.add(journal);\
+            }\
+          }\
+
+          if (tile.hasCampfire) {\
+            const fire = createProCampfire();\
+            group.add(fire);\
+
+            if (!existingLights.has(key)) {\
+              const pLight = new THREE.PointLight(0xf59e0b, 2.4, 4.0, 1.1);\
+              pLight.position.set(x + 0.2, 0.45, y + 0.2);\
+              scene.add(pLight);\
+              existingLights.set(key, pLight);\
+            }\
+          } else if (existingLights.has(key)) {\
+            const pLight = existingLights.get(key);\
+            if (pLight) {\
+              scene.remove(pLight);\
+              pLight.dispose();\
+            }\
+            existingLights.delete(key);\
+          }\
+        }\
+      }\
+    }\
+  }, [tiles, exploredTiles, playerX, playerY, lighthouseLit, collectedJournals, isBlizzard]);\
+
+  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {\
+    orbitRef.current.lastMouseX = e.clientX;\
+    orbitRef.current.lastMouseY = e.clientY;\
+  }, []);\
+
+  const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {\
+    if (e.button !== 0) return;\
+
+    const orb = orbitRef.current;\
+    const distSq = Math.hypot(e.clientX - orb.lastMouseX, e.clientY - orb.lastMouseY);\
+    if (distSq > 8) return;\
+
+    const container = containerRef.current;\
+    const camera = cameraRef.current;\
+    if (!container || !camera) return;\
+
+    const rect = container.getBoundingClientRect();\
+    const mouse = new THREE.Vector2(\
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,\
+      -((e.clientY - rect.top) / rect.height) * 2 + 1\
+    );\
+
+    const raycaster = new THREE.Raycaster();\
+    raycaster.setFromCamera(mouse, camera);\
+
+    const grounds: THREE.Mesh[] = [];\
+    tileMeshesRef.current.forEach((group) => {\
+      if (group.children[0] instanceof THREE.Mesh) {\
+        grounds.push(group.children[0] as THREE.Mesh);\
+      }\
+    });\
+
+    const intersects = raycaster.intersectObjects(grounds);\
+    if (intersects.length > 0) {\
+      const parent = intersects[0].object.parent;\
+      if (parent && parent.userData) {\
+        const { x, y } = parent.userData;\
+        const pX = propsRef.current.playerX;\
+        const pY = propsRef.current.playerY;\
+        const isAdj = Math.abs(pX - x) <= 1 && Math.abs(pY - y) <= 1 && !(pX === x && pY === y);\
+        const isPl = pX === x && pY === y;\
+
+        if (isAdj || isPl) {\
+          propsRef.current.onTileClick(x, y);\
+        }\
+      }\
+    }\
+  }, []);\
+
+  return (\
+    <div\
+      className="map-card"\
+      style={{\
+        position: "relative",\
+        width: "100%",\
+        height: "440px",\
+        overflow: "hidden",\
+        borderRadius: "0.5rem",\
+        boxShadow: "inset 0 0 20px rgba(0,0,0,0.8)",\
+      }}\
+    >\
+      <div\
+        ref={containerRef}\
+        onPointerDown={handlePointerDown}\
+        onPointerUp={handlePointerUp}\
+        onContextMenu={(e) => e.preventDefault()}\
+        style={{\
+          width: "100%",\
+          height: "100%",\
+          cursor: "pointer",\
+          touchAction: "none",\
+        }}\
+      />\
+    </div>\
+  );\
+};\

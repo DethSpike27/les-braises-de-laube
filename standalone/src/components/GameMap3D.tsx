@@ -425,7 +425,6 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
   isBlizzard = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [cameraMode, setCameraMode] = useState<"follow" | "free">("follow");
 
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -436,18 +435,15 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
   const snowParticlesRef = useRef<THREE.Points | null>(null);
   const animFrameIdRef = useRef<number>(0);
 
+  // Vue fixe Sud vers Nord (verrouillée)
   const orbitRef = useRef({
     targetX: playerX,
     targetZ: playerY,
     currentX: playerX,
     currentZ: playerY,
     distance: 13,
-    minDistance: 6,
-    maxDistance: 26,
-    angleY: 0,
-    angleX: Math.PI / 3.4,
-    isDragging: false,
-    dragButton: 0,
+    angleY: 0, // Toujours face au Nord (caméra au Sud)
+    angleX: Math.PI / 3.4, // ~53° inclinaison isométrique
     lastMouseX: 0,
     lastMouseY: 0,
   });
@@ -477,11 +473,9 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
   }, [playerX, playerY, lighthouseLit, isBlizzard, onTileClick, tiles, exploredTiles, collectedJournals]);
 
   useEffect(() => {
-    if (cameraMode === "follow") {
-      orbitRef.current.targetX = playerX;
-      orbitRef.current.targetZ = playerY;
-    }
-  }, [playerX, playerY, cameraMode]);
+    orbitRef.current.targetX = playerX;
+    orbitRef.current.targetZ = playerY;
+  }, [playerX, playerY]);
 
   // Initial Scene Setup
   useEffect(() => {
@@ -743,47 +737,18 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
   }, [tiles, exploredTiles, playerX, playerY, lighthouseLit, collectedJournals, isBlizzard]);
 
-  // Raycasting & Controls
+  // Raycasting uniquement sur clic gauche pour le déplacement
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    orb.isDragging = true;
-    orb.dragButton = e.button;
-    orb.lastMouseX = e.clientX;
-    orb.lastMouseY = e.clientY;
-  }, []);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    if (!orb.isDragging) return;
-
-    const deltaX = e.clientX - orb.lastMouseX;
-    const deltaY = e.clientY - orb.lastMouseY;
-    orb.lastMouseX = e.clientX;
-    orb.lastMouseY = e.clientY;
-
-    if (orb.dragButton === 0) {
-      orb.angleY -= deltaX * 0.008;
-      orb.angleX = Math.max(Math.PI / 8, Math.min(Math.PI / 2.2, orb.angleX + deltaY * 0.008));
-    } else if (orb.dragButton === 2) {
-      setCameraMode("free");
-      const forward = new THREE.Vector3(-Math.sin(orb.angleY), 0, -Math.cos(orb.angleY));
-      const right = new THREE.Vector3(Math.cos(orb.angleY), 0, -Math.sin(orb.angleY));
-
-      const panSpeed = 0.02 * (orb.distance / 12);
-      orb.targetX += (right.x * -deltaX + forward.x * deltaY) * panSpeed;
-      orb.targetZ += (right.z * -deltaX + forward.z * deltaY) * panSpeed;
-
-      orb.targetX = Math.max(0, Math.min(MAP_SIZE - 1, orb.targetX));
-      orb.targetZ = Math.max(0, Math.min(MAP_SIZE - 1, orb.targetZ));
-    }
+    orbitRef.current.lastMouseX = e.clientX;
+    orbitRef.current.lastMouseY = e.clientY;
   }, []);
 
   const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const orb = orbitRef.current;
-    orb.isDragging = false;
+    if (e.button !== 0) return; // Seulement le clic gauche
 
+    const orb = orbitRef.current;
     const distSq = Math.hypot(e.clientX - orb.lastMouseX, e.clientY - orb.lastMouseY);
-    if (distSq > 5 || e.button !== 0) return;
+    if (distSq > 8) return; // Évite les glissers involontaires sur tactile
 
     const container = containerRef.current;
     const camera = cameraRef.current;
@@ -822,12 +787,6 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
   }, []);
 
-  const handleWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const orb = orbitRef.current;
-    orb.distance = Math.max(orb.minDistance, Math.min(orb.maxDistance, orb.distance + e.deltaY * 0.02));
-  }, []);
-
   return (
     <div
       className="map-card"
@@ -843,89 +802,15 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onWheel={handleWheel}
         onContextMenu={(e) => e.preventDefault()}
         style={{
           width: "100%",
           height: "100%",
-          cursor: "grab",
+          cursor: "pointer",
           touchAction: "none",
         }}
       />
-
-      <div
-        style={{
-          position: "absolute",
-          top: "0.5rem",
-          left: "0.5rem",
-          display: "flex",
-          gap: "0.3rem",
-          zIndex: 10,
-        }}
-      >
-        <button
-          onClick={() => {
-            setCameraMode("follow");
-            orbitRef.current.targetX = playerX;
-            orbitRef.current.targetZ = playerY;
-            orbitRef.current.angleY = 0;
-            orbitRef.current.angleX = Math.PI / 3.4;
-            orbitRef.current.distance = 13;
-          }}
-          style={{
-            padding: "0.25rem 0.5rem",
-            fontSize: "0.72rem",
-            background: cameraMode === "follow" ? "rgba(245, 158, 11, 0.85)" : "rgba(30, 41, 59, 0.8)",
-            color: cameraMode === "follow" ? "#0f172a" : "#cbd5e1",
-            fontWeight: "bold",
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: "0.3rem",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-          }}
-          title="Recentrer la caméra sur le survivant"
-        >
-          🎯 Suivre
-        </button>
-
-        <button
-          onClick={() => {
-            orbitRef.current.angleY += Math.PI / 4;
-          }}
-          style={{
-            padding: "0.25rem 0.5rem",
-            fontSize: "0.72rem",
-            background: "rgba(30, 41, 59, 0.8)",
-            color: "#cbd5e1",
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: "0.3rem",
-            cursor: "pointer",
-            backdropFilter: "blur(4px)",
-          }}
-          title="Pivoter la vue de 45°"
-        >
-          🔄 Pivoter
-        </button>
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          bottom: "0.4rem",
-          right: "0.5rem",
-          fontSize: "0.68rem",
-          color: "rgba(255,255,255,0.7)",
-          background: "rgba(15, 23, 42, 0.75)",
-          padding: "0.2rem 0.45rem",
-          borderRadius: "0.25rem",
-          pointerEvents: "none",
-          backdropFilter: "blur(4px)",
-        }}
-      >
-        Clic gauche : tourner | Molette : zoomer | Clic droit : glisser
-      </div>
     </div>
   );
 };
