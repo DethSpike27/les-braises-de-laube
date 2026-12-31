@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import * as THREE from "three";
 import type { TileData } from "../game/gameState";
 import { MAP_SIZE, LIGHTHOUSE_POS } from "../game/gameState";
@@ -15,151 +15,199 @@ interface GameMap3DProps {
 }
 
 // =========================================================================
-// GÉNÉRATEURS DE MODÈLES 3D PROFESSIONNELS LOW-POLY (STYLE BAD NORTH / TUNIC)
+// MATÉRIAUX PBR STYLE "BAD NORTH / DORFROMANTIK"
 // =========================================================================
 
-// Matériaux PBR partagés
-const snowGroundMat = new THREE.MeshStandardMaterial({
-  color: 0xe2e8f0,
-  roughness: 0.65,
-  metalness: 0.05,
+// Neige fraîche sculptée : blanche, légèrement bleutée, mate et douce
+const snowMat = new THREE.MeshStandardMaterial({
+  color: 0xeef2f6,
+  roughness: 0.85,
+  metalness: 0.02,
   flatShading: true,
 });
 
+// Tronc d'arbre : bois patiné sombre
+const woodTrunkMat = new THREE.MeshStandardMaterial({
+  color: 0x2e1c12,
+  roughness: 0.9,
+  flatShading: true,
+});
+
+// Feuillage des conifères : vert boréal profond
+const pineFoliageMat = new THREE.MeshStandardMaterial({
+  color: 0x133e2b,
+  roughness: 0.7,
+  flatShading: true,
+});
+
+// Calottes de neige épaisse sur les branches
+const treeSnowMat = new THREE.MeshStandardMaterial({
+  color: 0xf8fafc,
+  roughness: 0.8,
+  flatShading: true,
+});
+
+// Lit profond de rivière (roches sombres immergées)
 const riverBedMat = new THREE.MeshStandardMaterial({
-  color: 0x0f172a,
+  color: 0x091e2b,
   roughness: 0.9,
 });
 
-const waterIceMat = new THREE.MeshPhysicalMaterial({
-  color: 0x38bdf8,
+// Eau glacée vivante : turquoise arctique translucide avec profondeur et chatoiement
+const glacialWaterMat = new THREE.MeshPhysicalMaterial({
+  color: 0x0ea5e9,
   emissive: 0x0284c7,
-  emissiveIntensity: 0.25,
-  roughness: 0.1,
+  emissiveIntensity: 0.45,
+  roughness: 0.08,
   metalness: 0.1,
-  transmission: 0.7,
-  thickness: 0.5,
+  transmission: 0.75,
+  thickness: 0.6,
   transparent: true,
-  opacity: 0.88,
+  opacity: 0.9,
 });
 
-const crackedIceMat = new THREE.MeshPhysicalMaterial({
-  color: 0xbae6fd,
-  emissive: 0x0369a1,
-  emissiveIntensity: 0.35,
+// Banquise et plaques de glace craquelée (Ice Ford)
+const iceFloeMat = new THREE.MeshStandardMaterial({
+  color: 0xdbeafe,
   roughness: 0.25,
-  metalness: 0.05,
-  transmission: 0.5,
-  transparent: true,
-  opacity: 0.92,
+  metalness: 0.15,
+  flatShading: true,
 });
 
-// Modèle de Rivière Encaissée (lit d'eau plus bas que les berges de neige avec courant/reflets)
+// Rochers glaciaires gris ardoise
+const rockMat = new THREE.MeshStandardMaterial({
+  color: 0x475569,
+  roughness: 0.85,
+  metalness: 0.1,
+  flatShading: true,
+});
+
+// Pierre de ruines anciennes
+const stoneRuinMat = new THREE.MeshStandardMaterial({
+  color: 0x334155,
+  roughness: 0.85,
+  flatShading: true,
+});
+
+// =========================================================================
+// COMPOSANTS GÉOMÉTRIQUES SCULPTÉS
+// =========================================================================
+
+// Dalle de sol organique avec congères et relief arrondi (style Bad North)
+function createOrganicSnowSlab(): THREE.Mesh {
+  // Cylindre à 8 pans ou boîte biseautée pour adoucir les arêtes tranchantes
+  const geo = new THREE.CylinderGeometry(0.68, 0.72, 0.28, 8);
+  const mesh = new THREE.Mesh(geo, snowMat);
+  mesh.position.y = 0.14;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Rivière encaissée sinueuse avec eau turquoise et berges sculptées
 function createRiverTile(): THREE.Group {
   const group = new THREE.Group();
 
-  // Lit de la rivière (dalle creusée plus basse)
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.96), riverBedMat);
-  bed.position.y = -0.08;
+  // Lit de rivière plus bas que le reste du sol
+  const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.7, 0.14, 8), riverBedMat);
+  bed.position.y = 0.07;
   bed.receiveShadow = true;
   group.add(bed);
 
-  // Surface d'eau glacée translucide vibrante
-  const water = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.08, 0.94), waterIceMat);
-  water.position.y = -0.01;
+  // Nappe d'eau translucide turquoise
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.08, 8), glacialWaterMat);
+  water.position.y = 0.12;
   group.add(water);
 
-  // Berges de neige légèrement surélevées sur les côtés pour donner de la profondeur
-  const snowRimMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6, flatShading: true });
-  const rim1 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.12), snowRimMat);
-  rim1.position.set(0, 0.03, -0.42);
-  const rim2 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.12), snowRimMat);
-  rim2.position.set(0, 0.03, 0.42);
-  group.add(rim1, rim2);
+  // Petits glaçons ou pierres de berge
+  const pebbleGeo = new THREE.DodecahedronGeometry(0.08, 0);
+  const p1 = new THREE.Mesh(pebbleGeo, iceFloeMat);
+  p1.position.set(-0.35, 0.16, -0.2);
+  const p2 = new THREE.Mesh(pebbleGeo, iceFloeMat);
+  p2.position.set(0.32, 0.16, 0.25);
+  group.add(p1, p2);
 
   return group;
 }
 
-// Modèle du Gué Gelé (Ice Ford) : dalles de glace craquelée flottant sur l'eau profonde
+// Gué gelé : plaques de banquise craquelées flottant sur l'eau profonde
 function createIceFordTile(): THREE.Group {
   const group = new THREE.Group();
 
-  // Eau sombre en profondeur
-  const deepWater = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.1, 0.96), riverBedMat);
-  deepWater.position.y = -0.08;
-  group.add(deepWater);
+  // Lit de rivière
+  const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.7, 0.14, 8), riverBedMat);
+  bed.position.y = 0.07;
+  group.add(bed);
 
-  const waterFlow = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.06, 0.94), waterIceMat);
-  waterFlow.position.y = -0.02;
-  group.add(waterFlow);
+  // Eau profonde sous la glace
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.06, 8), glacialWaterMat);
+  water.position.y = 0.1;
+  group.add(water);
 
-  // 3 blocs de banquise craquelée avec fissures entre eux
-  const floeOffsets = [
-    { x: -0.22, z: -0.2, sx: 0.42, sz: 0.42, r: 0.1 },
-    { x: 0.22, z: -0.15, sx: 0.38, sz: 0.46, r: -0.15 },
-    { x: -0.05, z: 0.22, sx: 0.65, sz: 0.42, r: 0.05 },
-  ];
+  // 3 grandes dalles de banquise épaisses
+  const floe1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 6), iceFloeMat);
+  floe1.position.set(-0.18, 0.16, -0.12);
+  floe1.receiveShadow = true;
 
-  floeOffsets.forEach((f) => {
-    const floe = new THREE.Mesh(new THREE.BoxGeometry(f.sx, 0.08, f.sz), crackedIceMat);
-    floe.position.set(f.x, 0.03, f.z);
-    floe.rotation.y = f.r;
-    floe.receiveShadow = true;
-    group.add(floe);
-  });
+  const floe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.1, 5), iceFloeMat);
+  floe2.position.set(0.2, 0.16, 0.15);
+  floe2.receiveShadow = true;
 
+  const floe3 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.09, 6), iceFloeMat);
+  floe3.position.set(-0.05, 0.16, 0.28);
+  floe3.receiveShadow = true;
+
+  group.add(floe1, floe2, floe3);
   return group;
 }
 
-// Sapins professionnels en quinconce avec neige sculptée
-function createProForest(resourceRemaining: number): THREE.Group {
+// Forêt boréale dense (Dorfromantik) : arbres majestueux et bien remplis
+function createDenseForest(remaining: number): THREE.Group {
   const group = new THREE.Group();
 
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: 0.9 });
-  const needleMat = new THREE.MeshStandardMaterial({ color: 0x14402b, roughness: 0.65, flatShading: true });
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, flatShading: true });
-
-  const trees = [
-    { x: -0.24, z: -0.18, scale: 1.0 },
-    { x: 0.22, z: 0.16, scale: 1.15 },
-    { x: -0.08, z: 0.22, scale: 0.85 },
+  const treeOffsets = [
+    { x: -0.22, z: -0.18, scale: 1.15 },
+    { x: 0.22, z: -0.1, scale: 1.0 },
+    { x: -0.05, z: 0.22, scale: 1.25 },
+    { x: 0.25, z: 0.25, scale: 0.85 },
   ];
 
-  trees.forEach((t, i) => {
-    const isCut = resourceRemaining === 0 || (resourceRemaining === 1 && i === 2);
+  treeOffsets.forEach((t, index) => {
+    const isCut = remaining === 0 || (remaining === 1 && index >= 2);
 
     if (isCut) {
-      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 8), trunkMat);
-      stump.position.set(t.x, 0.16, t.z);
+      // Souche de bois abattu
+      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 7), woodTrunkMat);
+      stump.position.set(t.x, 0.28, t.z);
       stump.castShadow = true;
       group.add(stump);
     } else {
       const tree = new THREE.Group();
-      tree.position.set(t.x, 0.12, t.z);
+      tree.position.set(t.x, 0.22, t.z);
       tree.scale.set(t.scale, t.scale, t.scale);
 
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.35, 8), trunkMat);
-      trunk.position.y = 0.18;
+      // Tronc
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.4, 7), woodTrunkMat);
+      trunk.position.y = 0.2;
       trunk.castShadow = true;
       tree.add(trunk);
 
-      // 3 étages de branches coniques facettées
+      // 3 étages de feuillage sculpté avec manteaux de neige
       const tiers = [
-        { y: 0.42, r: 0.32, h: 0.38 },
-        { y: 0.65, r: 0.24, h: 0.32 },
-        { y: 0.84, r: 0.16, h: 0.26 },
+        { y: 0.45, r: 0.38, h: 0.42 },
+        { y: 0.72, r: 0.28, h: 0.36 },
+        { y: 0.95, r: 0.18, h: 0.28 },
       ];
 
       tiers.forEach((tier) => {
-        const branch = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 7), needleMat);
+        const branch = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 7), pineFoliageMat);
         branch.position.y = tier.y;
         branch.castShadow = true;
         tree.add(branch);
 
-        const snow = new THREE.Mesh(new THREE.ConeGeometry(tier.r * 0.82, tier.h * 0.35, 7), snowMat);
-        snow.position.y = tier.y + tier.h * 0.3;
-        snow.castShadow = true;
-        tree.add(snow);
+        const snowCap = new THREE.Mesh(new THREE.ConeGeometry(tier.r * 0.82, tier.h * 0.35, 7), treeSnowMat);
+        snowCap.position.y = tier.y + tier.h * 0.3;
+        snowCap.castShadow = true;
+        tree.add(snowCap);
       });
 
       group.add(tree);
@@ -169,41 +217,50 @@ function createProForest(resourceRemaining: number): THREE.Group {
   return group;
 }
 
-// Buisson de baies stylisé avec disparition progressive
-function createProShrub(resourceRemaining: number): THREE.Group {
+// Clairière avec grand buisson généreux et baies rouges lumineuses
+function createGenerousShrub(remaining: number): THREE.Group {
   const group = new THREE.Group();
 
+  const bushGeo = new THREE.DodecahedronGeometry(0.32, 1);
   const bushMat = new THREE.MeshStandardMaterial({
-    color: resourceRemaining > 0 ? 0x22543d : 0x1f2937,
-    roughness: 0.75,
+    color: remaining > 0 ? 0x22543d : 0x1f2937,
+    roughness: 0.8,
     flatShading: true,
   });
 
-  const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25, 1), bushMat);
-  bush.position.y = 0.22;
-  bush.scale.set(1.2, 0.85, 1.2);
+  const bush = new THREE.Mesh(bushGeo, bushMat);
+  bush.position.set(0, 0.35, 0);
+  bush.scale.set(1.2, 0.9, 1.1);
   bush.castShadow = true;
   group.add(bush);
 
-  const berryCount = resourceRemaining >= 2 ? 3 : resourceRemaining === 1 ? 1 : 0;
+  // Petit buisson d'accompagnement
+  const subBush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), bushMat);
+  subBush.position.set(0.26, 0.28, -0.2);
+  subBush.castShadow = true;
+  group.add(subBush);
+
+  // Baies éclatantes
+  const berryCount = remaining >= 2 ? 4 : remaining === 1 ? 2 : 0;
   if (berryCount > 0) {
     const berryMat = new THREE.MeshStandardMaterial({
-      color: 0xe11d48,
+      color: 0xf43f5e,
       emissive: 0xbe123c,
-      emissiveIntensity: 0.4,
+      emissiveIntensity: 0.5,
       roughness: 0.3,
     });
-    const berryGeo = new THREE.SphereGeometry(0.045, 6, 6);
+    const berryGeo = new THREE.SphereGeometry(0.055, 6, 6);
 
-    const berryPos = [
-      { x: 0, y: 0.35, z: 0.02 },
-      { x: 0.15, y: 0.3, z: 0.1 },
-      { x: -0.14, y: 0.28, z: -0.1 },
+    const berryPositions = [
+      { x: 0, y: 0.52, z: 0.05 },
+      { x: 0.18, y: 0.45, z: 0.12 },
+      { x: -0.16, y: 0.44, z: -0.1 },
+      { x: -0.08, y: 0.48, z: 0.2 },
     ];
 
     for (let i = 0; i < berryCount; i++) {
       const b = new THREE.Mesh(berryGeo, berryMat);
-      b.position.set(berryPos[i].x, berryPos[i].y, berryPos[i].z);
+      b.position.set(berryPositions[i].x, berryPositions[i].y, berryPositions[i].z);
       group.add(b);
     }
   }
@@ -211,200 +268,175 @@ function createProShrub(resourceRemaining: number): THREE.Group {
   return group;
 }
 
-// Rochers glaciaires réalistes
-function createProRock(resourceRemaining: number): THREE.Group {
+// Roches massives facettées avec calotte de neige
+function createMassiveRock(remaining: number): THREE.Group {
   const group = new THREE.Group();
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, metalness: 0.1, flatShading: true });
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.2 });
 
-  if (resourceRemaining >= 2) {
-    const r1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 0), rockMat);
-    r1.position.set(-0.06, 0.24, 0.04);
-    r1.rotation.set(0.4, 0.6, 0.1);
-    r1.castShadow = true;
-    group.add(r1);
+  if (remaining >= 2) {
+    const mainGeo = new THREE.DodecahedronGeometry(0.38, 0);
+    const main = new THREE.Mesh(mainGeo, rockMat);
+    main.position.set(-0.06, 0.38, 0.04);
+    main.rotation.set(0.3, 0.5, 0.1);
+    main.castShadow = true;
+    group.add(main);
 
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), iceMat);
-    cap.position.set(-0.06, 0.36, 0.04);
+    // Manteau de neige sur le rocher
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), treeSnowMat);
+    cap.position.set(-0.06, 0.54, 0.04);
     group.add(cap);
 
-    const r2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), rockMat);
-    r2.position.set(0.24, 0.16, -0.12);
-    r2.castShadow = true;
-    group.add(r2);
-  } else if (resourceRemaining === 1) {
-    const r1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), rockMat);
-    r1.position.set(0, 0.18, 0);
-    r1.castShadow = true;
-    group.add(r1);
+    const side = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), rockMat);
+    side.position.set(0.28, 0.28, -0.16);
+    side.castShadow = true;
+    group.add(side);
+  } else if (remaining === 1) {
+    const med = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), rockMat);
+    med.position.set(0, 0.3, 0);
+    med.castShadow = true;
+    group.add(med);
   } else {
-    const rubble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), rockMat);
-    rubble.position.set(0, 0.14, 0);
-    rubble.scale.set(1.1, 0.4, 1.1);
+    const rubble = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), rockMat);
+    rubble.position.set(0, 0.24, 0);
+    rubble.scale.set(1.2, 0.4, 1.2);
     group.add(rubble);
   }
 
   return group;
 }
 
-// Feu de camp chaleureux avec cercle de pierres et lueur
-function createProCampfire(): THREE.Group {
+// Ruines en pierre de taille médiévale/nordique
+function createNordicRuins(): THREE.Group {
   const group = new THREE.Group();
-  group.position.set(0.2, 0.12, 0.2);
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 12), stoneMat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.02;
-  group.add(ring);
+  const pillar1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.24), stoneRuinMat);
+  pillar1.position.set(-0.2, 0.45, -0.2);
+  pillar1.castShadow = true;
 
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
-  const log = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.05), woodMat);
-  log.rotation.y = Math.PI / 4;
-  log.position.y = 0.04;
-  const log2 = log.clone();
-  log2.rotation.y = -Math.PI / 4;
-  group.add(log, log2);
+  const pillar2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), stoneRuinMat);
+  pillar2.position.set(0.22, 0.34, -0.18);
+  pillar2.castShadow = true;
 
-  const flameMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), flameMat);
-  flame.position.y = 0.12;
-  group.add(flame);
+  const arch = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.24), stoneRuinMat);
+  arch.position.set(0.01, 0.68, -0.19);
+  arch.castShadow = true;
 
+  group.add(pillar1, pillar2, arch);
   return group;
 }
 
-// Ruines en maçonnerie de pierre taillée
-function createProRuins(): THREE.Group {
-  const group = new THREE.Group();
-  group.position.set(0.1, 0.12, 0.1);
-
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, flatShading: true });
-  const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), stoneMat);
-  p1.position.set(-0.15, 0.27, -0.15);
-  p1.castShadow = true;
-  group.add(p1);
-
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.2), stoneMat);
-  beam.position.set(0.12, 0.38, -0.15);
-  beam.castShadow = true;
-  group.add(beam);
-
-  return group;
-}
-
-// Phare de l'Aube professionnel
-function createProLighthouse(isLit: boolean): THREE.Group {
+// Phare de l'Aube imposant
+function createMajesticLighthouse(isLit: boolean): THREE.Group {
   const group = new THREE.Group();
 
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
-  const towerMat = new THREE.MeshStandardMaterial({ color: isLit ? 0xfef08a : 0x991b1b, roughness: 0.5 });
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
+  const towerMat = new THREE.MeshStandardMaterial({
+    color: isLit ? 0xfef08a : 0x991b1b,
+    roughness: 0.5,
+  });
   const glassMat = new THREE.MeshStandardMaterial({
-    color: isLit ? 0xfef08a : 0x64748b,
+    color: isLit ? 0xfef08a : 0x475569,
     emissive: isLit ? 0xfde047 : 0x000000,
-    emissiveIntensity: isLit ? 1.5 : 0.0,
+    emissiveIntensity: isLit ? 2.0 : 0.0,
     roughness: 0.1,
   });
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.3, 16), stoneMat);
-  base.position.y = 0.15;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.4, 16), stoneRuinMat);
+  base.position.y = 0.25;
   group.add(base);
 
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 1.5, 16), towerMat);
-  tower.position.y = 1.0;
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 1.8, 16), towerMat);
+  tower.position.y = 1.25;
   tower.castShadow = true;
   group.add(tower);
 
-  const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 16), metalMat);
-  deck.position.y = 1.8;
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.1, 16), stoneRuinMat);
+  deck.position.y = 2.2;
   group.add(deck);
 
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.38, 12), glassMat);
-  glass.position.y = 2.02;
-  group.add(glass);
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.45, 12), glassMat);
+  lantern.position.y = 2.45;
+  group.add(lantern);
 
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), metalMat);
-  dome.position.y = 2.22;
+  const dome = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.4, 12), stoneRuinMat);
+  dome.position.y = 2.85;
   group.add(dome);
 
   return group;
 }
 
-// Sanctuaire d'archive avec stèle runique
-function createProJournal(isRead: boolean): THREE.Group {
+// Feu de camp vivant
+function createCampfireGroup(): THREE.Group {
   const group = new THREE.Group();
+  group.position.set(0.2, 0.26, 0.2);
 
-  const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-  pedestal.position.y = 0.1;
-  group.add(pedestal);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 6, 12), stoneRuinMat);
+  ring.rotation.x = Math.PI / 2;
+  group.add(ring);
 
-  const steleMat = new THREE.MeshStandardMaterial({
-    color: isRead ? 0x92400e : 0xf59e0b,
-    emissive: isRead ? 0x451a03 : 0xd97706,
-    emissiveIntensity: 0.6,
-    roughness: 0.3,
-  });
-  const stele = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.08), steleMat);
-  stele.position.y = 0.42;
-  stele.castShadow = true;
-  group.add(stele);
+  const log1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.06), woodTrunkMat);
+  log1.rotation.y = Math.PI / 4;
+  log1.position.y = 0.04;
+  const log2 = log1.clone();
+  log2.rotation.y = -Math.PI / 4;
+  group.add(log1, log2);
+
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.11, 0.28, 6),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  flame.position.y = 0.16;
+  group.add(flame);
 
   return group;
 }
 
-// Personnage survivant détaillé professionnel (Manteau de survie, capuche, sac à dos, lanterne)
-function createProCharacter(): THREE.Group {
+// Personnage explorateur vivant avec vraie silhouette nordique
+function createLivingExplorer(): THREE.Group {
   const group = new THREE.Group();
 
-  const coatMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.7, metalness: 0.1 });
-  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x3f2314, roughness: 0.7 });
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.65 });
+  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x271c14, roughness: 0.7 });
   const furMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.9 });
-  const bagMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
 
-  // Bottes
-  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.16), leatherMat);
-  bootL.position.set(-0.08, 0.1, 0.02);
-  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.16), leatherMat);
-  bootR.position.set(0.08, 0.1, 0.02);
+  // Bottes d'hiver
+  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.18), leatherMat);
+  bootL.position.set(-0.09, 0.24, 0.02);
+  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.18), leatherMat);
+  bootR.position.set(0.09, 0.24, 0.02);
   group.add(bootL, bootR);
 
-  // Manteau d'expédition
-  const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.48, 10), coatMat);
-  coat.position.y = 0.42;
+  // Manteau polaire
+  const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 0.52, 10), coatMat);
+  coat.position.y = 0.56;
   coat.castShadow = true;
   group.add(coat);
 
-  // Ceinture
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 10), leatherMat);
-  belt.position.y = 0.36;
-  group.add(belt);
-
-  // Sac à dos de randonnée
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.16), bagMat);
-  pack.position.set(0, 0.48, -0.18);
+  // Sac de randonnée
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.38, 0.18), packMat);
+  pack.position.set(0, 0.62, -0.2);
   pack.castShadow = true;
   group.add(pack);
 
-  // Capuche
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), coatMat);
-  hood.position.set(0, 0.74, -0.02);
+  // Capuche et col de fourrure
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), coatMat);
+  hood.position.set(0, 0.9, -0.02);
   hood.castShadow = true;
   group.add(hood);
 
-  // Col de fourrure
-  const fur = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.045, 6, 12), furMat);
-  fur.position.set(0, 0.7, 0.04);
+  const fur = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 12), furMat);
+  fur.position.set(0, 0.86, 0.04);
   group.add(fur);
 
-  // Lanterne
-  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), lanternMat);
-  lantern.position.set(0, 0.95, 0.05);
+  // Lanterne éclatante
+  const lantern = new THREE.Mesh(
+    new THREE.SphereGeometry(0.09, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  lantern.position.set(0, 1.12, 0.06);
   group.add(lantern);
 
-  const lanternLight = new THREE.PointLight(0xfef08a, 2.8, 6.5, 1.1);
-  lanternLight.position.set(0, 0.95, 0.05);
+  const lanternLight = new THREE.PointLight(0xfef08a, 3.2, 7.5, 1.2);
+  lanternLight.position.set(0, 1.12, 0.06);
   group.add(lanternLight);
 
   return group;
@@ -435,15 +467,15 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
   const snowParticlesRef = useRef<THREE.Points | null>(null);
   const animFrameIdRef = useRef<number>(0);
 
-  // Vue fixe Sud vers Nord (verrouillée)
+  // Caméra isométrique verrouillée Sud vers Nord
   const orbitRef = useRef({
     targetX: playerX,
     targetZ: playerY,
     currentX: playerX,
     currentZ: playerY,
-    distance: 13,
-    angleY: 0, // Toujours face au Nord (caméra au Sud)
-    angleX: Math.PI / 3.4, // ~53° inclinaison isométrique
+    distance: 12.5,
+    angleY: 0,
+    angleX: Math.PI / 3.2, // Vue isométrique plongeante majestueuse (~56°)
     lastMouseX: 0,
     lastMouseY: 0,
   });
@@ -477,7 +509,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     orbitRef.current.targetZ = playerY;
   }, [playerX, playerY]);
 
-  // Initial Scene Setup
+  // Initialisation Three.js
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -486,10 +518,12 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     const height = container.clientHeight || 400;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1d);
+    scene.background = new THREE.Color(0x0a101d);
+    // Brouillard d'ambiance bleu nuit polaire qui fond l'horizon
+    scene.fog = new THREE.FogExp2(0x0a101d, 0.035);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 100);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 100);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -498,66 +532,64 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.3;
     rendererRef.current = renderer;
     container.appendChild(renderer.domElement);
 
-    // Éclairage ambiant + hémisphérique doux
+    // Lumière ambiante douce arctique
     const ambientLight = new THREE.AmbientLight(0x64748b, 1.4);
     scene.add(ambientLight);
 
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.0);
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1);
     scene.add(hemiLight);
 
-    // Lumière solaire zénithale avec ombres douces
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
-    dirLight.position.set(10, 22, 12);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    scene.add(dirLight);
+    // Lumière du soleil levant hivernal avec ombres nettes
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+    sunLight.position.set(12, 24, 14);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    scene.add(sunLight);
 
-    // Particules de neige
-    const snowCount = 220;
+    // Chute de neige
+    const snowCount = 250;
     const snowGeo = new THREE.BufferGeometry();
     const snowPositions = new Float32Array(snowCount * 3);
 
     for (let i = 0; i < snowCount; i++) {
       snowPositions[i * 3] = (Math.random() - 0.5) * 35;
-      snowPositions[i * 3 + 1] = Math.random() * 15;
+      snowPositions[i * 3 + 1] = Math.random() * 16;
       snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 35;
     }
 
     snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
-    const snowMat = new THREE.PointsMaterial({
+    const snowParticleMat = new THREE.PointsMaterial({
       color: 0xffffff,
-      size: 0.1,
+      size: 0.12,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.85,
     });
-    const snowParticles = new THREE.Points(snowGeo, snowMat);
+    const snowParticles = new THREE.Points(snowGeo, snowParticleMat);
     scene.add(snowParticles);
     snowParticlesRef.current = snowParticles;
 
     // Survivant
-    const playerGroup = createProCharacter();
+    const playerGroup = createLivingExplorer();
     scene.add(playerGroup);
     playerMeshRef.current = playerGroup;
 
-    // Plateau 20x20
+    // Grille du monde 20x20
     const tileMap = new Map<string, THREE.Group>();
-    const slabGeo = new THREE.BoxGeometry(0.94, 0.24, 0.94);
 
-    const borderGeo = new THREE.BufferGeometry();
-    const borderIndices = [0, 1, 1, 2, 2, 3, 3, 0];
-    const borderVertices = new Float32Array([
-      -0.42, 0.13, -0.42,
-       0.42, 0.13, -0.42,
-       0.42, 0.13,  0.42,
-      -0.42, 0.13,  0.42,
-    ]);
-    borderGeo.setAttribute("position", new THREE.BufferAttribute(borderVertices, 3));
-    borderGeo.setIndex(borderIndices);
+    // Bordure d'adjacence discrète et élégante (cyan/dorée douce)
+    const ringGeo = new THREE.RingGeometry(0.55, 0.6, 16);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.85,
+    });
 
     for (let y = 0; y < MAP_SIZE; y++) {
       for (let x = 0; x < MAP_SIZE; x++) {
@@ -566,13 +598,15 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
         group.position.set(x, 0, y);
         group.userData = { x, y, key };
 
-        const ground = new THREE.Mesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x111624, flatShading: true }));
-        ground.receiveShadow = true;
-        group.add(ground);
+        // Dalle de base
+        const slab = createOrganicSnowSlab();
+        group.add(slab);
 
-        const frame = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, linewidth: 2 }));
-        frame.visible = false;
-        group.add(frame);
+        // Anneau de déplacement
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = 0.29;
+        ring.visible = false;
+        group.add(ring);
 
         scene.add(group);
         tileMap.set(key, group);
@@ -580,7 +614,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
     tileMeshesRef.current = tileMap;
 
-    // Loop
+    // Boucle d'animation
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
 
@@ -593,16 +627,17 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
       const camZ = orb.currentZ + orb.distance * Math.cos(orb.angleY) * Math.cos(orb.angleX);
 
       camera.position.set(camX, camY, camZ);
-      camera.lookAt(orb.currentX, 0.4, orb.currentZ);
+      camera.lookAt(orb.currentX, 0.5, orb.currentZ);
 
+      // Particules de neige
       if (snowParticlesRef.current) {
         const pos = snowParticlesRef.current.geometry.attributes.position.array as Float32Array;
         for (let i = 0; i < snowCount; i++) {
-          pos[i * 3 + 1] -= 0.03;
+          pos[i * 3 + 1] -= 0.035;
           if (pos[i * 3 + 1] < -0.5) {
-            pos[i * 3 + 1] = 14;
-            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 30;
-            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 30;
+            pos[i * 3 + 1] = 15;
+            pos[i * 3] = orb.currentX + (Math.random() - 0.5) * 32;
+            pos[i * 3 + 2] = orb.currentZ + (Math.random() - 0.5) * 32;
           }
         }
         snowParticlesRef.current.geometry.attributes.position.needsUpdate = true;
@@ -635,7 +670,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     };
   }, []);
 
-  // Update logic on gameState changes
+  // Mise à jour de la scène selon l'état du jeu
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -661,66 +696,64 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
         const isPlayer = playerX === x && playerY === y;
         const isAdjacent = Math.abs(playerX - x) <= 1 && Math.abs(playerY - y) <= 1 && !isPlayer;
 
-        const groundMesh = group.children[0] as THREE.Mesh;
-        const groundMat = groundMesh.material as THREE.MeshStandardMaterial;
-        const frameMesh = group.children[1] as THREE.LineSegments;
+        const slabMesh = group.children[0] as THREE.Mesh;
+        const ringMesh = group.children[1] as THREE.Mesh;
 
+        // Vider les décorations précédentes
         while (group.children.length > 2) {
           const child = group.children[group.children.length - 1];
           group.remove(child);
         }
 
         if (!isVisible) {
-          groundMat.color.setHex(0x111624);
-          groundMesh.visible = true;
-          frameMesh.visible = false;
+          // Brouillard de guerre : sol noir/bleu nuit profond
+          (slabMesh.material as THREE.MeshStandardMaterial).color.setHex(0x101726);
+          slabMesh.visible = true;
+          ringMesh.visible = false;
         } else if (tile) {
-          frameMesh.visible = isAdjacent;
+          ringMesh.visible = isAdjacent;
 
-          // Gestion spéciale de la Rivière et du Gué Gelé
+          // A. RIVIÈRE & GUÉ GELÉ : Rendu spectaculaire de l'eau turquoise
           if (tile.biome === "river") {
-            groundMesh.visible = false; // Remplacée par la rivière encaissée 3D
+            slabMesh.visible = false; // Remplacé par le lit de rivière 3D creusé
             const river = createRiverTile();
             group.add(river);
           } else if (tile.biome === "ice_ford") {
-            groundMesh.visible = false;
+            slabMesh.visible = false;
             const ford = createIceFordTile();
             group.add(ford);
           } else {
-            groundMesh.visible = true;
-            groundMat.color.setHex(0xe2e8f0); // Neige propre
+            slabMesh.visible = true;
+            (slabMesh.material as THREE.MeshStandardMaterial).color.setHex(0xeef2f6);
 
             const resRemaining = tile.resourceRemaining ?? 0;
 
             if (tile.biome === "forest") {
-              const forest = createProForest(resRemaining);
+              const forest = createDenseForest(resRemaining);
               group.add(forest);
             } else if (tile.biome === "clearing") {
-              const shrub = createProShrub(resRemaining);
+              const shrub = createGenerousShrub(resRemaining);
               group.add(shrub);
             } else if (tile.biome === "rock") {
-              const rock = createProRock(resRemaining);
+              const rock = createMassiveRock(resRemaining);
               group.add(rock);
             } else if (tile.biome === "ruins") {
-              const ruins = createProRuins();
+              const ruins = createNordicRuins();
               group.add(ruins);
             } else if (tile.biome === "lighthouse") {
-              const lighthouse = createProLighthouse(lighthouseLit);
+              const lighthouse = createMajesticLighthouse(lighthouseLit);
               group.add(lighthouse);
-            } else if (tile.biome === "journal") {
-              const journal = createProJournal(Boolean(tile.journalId && collectedJournals.includes(tile.journalId)));
-              group.add(journal);
             }
           }
 
           // Feu de camp
           if (tile.hasCampfire) {
-            const fire = createProCampfire();
+            const fire = createCampfireGroup();
             group.add(fire);
 
             if (!existingLights.has(key)) {
-              const pLight = new THREE.PointLight(0xf59e0b, 2.4, 4.0, 1.1);
-              pLight.position.set(x + 0.2, 0.45, y + 0.2);
+              const pLight = new THREE.PointLight(0xf59e0b, 2.6, 4.5, 1.1);
+              pLight.position.set(x + 0.2, 0.55, y + 0.2);
               scene.add(pLight);
               existingLights.set(key, pLight);
             }
@@ -737,18 +770,18 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     }
   }, [tiles, exploredTiles, playerX, playerY, lighthouseLit, collectedJournals, isBlizzard]);
 
-  // Raycasting uniquement sur clic gauche pour le déplacement
+  // Clic sur case adjacente
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     orbitRef.current.lastMouseX = e.clientX;
     orbitRef.current.lastMouseY = e.clientY;
   }, []);
 
   const handlePointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return; // Seulement le clic gauche
+    if (e.button !== 0) return;
 
     const orb = orbitRef.current;
     const distSq = Math.hypot(e.clientX - orb.lastMouseX, e.clientY - orb.lastMouseY);
-    if (distSq > 8) return; // Évite les glissers involontaires sur tactile
+    if (distSq > 8) return;
 
     const container = containerRef.current;
     const camera = cameraRef.current;
@@ -793,10 +826,10 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
       style={{
         position: "relative",
         width: "100%",
-        height: "440px",
+        height: "450px",
         overflow: "hidden",
-        borderRadius: "0.5rem",
-        boxShadow: "inset 0 0 20px rgba(0,0,0,0.8)",
+        borderRadius: "0.75rem",
+        boxShadow: "inset 0 0 25px rgba(0,0,0,0.85)",
       }}
     >
       <div
