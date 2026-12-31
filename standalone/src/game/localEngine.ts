@@ -162,6 +162,7 @@ export function processGameActionLocally(
       }
     }
 
+    const isBaseCamp = nx === 10 && ny === 18;
     const isFreezing = state.warmth <= 0;
     const isChilly = state.warmth < 25;
     let energyCost = isFreezing ? 3 : isChilly ? 2 : 1;
@@ -214,7 +215,6 @@ export function processGameActionLocally(
       }
     }
 
-    const isBaseCamp = nx === 10 && ny === 18;
     if (targetTile?.hasCampfire || isBaseCamp) {
       state.warmth = 100;
       state.energy = Math.min(state.maxEnergy, state.energy + 5);
