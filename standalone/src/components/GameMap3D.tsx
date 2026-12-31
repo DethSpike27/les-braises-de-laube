@@ -72,7 +72,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     distance: 14,
     minDistance: 6,
     maxDistance: 28,
-    angleY: Math.PI / 4, // 45 deg
+    angleY: 0, // Face au nord (regard orienté vers le nord, caméra placée au sud)
     angleX: Math.PI / 3.2, // ~56 deg pitch
     isDragging: false,
     dragButton: 0,
@@ -694,7 +694,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
             setCameraMode("follow");
             orbitRef.current.targetX = playerX;
             orbitRef.current.targetZ = playerY;
-            orbitRef.current.angleY = Math.PI / 4;
+            orbitRef.current.angleY = 0;
             orbitRef.current.angleX = Math.PI / 3.2;
             orbitRef.current.distance = 14;
           }}
