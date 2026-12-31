@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { GameState } from "./game/gameState";
 import { LIGHTHOUSE_POS } from "./game/gameState";
 import { GameMap } from "./components/GameMap";
+import { GameMap3D } from "./components/GameMap3D";
 import { StatusPanel } from "./components/StatusPanel";
 import { CraftingPanel } from "./components/CraftingPanel";
 import { GameLog } from "./components/GameLog";
@@ -50,6 +51,12 @@ export function App() {
   const [lighthouseModalOpen, setLighthouseModalOpen] = useState(false);
   const [isActing, setIsActing] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [viewMode, setViewMode] = useState<"2d" | "3d">(() => {
+    if (typeof window !== "undefined") {
+      return (localStorage.getItem("braises_view_mode") as "2d" | "3d") || "3d";
+    }
+    return "3d";
+  });
 
   const switchLanguage = (newLang: Language) => {
     setLang(newLang);
@@ -617,6 +624,46 @@ export function App() {
             </button>
           </div>
 
+          {/* Bascule 2D / 3D */}
+          <div style={{ display: "flex", background: "#1e293b", border: "1px solid #475569", borderRadius: "0.375rem", overflow: "hidden", padding: "1px" }}>
+            <button
+              onClick={() => {
+                setViewMode("3d");
+                if (typeof window !== "undefined") localStorage.setItem("braises_view_mode", "3d");
+              }}
+              title={lang === "fr" ? "Vue 3D Low-Poly" : "3D Low-Poly View"}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: viewMode === "3d" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: viewMode === "3d" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
+            >
+              🏔️ 3D
+            </button>
+            <button
+              onClick={() => {
+                setViewMode("2d");
+                if (typeof window !== "undefined") localStorage.setItem("braises_view_mode", "2d");
+              }}
+              title={lang === "fr" ? "Vue Carte 2D" : "2D Grid View"}
+              style={{
+                padding: "0.25rem 0.5rem",
+                fontSize: "0.72rem",
+                fontWeight: "bold",
+                border: "none",
+                background: viewMode === "2d" ? "linear-gradient(90deg, #f59e0b, #d97706)" : "transparent",
+                color: viewMode === "2d" ? "#0f172a" : "#94a3b8",
+                cursor: "pointer",
+              }}
+            >
+              🗺️ 2D
+            </button>
+          </div>
+
           <button
             onClick={() => {
               const muted = sounds.toggleMute();
@@ -754,16 +801,29 @@ export function App() {
       <main className="game-layout">
         {/* Left: Map + Direct Controls */}
         <div>
-          <GameMap
-            tiles={gameState.tiles}
-            exploredTiles={exploredSet}
-            playerX={gameState.playerX}
-            playerY={gameState.playerY}
-            lighthouseLit={gameState.lighthouseLit}
-            collectedJournals={gameState.collectedJournals}
-            onTileClick={handleTileClick}
-            isBlizzard={gameState.isBlizzard}
-          />
+          {viewMode === "3d" ? (
+            <GameMap3D
+              tiles={gameState.tiles}
+              exploredTiles={exploredSet}
+              playerX={gameState.playerX}
+              playerY={gameState.playerY}
+              lighthouseLit={gameState.lighthouseLit}
+              collectedJournals={gameState.collectedJournals}
+              onTileClick={handleTileClick}
+              isBlizzard={gameState.isBlizzard}
+            />
+          ) : (
+            <GameMap
+              tiles={gameState.tiles}
+              exploredTiles={exploredSet}
+              playerX={gameState.playerX}
+              playerY={gameState.playerY}
+              lighthouseLit={gameState.lighthouseLit}
+              collectedJournals={gameState.collectedJournals}
+              onTileClick={handleTileClick}
+              isBlizzard={gameState.isBlizzard}
+            />
+          )}
 
           {/* Direct Controls for mobile / touch (avec support des 8 directions) */}
           {!gameState.lighthouseLit ? (
