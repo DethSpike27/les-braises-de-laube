@@ -14,17 +14,17 @@ interface GameMap3DProps {
   isBlizzard?: boolean;
 }
 
-// Biome color palettes for low-poly rendering
+// Biome color palettes for low-poly rendering (palette plus lumineuse et contrastée)
 const BIOME_COLORS: Record<string, number> = {
-  forest: 0x1b4332,
-  rock: 0x3a404a,
-  clearing: 0x475569,
-  river: 0x1e3a5f,
-  ice_ford: 0x38bdf8,
-  ruins: 0x2e1065,
-  journal: 0xd97706,
-  lighthouse: 0x7c2d12,
-  cache: 0x065f46,
+  forest: 0x22543d,
+  rock: 0x64748b,
+  clearing: 0x94a3b8,
+  river: 0x2563eb,
+  ice_ford: 0x7dd3fc,
+  ruins: 0x6b21a8,
+  journal: 0xf59e0b,
+  lighthouse: 0xb45309,
+  cache: 0x059669,
 };
 
 const BIOME_HEIGHTS: Record<string, number> = {
@@ -124,8 +124,8 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
 
     // Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070a13);
-    scene.fog = new THREE.FogExp2(0x070a13, 0.05);
+    scene.background = new THREE.Color(0x131c2e);
+    scene.fog = new THREE.FogExp2(0x131c2e, 0.028);
     sceneRef.current = scene;
 
     // Camera
@@ -139,17 +139,21 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.45;
     rendererRef.current = renderer;
     container.appendChild(renderer.domElement);
 
-    // Ambient cold light
-    const ambientLight = new THREE.AmbientLight(0x1e293b, 0.9);
+    // Ambient light - aube / neige bleutée bien éclairée
+    const ambientLight = new THREE.AmbientLight(0x64748b, 1.8);
     scene.add(ambientLight);
 
-    // Directional moon/aurora light
-    const dirLight = new THREE.DirectionalLight(0x93c5fd, 0.8);
-    dirLight.position.set(10, 20, 10);
+    // Hemisphere light pour déboucher les ombres sous tous les angles
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1);
+    scene.add(hemiLight);
+
+    // Directional sunlight / moon
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    dirLight.position.set(12, 22, 14);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
@@ -208,7 +212,7 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
     playerGroup.add(hood);
 
     // Warm Lantern Light
-    const lanternLight = new THREE.PointLight(0xf59e0b, 2.2, 5, 1.2);
+    const lanternLight = new THREE.PointLight(0xf59e0b, 3.5, 7, 1.0);
     lanternLight.position.set(0.25, 0.45, 0.2);
     lanternLight.castShadow = true;
     playerGroup.add(lanternLight);
@@ -359,8 +363,8 @@ export const GameMap3D: React.FC<GameMap3DProps> = ({
 
     // Update Blizzard fog density
     if (scene.fog instanceof THREE.FogExp2) {
-      scene.fog.density = isBlizzard ? 0.085 : 0.042;
-      scene.fog.color.setHex(isBlizzard ? 0x0f172a : 0x070a13);
+      scene.fog.density = isBlizzard ? 0.055 : 0.025;
+      scene.fog.color.setHex(isBlizzard ? 0x1e293b : 0x131c2e);
     }
 
     const tileMap = tileMeshesRef.current;
