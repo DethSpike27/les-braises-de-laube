@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { GameState } from "./game/gameState";
-import { LIGHTHOUSE_POS } from "./game/gameState";
+import { canOpenLighthouseModal } from "./game/lighthouseAccess";
 import { GameMap } from "./components/GameMap";
 import { GameMap3D } from "./components/GameMap3D";
 import { StatusPanel } from "./components/StatusPanel";
@@ -100,6 +100,10 @@ export function App() {
       const local = loadLocalGameState();
       setGameState(local);
     } finally {
+      // L'ouverture du popup du Phare est un état d'interface transitoire, jamais
+      // sauvegardé. On le referme au chargement : une sauvegarde au camp (après un
+      // évanouissement / rapatriement) ne doit jamais rouvrir la popup au rechargement.
+      setLighthouseModalOpen(false);
       setLoading(false);
     }
   };
@@ -110,29 +114,24 @@ export function App() {
 
   // Détection automatique de l'arrivée au Phare avec les 4 notes
   useEffect(() => {
-    if (
-      gameState &&
-      gameState.playerX === LIGHTHOUSE_POS.x &&
-      gameState.playerY === LIGHTHOUSE_POS.y &&
-      gameState.collectedJournals.length >= 4 &&
-      !gameState.lighthouseLit &&
-      !storyOpen &&
-      !epilogueOpen &&
-      !introOpen &&
-      !gameState.isFainted
-    ) {
+    if (canOpenLighthouseModal(gameState) && !storyOpen && !epilogueOpen && !introOpen) {
       setLighthouseModalOpen(true);
     }
   }, [
-    gameState?.playerX,
-    gameState?.playerY,
-    gameState?.collectedJournals.length,
-    gameState?.lighthouseLit,
-    gameState?.isFainted,
+    gameState,
     storyOpen,
     epilogueOpen,
     introOpen,
   ]);
+
+  // Garde-fou : le popup du Phare ne doit jamais rester ouvert dès que le joueur
+  // n'est plus sur la case du Phare (rapatrié au camp après évanouissement),
+  // qu'il est évanoui, que le Phare est déjà embrasé ou qu'il manque des notes.
+  useEffect(() => {
+    if (lighthouseModalOpen && !canOpenLighthouseModal(gameState)) {
+      setLighthouseModalOpen(false);
+    }
+  }, [lighthouseModalOpen, gameState]);
 
   const handleFinishSplash = () => {
     setShowSplash(false);
@@ -277,12 +276,7 @@ export function App() {
           setLighthouseModalOpen(false);
           setEpilogueOpen(true);
           sounds.playLighthouseFanfare();
-        } else if (
-          data.state.playerX === LIGHTHOUSE_POS.x &&
-          data.state.playerY === LIGHTHOUSE_POS.y &&
-          data.state.collectedJournals.length >= 4 &&
-          !data.state.lighthouseLit
-        ) {
+        } else if (canOpenLighthouseModal(data.state)) {
           // Détection automatique de l'arrivée sur le Phare avec les 4 notes
           setLighthouseModalOpen(true);
         } else if (data.state.collectedJournals.length > prevJournals) {
@@ -293,6 +287,12 @@ export function App() {
 
           setSelectedStoryFragmentId(newlyFound);
           setStoryOpen(true);
+        }
+
+        // Si le joueur n'est plus en état d'embraser le Phare (évanoui, rapatrié au
+        // camp, phare déjà allumé...), le popup ne doit pas rester ouvert.
+        if (!canOpenLighthouseModal(data.state)) {
+          setLighthouseModalOpen(false);
         }
       } else if (data.error) {
         if (gameState) {
@@ -329,12 +329,7 @@ export function App() {
             setLighthouseModalOpen(false);
             setEpilogueOpen(true);
             sounds.playLighthouseFanfare();
-          } else if (
-            localResult.state.playerX === LIGHTHOUSE_POS.x &&
-            localResult.state.playerY === LIGHTHOUSE_POS.y &&
-            localResult.state.collectedJournals.length >= 4 &&
-            !localResult.state.lighthouseLit
-          ) {
+          } else if (canOpenLighthouseModal(localResult.state)) {
             setLighthouseModalOpen(true);
           } else if (localResult.state.collectedJournals.length > prevJournals) {
             const newlyFound = localResult.state.collectedJournals.find(
@@ -343,6 +338,12 @@ export function App() {
 
             setSelectedStoryFragmentId(newlyFound);
             setStoryOpen(true);
+          }
+
+          // Même garde-fou que ci-dessus : évanouissement + rapatriement au camp
+          // ne doivent jamais laisser le popup du Phare ouvert sur la carte.
+          if (!canOpenLighthouseModal(localResult.state)) {
+            setLighthouseModalOpen(false);
           }
         } else if (localResult.error) {
           setGameState({
@@ -373,7 +374,7 @@ export function App() {
     sounds.startAmbientWind();
     if (x === gameState.playerX && y === gameState.playerY) {
       // Si on clique sur la case où se trouve le joueur au Phare avec les 4 notes, ouvrir le dialogue d'embrasement
-      if (x === LIGHTHOUSE_POS.x && y === LIGHTHOUSE_POS.y && gameState.collectedJournals.length >= 4) {
+      if (canOpenLighthouseModal(gameState)) {
         setLighthouseModalOpen(true);
         return;
       }
@@ -573,8 +574,7 @@ export function App() {
   );
   const canRest = hasWarmthSecurity;
 
-  const isAtLighthouse = gameState.playerX === LIGHTHOUSE_POS.x && gameState.playerY === LIGHTHOUSE_POS.y;
-  const canLightLighthouse = isAtLighthouse && gameState.collectedJournals.length >= 4 && !gameState.lighthouseLit;
+  const canLightLighthouse = canOpenLighthouseModal(gameState);
 
   const exploredSet = new Set(gameState.exploredTiles);
 
@@ -990,7 +990,9 @@ export function App() {
             }}
             canRest={canRest}
             isBlizzard={gameState.isBlizzard}
-            onLightLighthouse={() => setLighthouseModalOpen(true)}
+            onLightLighthouse={() => {
+              if (canOpenLighthouseModal(gameState)) setLighthouseModalOpen(true);
+            }}
             canLightLighthouse={canLightLighthouse}
             isGathering={isActing}
           />
@@ -1023,13 +1025,7 @@ export function App() {
         onClose={() => {
           setStoryOpen(false);
           // Si on est déjà au Phare avec les 4 notes en fermant le journal, ouvrir le popup du phare
-          if (
-            gameState &&
-            gameState.playerX === LIGHTHOUSE_POS.x &&
-            gameState.playerY === LIGHTHOUSE_POS.y &&
-            gameState.collectedJournals.length >= 4 &&
-            !gameState.lighthouseLit
-          ) {
+          if (canOpenLighthouseModal(gameState)) {
             setLighthouseModalOpen(true);
           }
         }}
