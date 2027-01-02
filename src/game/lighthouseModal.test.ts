@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { canOpenLighthouseModal } from "../../standalone/src/game/lighthouseAccess";
 import {
-  canOpenLighthouseModal,
   createInitialGameState,
   LIGHTHOUSE_POS,
 } from "../../standalone/src/game/gameState";
