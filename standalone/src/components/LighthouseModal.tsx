@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import type { Language } from "../game/i18n";
 import { translations } from "../game/i18n";
 
@@ -17,11 +17,28 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
   onLight,
   isLighting = false,
 }) => {
+  // Échap ferme la popup : le joueur ne doit jamais être piégé devant une modale.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isLighting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isLighting, onClose]);
+
   if (!isOpen) return null;
   const t = translations[lang];
+  const closeLabel = lang === "en" ? "Close" : "Fermer";
 
   return (
     <div
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isLighting) onClose();
+      }}
       style={{
         position: "fixed",
         inset: 0,
@@ -35,6 +52,9 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.lighthouseModalTitle}
         style={{
           backgroundColor: "#0d1322",
           border: "2px solid #fbbf24",
@@ -50,6 +70,31 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
           position: "relative",
         }}
       >
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isLighting}
+          aria-label={closeLabel}
+          title={closeLabel}
+          style={{
+            position: "absolute",
+            top: "0.6rem",
+            right: "0.6rem",
+            width: "2rem",
+            height: "2rem",
+            borderRadius: "9999px",
+            border: "1px solid #475569",
+            background: "rgba(15, 23, 42, 0.8)",
+            color: "#e2e8f0",
+            fontSize: "0.95rem",
+            fontWeight: "bold",
+            lineHeight: 1,
+            cursor: isLighting ? "not-allowed" : "pointer",
+          }}
+        >
+          ✕
+        </button>
+
         <div>
           <div style={{ fontSize: "3rem", marginBottom: "0.25rem" }}>🗼✨</div>
           <h2 style={{ fontSize: "1.35rem", fontWeight: "bold", color: "#fef08a" }}>
@@ -107,6 +152,25 @@ export const LighthouseModal: React.FC<LighthouseModalProps> = ({
             <span>{isLighting ? t.lighthouseModalLighting : t.lighthouseModalLightBtn}</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isLighting}
+          style={{
+            alignSelf: "center",
+            padding: "0.45rem 1.1rem",
+            borderRadius: "0.5rem",
+            border: "1px solid #475569",
+            background: "transparent",
+            color: "#94a3b8",
+            fontWeight: "600",
+            fontSize: "0.82rem",
+            cursor: isLighting ? "not-allowed" : "pointer",
+          }}
+        >
+          {closeLabel}
+        </button>
       </div>
     </div>
   );
